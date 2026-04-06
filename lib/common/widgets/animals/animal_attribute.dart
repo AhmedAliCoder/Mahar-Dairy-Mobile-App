@@ -1,0 +1,21 @@
+import 'package:flutter/material.dart';
+import 'package:online_cattle_mandi/utils/constants/colors.dart';
+import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+
+class AnimalAttribute extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const AnimalAttribute({super.key, required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: TSizes.iconXs, color: TColors.black),
+        const SizedBox(width: TSizes.xs),
+        Text(text, style: Theme.of(context).textTheme.labelSmall),
+      ],
+    );
+  }
+}
