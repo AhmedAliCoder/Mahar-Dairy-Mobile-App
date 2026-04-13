@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:online_cattle_mandi/common/widgets/animals/shortdetail_animal_card.dart';
-import 'package:online_cattle_mandi/common/widgets/layout/gridview_layout.dart';
+import 'package:online_cattle_mandi/common/widgets/layout/listview_layout.dart';
 import 'package:online_cattle_mandi/common/widgets/text/section_heading.dart';
 import 'package:online_cattle_mandi/utils/constants/colors.dart';
 import 'package:online_cattle_mandi/utils/constants/sizes.dart';
@@ -54,7 +54,7 @@ class TSortableAnimals extends StatelessWidget {
         const SizedBox(height: TSizes.spaceBtwItems),
         TSectionHeading(title: "Animals", showActionButton: false),
         const SizedBox(height: TSizes.spaceBtwItems / 2),
-        TGridLayout(
+        TListViewLayout(
           //mainAxisExtent: 300,
           itemCount: 10,
           itemBuilder:
@@ -62,11 +62,13 @@ class TSortableAnimals extends StatelessWidget {
                 image: "assets/goat/goat1.jpg",
                 breed: 'Kamori Bakri',
                 animalType: 'Goat',
+                seller: "Meer Riaz Khan",
                 basePrice: '50,000',
+                gender: "male",
                 age: '2 Years',
                 weight: '50kg',
                 milk: '0.5 liter',
-                location: 'Nawabshah',
+                location: 'Nawabshah,Sindh,Pakistan',
                 status: 'Live',
                 aiPrice: '52,000',
                 aiHealth: 'Good',

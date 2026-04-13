@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:online_cattle_mandi/common/widgets/costom_shape/container/rounded_container.dart';
 import 'package:online_cattle_mandi/common/widgets/icon/circular_icon.dart';
-import 'package:online_cattle_mandi/common/widgets/image/t_rounded_image.dart';
-import 'package:online_cattle_mandi/common/widgets/text/brand_title_with_verify_icon.dart';
+import 'package:online_cattle_mandi/common/widgets/image/rec_rounded_image.dart';
+import 'package:online_cattle_mandi/common/widgets/text/user_title_with_verify_icon.dart';
 import 'package:online_cattle_mandi/common/widgets/text/product_price_text.dart';
-import 'package:online_cattle_mandi/common/widgets/text/product_title_text.dart';
+import 'package:online_cattle_mandi/common/widgets/text/animal_type_text.dart';
 import 'package:online_cattle_mandi/utils/constants/colors.dart';
 import 'package:online_cattle_mandi/utils/constants/sizes.dart';
 import 'package:online_cattle_mandi/utils/helpers/helper_function.dart';
@@ -87,19 +87,22 @@ class TProductCardHorizontal extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const TProductTitleText(
+                    const AnimalTypeText(
                       title: 'Green Nike Air Shoes',
                       smallSize: true,
                     ),
                     const SizedBox(height: TSizes.spaceBtwItems / 2),
-                    const TBrandTitleWithVerifyIcon(title: "Nike"),
+                    const UserTitleWithVerifyIcon(
+                      title: "Ahmed Ali Mahar",
+                      isVerified: true,
+                    ),
                     const Spacer(),
 
                     /// Price + Add to Cart
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const TProductPriceText(price: '35.5'),
+                        const AnimalBasePriceText(price: '35500'),
                         Container(
                           width: TSizes.iconMd * 1.2,
                           height: TSizes.iconMd * 1.2,

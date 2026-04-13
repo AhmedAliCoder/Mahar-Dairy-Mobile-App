@@ -23,15 +23,15 @@ class TPrimaryHeaderContainer extends StatelessWidget {
           children: [
             // Background circular shapes
             Positioned(
-              top: -150,
+              top: -80,
               right: -180,
               child: TCircularContainer(
                 backgroundColor: TColors.textWhite.withOpacity(0.1),
               ),
             ),
             Positioned(
-              top: 20,
-              right: -230,
+              top: 350,
+              left: -200,
               child: TCircularContainer(
                 backgroundColor: TColors.textWhite.withOpacity(0.1),
               ),

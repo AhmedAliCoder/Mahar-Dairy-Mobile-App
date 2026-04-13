@@ -18,7 +18,7 @@ class MyApp extends StatelessWidget {
       themeMode: ThemeMode.system,
 
       // Show first Screen
-      home: const SellerNavigationMenu(),
+      home: SellerNavigationMenu(),
     );
   }
 }

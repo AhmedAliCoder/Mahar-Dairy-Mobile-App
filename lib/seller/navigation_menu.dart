@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/seller/screens/seller_home_screen.dart';
+import 'package:online_cattle_mandi/seller/screens/product_details/cattle_detail_screen.dart';
+import 'package:online_cattle_mandi/seller/screens/seller_auction_screen_widgets/seller_auction_screen.dart';
+import 'package:online_cattle_mandi/seller/screens/seller_chat_screen/seller_chat_screen.dart';
+import 'package:online_cattle_mandi/seller/screens/seller_home_screen_widgets/seller_home_screen.dart';
+import 'package:online_cattle_mandi/seller/screens/seller_order_screen_widgets/selller_order_screen.dart';
+import 'package:online_cattle_mandi/seller/screens/seller_setting_screen_widgets/seller_setting_screen.dart';
 import 'package:online_cattle_mandi/utils/constants/colors.dart';
+import 'package:online_cattle_mandi/utils/constants/sizes.dart';
 import 'package:online_cattle_mandi/utils/helpers/helper_function.dart';
 
 class SellerNavigationMenu extends StatefulWidget {
@@ -13,13 +19,12 @@ class SellerNavigationMenu extends StatefulWidget {
 class _SellerNavigationMenuState extends State<SellerNavigationMenu> {
   int selectedIndex = 0;
 
-  /// Replace these with your real seller screens
   final List<Widget> screens = const [
     SellerHomeScreen(),
-    Placeholder(), // MyAnimalsScreen()
-    Placeholder(), // AuctionScreen()
-    Placeholder(), // PaymentsScreen()
-    Placeholder(), // ProfileScreen()
+    SellerOrderScreen(),
+    SellerAuctionScreen(),
+    SellerChatScreen(),
+    SellerSettingsScreen(),
   ];
 
   @override
@@ -28,57 +33,58 @@ class _SellerNavigationMenuState extends State<SellerNavigationMenu> {
 
     return Scaffold(
       body: screens[selectedIndex],
-      bottomNavigationBar: NavigationBar(
-        height: 75,
-        selectedIndex: selectedIndex,
-        elevation: 0,
-        onDestinationSelected: (value) {
-          setState(() {
-            selectedIndex = value;
-          });
-        },
-        backgroundColor: darkMode ? TColors.black : Colors.white,
-        indicatorColor:
-            darkMode
-                ? Colors.white.withOpacity(0.1)
-                : Colors.black.withOpacity(0.08),
 
-        destinations: const [
-          /// Dashboard
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: "Home",
+      bottomNavigationBar: ClipRRect(
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(TSizes.lg),
+          topRight: Radius.circular(TSizes.lg),
+        ),
+        child: NavigationBar(
+          height: 70,
+          selectedIndex: selectedIndex,
+          elevation: 8,
+          backgroundColor: TColors.primaryColor,
+          indicatorColor: darkMode ? TColors.black : TColors.white,
+
+          onDestinationSelected: (value) {
+            setState(() {
+              selectedIndex = value;
+            });
+          },
+
+          // Text color always white
+          labelTextStyle: MaterialStateProperty.all(
+            const TextStyle(color: Colors.white),
           ),
 
-          /// Animals
-          NavigationDestination(
-            icon: Icon(Icons.pets_outlined),
-            selectedIcon: Icon(Icons.pets),
-            label: "Animals",
-          ),
-
-          /// Auctions
-          NavigationDestination(
-            icon: Icon(Icons.gavel_outlined),
-            selectedIcon: Icon(Icons.gavel),
-            label: "Auctions",
-          ),
-
-          /// Payments
-          NavigationDestination(
-            icon: Icon(Icons.shopping_bag),
-            selectedIcon: Icon(Icons.shopping_bag_outlined),
-            label: "Orders",
-          ),
-
-          /// Profile
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.settings),
-            label: "Setting",
-          ),
-        ],
+          destinations: [
+            NavigationDestination(
+              icon: Icon(Icons.home, color: Colors.white),
+              selectedIcon: Icon(Icons.home, color: Colors.green),
+              label: "Home",
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.local_shipping, color: Colors.white),
+              selectedIcon: Icon(Icons.local_shipping, color: Colors.green),
+              label: "Order",
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.gavel, color: Colors.white),
+              selectedIcon: Icon(Icons.gavel, color: Colors.green),
+              label: "Auction",
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.chat, color: Colors.white),
+              selectedIcon: Icon(Icons.chat, color: Colors.green),
+              label: "Chat",
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings, color: Colors.white),
+              selectedIcon: Icon(Icons.settings, color: Colors.green),
+              label: "Setting",
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -12,9 +12,9 @@ class AnimalAttribute extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: TSizes.iconXs, color: TColors.black),
+        Icon(icon, size: TSizes.iconXs * 1.2, color: TColors.black),
         const SizedBox(width: TSizes.xs),
-        Text(text, style: Theme.of(context).textTheme.labelSmall),
+        Text(text, style: Theme.of(context).textTheme.titleSmall),
       ],
     );
   }

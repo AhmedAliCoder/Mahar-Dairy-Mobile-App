@@ -12,7 +12,7 @@ class TRoundedContainer extends StatelessWidget {
     this.margin,
     this.padding,
     this.showBorder = false,
-    this.backgroundColor = TColors.white,
+    this.backgroundColor = TColors.black,
     this.borderColor = TColors.primaryColor,
   });
 

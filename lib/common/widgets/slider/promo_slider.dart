@@ -1,7 +1,7 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:online_cattle_mandi/common/widgets/costom_shape/container/circular_container.dart';
-import 'package:online_cattle_mandi/common/widgets/image/t_rounded_image.dart';
+import 'package:online_cattle_mandi/common/widgets/image/rec_rounded_image.dart';
 import 'package:online_cattle_mandi/utils/constants/colors.dart';
 import 'package:online_cattle_mandi/utils/constants/sizes.dart';
 
@@ -39,7 +39,7 @@ class _TPromoSliderState extends State<TPromoSlider> {
           children: [
             for (int i = 0; i < widget.banners.length; i++)
               TCircularContainer(
-                height: 4,
+                height: 5,
                 width: 20,
                 margin: const EdgeInsets.only(right: 10),
                 backgroundColor:

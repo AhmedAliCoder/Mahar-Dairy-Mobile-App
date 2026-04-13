@@ -1,18 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
 
 class TShadowStyle {
   static final verticalProductShadow = BoxShadow(
-    color: TColors.darkGrey.withOpacity(0.1),
-    blurRadius: 50,
-    spreadRadius: 7,
-    offset: const Offset(0, 2),
+    color: Colors.black.withOpacity(0.3),
+    blurRadius: 8,
+    offset: const Offset(0, 4),
   );
 
   static final horizontalProductShadow = BoxShadow(
-    color: TColors.darkGrey.withOpacity(0.1),
-    blurRadius: 50,
-    spreadRadius: 7,
-    offset: const Offset(0, 2),
+    color: Colors.black.withOpacity(0.15),
+    blurRadius: 8,
+    offset: const Offset(0, 4),
   );
 }

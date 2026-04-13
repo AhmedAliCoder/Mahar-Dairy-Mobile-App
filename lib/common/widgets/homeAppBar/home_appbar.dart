@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:online_cattle_mandi/common/widgets/appbar/appbar.dart';
-import 'package:online_cattle_mandi/common/widgets/products/notification_icon.dart';
+import 'package:online_cattle_mandi/common/widgets/icon/notification_icon.dart';
 import 'package:online_cattle_mandi/utils/constants/colors.dart';
 
 class THomeAppBar extends StatelessWidget {
@@ -21,11 +21,11 @@ class THomeAppBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            "Home",
+            "Pakistan Mandi",
             style: textTheme.headlineMedium?.copyWith(color: headingColor),
           ),
           Text(
-            "Online Cattle Mandi",
+            "Cattle Trading App",
             style: textTheme.titleSmall?.copyWith(color: subHeadingColor),
           ),
         ],

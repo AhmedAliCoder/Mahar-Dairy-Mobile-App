@@ -9,19 +9,21 @@ class TSearchContainer extends StatelessWidget {
     super.key,
     required this.text,
     this.icon = Icons.search,
-    this.showBackground = true,
     this.showBorder = true,
     this.onTap,
+    this.backgroundColor,
   });
 
   final String text;
   final IconData? icon;
-  final bool showBackground, showBorder;
+  final bool showBorder;
   final VoidCallback? onTap;
+  final Color? backgroundColor;
 
   @override
   Widget build(BuildContext context) {
-    final dark = THelperFunctions.isDarkMode(context);
+    final isDark = THelperFunctions.isDarkMode(context);
+
     return GestureDetector(
       onTap: onTap,
       child: Padding(
@@ -30,20 +32,25 @@ class TSearchContainer extends StatelessWidget {
           width: TDeviceUtils.getScreenWidth(context),
           padding: const EdgeInsets.all(TSizes.md),
           decoration: BoxDecoration(
-            color:
-                showBackground
-                    ? dark
-                        ? TColors.dark
-                        : TColors.light
-                    : Colors.transparent,
+            color: backgroundColor ?? (isDark ? TColors.dark : TColors.light),
             borderRadius: BorderRadius.circular(TSizes.borderRadiusLg),
-            border: showBorder ? Border.all(color: TColors.grey) : null,
+            border:
+                showBorder
+                    ? Border.all(
+                      color: isDark ? TColors.darkGrey : TColors.grey,
+                    )
+                    : null,
           ),
           child: Row(
             children: [
-              Icon(icon, color: TColors.darkGrey),
+              Icon(icon, color: TColors.grey),
               const SizedBox(width: TSizes.spaceBtwItems),
-              Text(text, style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                text,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: TColors.grey),
+              ),
             ],
           ),
         ),

@@ -4,16 +4,22 @@ import 'package:online_cattle_mandi/common/styles/shadow.dart';
 import 'package:online_cattle_mandi/common/widgets/animals/animal_attribute.dart';
 import 'package:online_cattle_mandi/common/widgets/costom_shape/container/rounded_container.dart';
 import 'package:online_cattle_mandi/common/widgets/image/rec_rounded_image.dart';
+import 'package:online_cattle_mandi/common/widgets/text/current_bid_price.dart';
 import 'package:online_cattle_mandi/common/widgets/text/product_price_text.dart';
-import 'package:online_cattle_mandi/common/widgets/text/animal_title_text.dart';
+import 'package:online_cattle_mandi/common/widgets/text/animal_type_text.dart';
+import 'package:online_cattle_mandi/common/widgets/text/user_title_with_verify_icon.dart';
+import 'package:online_cattle_mandi/seller/screens/product_details/cattle_detail_screen.dart';
 import 'package:online_cattle_mandi/utils/constants/colors.dart';
+import 'package:online_cattle_mandi/utils/constants/enums.dart';
 import 'package:online_cattle_mandi/utils/constants/sizes.dart';
 
 class ShortDetailAnimalCard extends StatefulWidget {
   final String image;
   final String animalType;
   final String breed;
+  final String seller;
   final String basePrice;
+  final String gender;
   final String age;
   final String weight;
   final String milk;
@@ -28,7 +34,9 @@ class ShortDetailAnimalCard extends StatefulWidget {
     required this.image,
     required this.animalType,
     required this.breed,
+    required this.seller,
     required this.basePrice,
+    required this.gender,
     required this.age,
     required this.weight,
     required this.milk,
@@ -97,7 +105,12 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () {},
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => CattleDetailScreen()),
+        );
+      },
       child: Container(
         margin: const EdgeInsets.all(6),
         decoration: BoxDecoration(
@@ -181,15 +194,23 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  AnimalTypeText(title: widget.animalType),
                   Text(
                     widget.breed,
-                    style: Theme.of(context).textTheme.labelLarge,
+                    style: Theme.of(context).textTheme.headlineMedium,
                   ),
-                  AnimalTitleText(title: widget.animalType),
-                  const SizedBox(height: TSizes.xs),
+                  UserTitleWithVerifyIcon(
+                    title: widget.seller,
+                    textSize: TextSizes.medium,
+                    isVerified: true,
+                  ),
                   Row(
                     children: [
-                      const Icon(Icons.location_on, size: 14),
+                      const Icon(
+                        Icons.location_on,
+                        size: TSizes.iconSm,
+                        color: TColors.primaryColor,
+                      ),
                       const SizedBox(width: TSizes.xs),
                       Text(
                         widget.location,
@@ -197,43 +218,66 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: TSizes.xs),
+                  Divider(color: TColors.black),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.start,
                     children: [
-                      const Icon(
-                        Icons.auto_awesome,
-                        size: TSizes.iconSm,
-                        color: TColors.primaryColor,
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.currency_rupee,
+                            size: TSizes.iconSm,
+                            color: TColors.primaryColor,
+                          ),
+                          const SizedBox(width: TSizes.xs),
+                          Text(
+                            "AI Price: ${widget.aiPrice}",
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: TSizes.xs),
-                      Text(
-                        "AI Price: ${widget.aiPrice}",
-                        style: Theme.of(context).textTheme.labelSmall,
+                      const SizedBox(width: TSizes.xl * 1.5),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.health_and_safety,
+                            size: TSizes.iconSm,
+                            color: TColors.primaryColor,
+                          ),
+                          const SizedBox(width: TSizes.xs),
+                          Text(
+                            "AI Health: ${widget.aiHealth}",
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ],
                       ),
                     ],
                   ),
+                  Divider(color: TColors.black),
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.health_and_safety,
-                        size: TSizes.iconSm,
-                        color: TColors.primaryColor,
+                      AnimalAttribute(
+                        icon: Icons.transgender,
+                        text: widget.gender,
                       ),
-                      const SizedBox(width: TSizes.xs),
-                      Text(
-                        "AI Health: ${widget.aiHealth}",
-                        style: Theme.of(context).textTheme.labelSmall,
+                      const SizedBox(width: TSizes.xl),
+                      AnimalAttribute(icon: Icons.cake, text: widget.age),
+                      const SizedBox(width: TSizes.xl),
+                      AnimalAttribute(
+                        icon: Icons.monitor_weight,
+                        text: widget.weight,
+                      ),
+                      const SizedBox(width: TSizes.xl),
+                      AnimalAttribute(
+                        icon: Icons.local_drink,
+                        text: widget.milk,
                       ),
                     ],
                   ),
-                  const SizedBox(height: TSizes.xs),
-                  AnimalAttribute(icon: Icons.cake, text: widget.age),
-                  AnimalAttribute(
-                    icon: Icons.monitor_weight,
-                    text: widget.weight,
-                  ),
-                  AnimalAttribute(icon: Icons.local_drink, text: widget.milk),
-                  const SizedBox(height: TSizes.xs),
+                  Divider(color: TColors.black),
+                  CurrentBidPriceText(currentBid: "60000"),
                 ],
               ),
             ),

@@ -35,7 +35,7 @@ class TCartItems extends StatelessWidget {
                       ],
                     ),
                     //Total Price Of Product
-                    TProductPriceText(price: "256"),
+                    AnimalBasePriceText(price: "25600"),
                   ],
                 ),
             ],

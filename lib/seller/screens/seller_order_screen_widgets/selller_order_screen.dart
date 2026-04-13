@@ -56,7 +56,6 @@ class SellerOrderScreen extends StatelessWidget {
                           const TSearchContainer(
                             text: "Search in Store",
                             showBorder: true,
-                            showBackground: false,
                           ),
                           const SizedBox(height: TSizes.spaceBtwItems),
                           TSectionHeading(

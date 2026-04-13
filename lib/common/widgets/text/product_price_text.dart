@@ -1,30 +1,35 @@
 import 'package:flutter/material.dart';
+import 'package:online_cattle_mandi/utils/constants/sizes.dart';
 
-class TProductPriceText extends StatelessWidget {
-  const TProductPriceText({
+class AnimalBasePriceText extends StatelessWidget {
+  const AnimalBasePriceText({
     super.key,
-    this.currencySign = "\$",
     required this.price,
     this.isLarge = false,
-    this.maxLine = 1,
     this.lineThrough = false,
   });
 
-  final String currencySign, price;
+  final String price;
   final bool isLarge, lineThrough;
-  final int maxLine;
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      currencySign + price,
-      maxLines: maxLine,
-      overflow: TextOverflow.ellipsis,
-      style: isLarge
-          ? Theme.of(context).textTheme.headlineMedium!.apply(
-              decoration: lineThrough ? TextDecoration.lineThrough : null)
-          : Theme.of(context).textTheme.titleLarge!.apply(
-              decoration: lineThrough ? TextDecoration.lineThrough : null),
+    TextStyle style =
+        isLarge
+            ? Theme.of(context).textTheme.headlineMedium!
+            : Theme.of(context).textTheme.titleLarge!;
+
+    if (lineThrough) {
+      style = style.copyWith(decoration: TextDecoration.lineThrough);
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text("Base Price: ", style: Theme.of(context).textTheme.headlineSmall),
+        SizedBox(width: TSizes.md),
+        Text(price, style: Theme.of(context).textTheme.bodyMedium),
+      ],
     );
   }
 }

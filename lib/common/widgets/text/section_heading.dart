@@ -6,16 +6,18 @@ class TSectionHeading extends StatelessWidget {
     super.key,
     this.onPressed,
     this.textColor,
-    this.buttonTitle = 'View all',
     this.buttonTextColor = TColors.primaryColor,
+    this.buttonTitle = 'View all',
     required this.title,
     this.showActionButton = true,
+    this.horizontalPadding = 0, // Default to zero
   });
 
   final void Function()? onPressed;
   final Color? textColor, buttonTextColor;
   final String title, buttonTitle;
   final bool showActionButton;
+  final double horizontalPadding; // Always non-null
 
   @override
   Widget build(BuildContext context) {
@@ -23,13 +25,16 @@ class TSectionHeading extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Expanded(
-          child: Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall!.apply(color: textColor),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+            child: Text(
+              title,
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.apply(color: textColor),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
         ),
         if (showActionButton)

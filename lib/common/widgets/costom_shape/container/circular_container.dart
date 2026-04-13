@@ -5,8 +5,8 @@ class TCircularContainer extends StatelessWidget {
   const TCircularContainer({
     super.key,
     this.child,
-    this.width = 300,
-    this.height = 300,
+    this.width = 400,
+    this.height = 400,
     this.radius = 450,
     this.margin,
     this.padding = 0,

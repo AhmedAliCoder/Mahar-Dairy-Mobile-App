@@ -25,7 +25,7 @@ class TSizes {
   static const double buttonElevation = 4.0;
 
   //AppBar Height
-  static const double appBarHeight = 54.0;
+  static const double appBarHeight = 64.0;
 
   //Image Size
   static const double imageThumbSize = 80.0;
