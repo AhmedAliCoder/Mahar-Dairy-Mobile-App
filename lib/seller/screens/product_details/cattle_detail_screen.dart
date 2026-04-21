@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:online_cattle_mandi/common/widgets/text/section_heading.dart';
+import 'package:online_cattle_mandi/seller/screens/product_details/widgets/bid_list_box.dart';
 import 'package:online_cattle_mandi/seller/screens/product_details/widgets/product_image_slider.dart';
 import 'package:online_cattle_mandi/seller/screens/product_details/widgets/product_meta_data.dart';
 import 'package:online_cattle_mandi/seller/screens/product_details/widgets/rating_and_share.dart';
@@ -63,7 +64,6 @@ class _TProductDetailScreenState extends State<CattleDetailScreen> {
                   //Price, Title, Seller and Qualties
                   const TProductMetaData(),
                   const SizedBox(height: TSizes.spaceBtwItems),
-                  Divider(),
                   const Align(
                     alignment: Alignment.centerLeft,
                     child: TSectionHeading(
@@ -122,7 +122,10 @@ class _TProductDetailScreenState extends State<CattleDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: TSizes.spaceBtwItems),
-                  Divider(),
+                  TSectionHeading(title: "Bid List"),
+                  BidListBox(),
+
+                  const SizedBox(height: TSizes.spaceBtwItems),
 
                   /// 🎥 VIDEO SECTIONconst
                   Align(
@@ -171,7 +174,7 @@ class _TProductDetailScreenState extends State<CattleDetailScreen> {
                   ),
                   const SizedBox(height: TSizes.spaceBtwItems / 2),
                   const ReadMoreText(
-                    "This is Product description for Blue Nike Sleeve less vest. There are more things that can added but i am just practicinh nothing else.This is Product description for Blue Nike Sleeve less vest. There are more things that can added but i am just practicinh nothing else.",
+                    "This Kamori goat is one of the most famous and attractive goat breeds in Pakistan, especially found in Sindh. It is highly valued for its beauty, milk production, and adaptability.",
                     trimLines: 2,
                     trimMode: TrimMode.Line,
                     trimCollapsedText: "See More",
@@ -187,6 +190,8 @@ class _TProductDetailScreenState extends State<CattleDetailScreen> {
                       color: TColors.grey,
                     ),
                   ),
+
+                  const SizedBox(height: TSizes.spaceBtwItems * 2),
                 ],
               ),
             ),

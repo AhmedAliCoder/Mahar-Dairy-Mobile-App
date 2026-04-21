@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/seller/navigation_menu.dart';
+import 'package:online_cattle_mandi/seller/seller_navigation_menu.dart';
 import 'package:online_cattle_mandi/utils/theme/theme.dart';
 
 void main() async {

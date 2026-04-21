@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
 
 class TListViewLayout extends StatelessWidget {
   const TListViewLayout({
@@ -14,6 +13,7 @@ class TListViewLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.separated(
+      padding: EdgeInsets.zero,
       itemCount: itemCount,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),

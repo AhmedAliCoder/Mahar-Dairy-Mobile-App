@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:online_cattle_mandi/common/widgets/appbar/appbar.dart';
 import 'package:online_cattle_mandi/common/widgets/icon/notification_icon.dart';
+import 'package:online_cattle_mandi/seller/screens/notification/notification_screen.dart';
 import 'package:online_cattle_mandi/utils/constants/colors.dart';
 
 class THomeAppBar extends StatelessWidget {
@@ -35,7 +36,7 @@ class THomeAppBar extends StatelessWidget {
           onPressed: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const Placeholder()),
+              MaterialPageRoute(builder: (_) => const NotificationScreen()),
             );
           },
           iconColor: TColors.white,

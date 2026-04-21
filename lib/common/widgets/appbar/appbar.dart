@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:online_cattle_mandi/utils/constants/colors.dart';
 import 'package:online_cattle_mandi/utils/device/device_helper.dart';
+import 'package:online_cattle_mandi/utils/helpers/helper_function.dart';
 
 class TAppBar extends StatelessWidget implements PreferredSizeWidget {
   const TAppBar({
@@ -23,6 +25,7 @@ class TAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    final darkMode = THelperFunctions.isDarkMode(context);
     return AppBar(
       toolbarHeight: appBarHeight,
       backgroundColor: backgroundColor,
@@ -30,6 +33,8 @@ class TAppBar extends StatelessWidget implements PreferredSizeWidget {
       leading:
           showBackArrow
               ? IconButton(
+                iconSize: 28,
+                color: darkMode ? TColors.black : TColors.white,
                 onPressed: () => Navigator.pop(context),
                 icon: const Icon(Icons.arrow_back),
               )

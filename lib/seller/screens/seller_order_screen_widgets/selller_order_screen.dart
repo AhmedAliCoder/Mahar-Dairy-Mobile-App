@@ -38,7 +38,7 @@ class SellerOrderScreen extends StatelessWidget {
                 automaticallyImplyLeading: false,
                 pinned: true,
                 floating: false,
-                expandedHeight: 310,
+                expandedHeight: 320,
                 backgroundColor:
                     THelperFunctions.isDarkMode(context)
                         ? TColors.black

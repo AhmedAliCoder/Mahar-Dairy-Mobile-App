@@ -1,0 +1,62 @@
+// --- Chat Bubble Widget ---
+import 'package:flutter/material.dart';
+import 'package:online_cattle_mandi/common/styles/shadow.dart';
+import 'package:online_cattle_mandi/utils/constants/colors.dart';
+import 'package:online_cattle_mandi/utils/helpers/helper_function.dart';
+
+class ChatBubble extends StatelessWidget {
+  final String message;
+  final bool isMe;
+  final String time;
+
+  const ChatBubble({
+    super.key,
+    required this.message,
+    required this.isMe,
+    required this.time,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = THelperFunctions.isDarkMode(context);
+
+    return Align(
+      alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          boxShadow: [TShadowStyle.verticalProductShadow],
+          color: isMe ? TColors.primaryColor : TColors.secondaryColor,
+          borderRadius: BorderRadius.only(
+            topLeft: const Radius.circular(15),
+            topRight: const Radius.circular(15),
+            bottomLeft: Radius.circular(isMe ? 15 : 0),
+            bottomRight: Radius.circular(isMe ? 0 : 15),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment:
+              isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          children: [
+            Text(
+              message,
+              style: TextStyle(
+                color:
+                    isMe ? Colors.white : (dark ? Colors.white : Colors.black),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              time,
+              style: TextStyle(
+                fontSize: 10,
+                color: isMe ? TColors.lightGrey : TColors.darkGrey,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

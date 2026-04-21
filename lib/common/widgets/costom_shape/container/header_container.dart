@@ -26,7 +26,7 @@ class TPrimaryHeaderContainer extends StatelessWidget {
               top: -80,
               right: -180,
               child: TCircularContainer(
-                backgroundColor: TColors.textWhite.withOpacity(0.1),
+                backgroundColor: TColors.textWhite.withOpacity(0.08),
               ),
             ),
             Positioned(
