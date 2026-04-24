@@ -8,14 +8,14 @@ import 'package:online_cattle_mandi/utils/constants/colors.dart';
 import 'package:online_cattle_mandi/utils/constants/sizes.dart';
 import 'package:online_cattle_mandi/utils/helpers/helper_function.dart';
 
-class SellerNavigationMenu extends StatefulWidget {
-  const SellerNavigationMenu({super.key});
+class BuyerNavigationMenu extends StatefulWidget {
+  const BuyerNavigationMenu({super.key});
 
   @override
-  State<SellerNavigationMenu> createState() => _SellerNavigationMenuState();
+  State<BuyerNavigationMenu> createState() => _BuyerNavigationMenuState();
 }
 
-class _SellerNavigationMenuState extends State<SellerNavigationMenu> {
+class _BuyerNavigationMenuState extends State<BuyerNavigationMenu> {
   int selectedIndex = 0;
 
   final List<Widget> screens = const [
