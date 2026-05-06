@@ -17,14 +17,14 @@ class NotificationScreen extends StatelessWidget {
       "title": "Message",
       "subtitle": "You have a new message",
       "time": "10 min ago",
-      "isRead": false,
+      "isRead": true,
       "icon": Icons.message,
     },
     {
       "title": "Payment Successful",
       "subtitle": "Your payment has been received",
       "time": "1 hour ago",
-      "isRead": true,
+      "isRead": false,
       "icon": Icons.payment,
     },
     {
@@ -59,7 +59,7 @@ class NotificationScreen extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: item['isRead'] ? Colors.white : Colors.blue.shade50,
+              color: item['isRead'] ? Colors.white : Colors.green.shade50,
               borderRadius: BorderRadius.circular(15),
               boxShadow: const [
                 BoxShadow(
@@ -73,8 +73,8 @@ class NotificationScreen extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 25,
-                  backgroundColor: Colors.blue.shade100,
-                  child: Icon(item['icon'], color: Colors.blue),
+                  backgroundColor: Colors.green.shade400,
+                  child: Icon(item['icon'], color: TColors.white),
                 ),
 
                 const SizedBox(width: 12),
@@ -89,7 +89,10 @@ class NotificationScreen extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
-                          color: item['isRead'] ? Colors.black : Colors.blue,
+                          color:
+                              item['isRead']
+                                  ? Colors.black
+                                  : TColors.primaryColor,
                         ),
                       ),
                       const SizedBox(height: 4),
@@ -112,7 +115,7 @@ class NotificationScreen extends StatelessWidget {
                         height: 8,
                         width: 8,
                         decoration: const BoxDecoration(
-                          color: Colors.blue,
+                          color: TColors.primaryColor,
                           shape: BoxShape.circle,
                         ),
                       ),

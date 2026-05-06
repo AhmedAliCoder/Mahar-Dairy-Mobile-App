@@ -1,49 +1,57 @@
 import 'package:flutter/material.dart';
+import 'package:online_cattle_mandi/common/widgets/cards/dashboard_card.dart';
 
 class AdminDashboardCards extends StatelessWidget {
   const AdminDashboardCards({super.key});
-
-  Widget card(String title, String value, IconData icon, Color color) {
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.all(6),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: Colors.white),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: const TextStyle(color: Colors.white, fontSize: 16),
-            ),
-            Text(
-              title,
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
+        /// Row 1
         Row(
           children: [
-            card("Users", "1200", Icons.people, Colors.blue),
-            card("Sellers", "300", Icons.store, Colors.orange),
+            Expanded(
+              child: DashboardCard(
+                number: "120",
+                title: "Total Users",
+                color: const Color(0xffF6625E),
+                icon: Icons.person,
+              ),
+            ),
+            const SizedBox(width: 15),
+            Expanded(
+              child: DashboardCard(
+                number: "250",
+                title: "Total Orders",
+                color: const Color(0xff1AA6A6),
+                icon: Icons.local_shipping,
+              ),
+            ),
           ],
         ),
+
+        const SizedBox(height: 15),
+
+        /// Row 2
         Row(
           children: [
-            card("Orders", "850", Icons.shopping_cart, Colors.red),
-            card("Revenue", "5 Lac", Icons.attach_money, Colors.green),
+            Expanded(
+              child: DashboardCard(
+                number: "25",
+                title: "Live Auction",
+                color: const Color(0xffF39C12),
+                icon: Icons.gavel,
+              ),
+            ),
+            const SizedBox(width: 15),
+            Expanded(
+              child: DashboardCard(
+                number: "3",
+                title: "Dispute",
+                color: const Color(0xff4B2C4D),
+                icon: Icons.warning,
+              ),
+            ),
           ],
         ),
       ],

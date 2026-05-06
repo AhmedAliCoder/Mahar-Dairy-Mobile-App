@@ -59,14 +59,14 @@ class TSortableAnimals extends StatelessWidget {
           itemCount: 10,
           itemBuilder:
               (context, index) => const ShortDetailAnimalCard(
-                image: "assets/goat/goat1.jpg",
+                image: "assets/goat/goat2.jpg",
                 breed: 'Kamori Bakri',
                 animalType: 'Goat',
                 seller: "Meer Riaz Khan",
                 basePrice: '50,000',
-                gender: "male",
+                gender: "female",
                 age: '2 Years',
-                weight: '50kg',
+                weight: '30kg',
                 milk: '0.5 liter',
                 location: 'Nawabshah,Sindh,Pakistan',
                 status: 'Live',

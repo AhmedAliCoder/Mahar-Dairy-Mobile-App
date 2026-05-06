@@ -256,22 +256,36 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                   ),
                   Divider(color: TColors.black),
                   Row(
+                    spacing: 10,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       AnimalAttribute(
                         icon: Icons.transgender,
+                        title: "Gender",
                         text: widget.gender,
                       ),
                       const SizedBox(width: TSizes.xl),
-                      AnimalAttribute(icon: Icons.cake, text: widget.age),
-                      const SizedBox(width: TSizes.xl),
+                      AnimalAttribute(
+                        icon: Icons.cake,
+                        title: "Age",
+                        text: widget.age,
+                      ),
+                    ],
+                  ),
+                  Divider(color: TColors.black),
+                  Row(
+                    spacing: 10,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
                       AnimalAttribute(
                         icon: Icons.monitor_weight,
+                        title: "Weight",
                         text: widget.weight,
                       ),
                       const SizedBox(width: TSizes.xl),
                       AnimalAttribute(
                         icon: Icons.local_drink,
+                        title: "Milk",
                         text: widget.milk,
                       ),
                     ],

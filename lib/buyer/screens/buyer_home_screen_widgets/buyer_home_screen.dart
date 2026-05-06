@@ -105,7 +105,7 @@ class BuyerHomeScreen extends StatelessWidget {
                           animalType: 'Goat',
                           seller: "Meer Riaz Khan",
                           basePrice: '50,000',
-                          gender: "male",
+                          gender: "female",
                           age: '2 Years',
                           weight: '50kg',
                           milk: '0.5 liter',

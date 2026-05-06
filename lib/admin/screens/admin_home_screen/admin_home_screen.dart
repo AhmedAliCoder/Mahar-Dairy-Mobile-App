@@ -6,7 +6,6 @@ import 'package:online_cattle_mandi/common/widgets/costom_shape/container/header
 import 'package:online_cattle_mandi/common/widgets/costom_shape/container/search_container.dart';
 import 'package:online_cattle_mandi/common/widgets/costom_shape/curved_edges/curved_edges.dart';
 import 'package:online_cattle_mandi/common/widgets/homeAppBar/home_appbar.dart';
-import 'package:online_cattle_mandi/common/widgets/slider/promo_slider.dart';
 import 'package:online_cattle_mandi/common/widgets/text/section_heading.dart';
 
 import 'package:online_cattle_mandi/utils/constants/colors.dart';
@@ -26,7 +25,7 @@ class AdminHomeScreen extends StatelessWidget {
             /// ================= HEADER =================
             TCurvedEdge(
               child: TPrimaryHeaderContainer(
-                height: 200,
+                height: 250,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
