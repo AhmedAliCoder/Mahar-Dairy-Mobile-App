@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/costom_shape/container/rounded_container.dart';
-import 'package:online_cattle_mandi/common/widgets/icon/circular_icon.dart';
-import 'package:online_cattle_mandi/common/widgets/image/rec_rounded_image.dart';
-import 'package:online_cattle_mandi/common/widgets/text/user_title_with_verify_icon.dart';
-import 'package:online_cattle_mandi/common/widgets/text/product_price_text.dart';
-import 'package:online_cattle_mandi/common/widgets/text/animal_type_text.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
-import 'package:online_cattle_mandi/utils/helpers/helper_function.dart';
+import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/rounded_container.dart';
+import 'package:mahar_dairy_farm/common/widgets/icon/circular_icon.dart';
+import 'package:mahar_dairy_farm/common/widgets/image/rec_rounded_image.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/user_title_with_verify_icon.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/product_price_text.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/animal_type_text.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 
 class TProductCardHorizontal extends StatelessWidget {
   const TProductCardHorizontal({super.key});

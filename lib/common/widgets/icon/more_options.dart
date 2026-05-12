@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class TMoreOptionsIcon extends StatelessWidget {
   const TMoreOptionsIcon({super.key, required this.iconColor});

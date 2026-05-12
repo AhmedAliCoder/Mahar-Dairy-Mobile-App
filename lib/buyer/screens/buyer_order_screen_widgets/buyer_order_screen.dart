@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/appbar/appbar.dart';
-import 'package:online_cattle_mandi/common/widgets/appbar/tabbar.dart';
-import 'package:online_cattle_mandi/common/widgets/costom_shape/container/search_container.dart';
-import 'package:online_cattle_mandi/common/widgets/icon/notification_icon.dart';
-import 'package:online_cattle_mandi/common/widgets/text/section_heading.dart';
-import 'package:online_cattle_mandi/seller/screens/seller_order_screen_widgets/widgets/seller_order_dashboard_screen.dart';
-import 'package:online_cattle_mandi/seller/screens/seller_order_screen_widgets/widgets/seller_order_list.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
-import 'package:online_cattle_mandi/utils/helpers/helper_function.dart';
+import 'package:mahar_dairy_farm/buyer/screens/buyer_order_screen_widgets/widgets/seller_order_dashboard_screen.dart';
+import 'package:mahar_dairy_farm/buyer/screens/buyer_order_screen_widgets/widgets/seller_order_list.dart';
+import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
+import 'package:mahar_dairy_farm/common/widgets/appbar/tabbar.dart';
+import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/search_container.dart';
+import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 
 class BuyerOrderScreen extends StatelessWidget {
   const BuyerOrderScreen({super.key});

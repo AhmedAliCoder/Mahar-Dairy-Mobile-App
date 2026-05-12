@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
 class TCircularContainer extends StatelessWidget {
   const TCircularContainer({

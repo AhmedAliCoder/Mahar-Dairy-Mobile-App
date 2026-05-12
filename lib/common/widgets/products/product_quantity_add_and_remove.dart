@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/icon/circular_icon.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
-import 'package:online_cattle_mandi/utils/helpers/helper_function.dart';
+import 'package:mahar_dairy_farm/common/widgets/icon/circular_icon.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 
 class TProductQuantityWithAddAndRemoveButton extends StatelessWidget {
   const TProductQuantityWithAddAndRemoveButton({super.key});

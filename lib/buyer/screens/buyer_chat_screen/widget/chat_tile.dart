@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/seller/screens/seller_chat_screen/widget/chat.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/buyer/screens/buyer_chat_screen/widget/chat.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
 /// Chat Tile
 class ChatTile extends StatelessWidget {

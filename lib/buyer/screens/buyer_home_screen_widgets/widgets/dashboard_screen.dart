@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/cards/dashboard_card.dart';
+import 'package:mahar_dairy_farm/common/widgets/cards/dashboard_card.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/appbar/appbar.dart';
-import 'package:online_cattle_mandi/common/widgets/products/cart_items.dart';
-import 'package:online_cattle_mandi/seller/screens/cheakout/cheakout.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/buyer/screens/cheakout/cheakout.dart';
+import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
+import 'package:mahar_dairy_farm/common/widgets/products/cart_items.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});

@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.example" "\0"
-            VALUE "FileDescription", "online_cattle_mandi" "\0"
+            VALUE "FileDescription", "mahar_dairy_farm" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "online_cattle_mandi" "\0"
+            VALUE "InternalName", "mahar_dairy_farm" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.example. All rights reserved." "\0"
-            VALUE "OriginalFilename", "online_cattle_mandi.exe" "\0"
-            VALUE "ProductName", "online_cattle_mandi" "\0"
+            VALUE "OriginalFilename", "mahar_dairy_farm.exe" "\0"
+            VALUE "ProductName", "mahar_dairy_farm" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

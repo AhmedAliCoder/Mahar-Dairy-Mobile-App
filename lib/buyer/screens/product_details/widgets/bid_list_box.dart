@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/seller/screens/product_details/widgets/bid_card.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/buyer/screens/product_details/widgets/bid_card.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
 class BidListBox extends StatelessWidget {
   const BidListBox({super.key});

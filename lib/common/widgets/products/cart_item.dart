@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/image/circular_image.dart';
-import 'package:online_cattle_mandi/common/widgets/text/user_title_with_verify_icon.dart';
-import 'package:online_cattle_mandi/common/widgets/text/animal_type_text.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/common/widgets/image/circular_image.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/user_title_with_verify_icon.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/animal_type_text.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class TCartItem extends StatelessWidget {
   const TCartItem({super.key});

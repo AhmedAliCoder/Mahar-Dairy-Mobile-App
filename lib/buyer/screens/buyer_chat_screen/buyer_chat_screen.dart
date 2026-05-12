@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/appbar/appbar.dart';
-import 'package:online_cattle_mandi/common/widgets/costom_shape/container/search_container.dart';
-import 'package:online_cattle_mandi/common/widgets/icon/notification_icon.dart';
-import 'package:online_cattle_mandi/common/widgets/layout/listview_layout.dart';
-import 'package:online_cattle_mandi/seller/screens/seller_chat_screen/widget/chat_tile.dart';
-import 'package:online_cattle_mandi/seller/screens/seller_chat_screen/widget/tabchip.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/buyer/screens/buyer_chat_screen/widget/chat_tile.dart';
+import 'package:mahar_dairy_farm/buyer/screens/buyer_chat_screen/widget/tabchip.dart';
+import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
+import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/search_container.dart';
+import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
+import 'package:mahar_dairy_farm/common/widgets/layout/listview_layout.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class BuyerChatScreen extends StatelessWidget {
   const BuyerChatScreen({super.key});

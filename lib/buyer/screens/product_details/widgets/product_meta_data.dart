@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/cards/attribute_card.dart';
-import 'package:online_cattle_mandi/common/widgets/image/circular_image.dart';
-import 'package:online_cattle_mandi/common/widgets/text/section_heading.dart';
-import 'package:online_cattle_mandi/common/widgets/text/user_title_with_verify_icon.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
-import 'package:online_cattle_mandi/utils/constants/enums.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/common/widgets/cards/attribute_card.dart';
+import 'package:mahar_dairy_farm/common/widgets/image/circular_image.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/user_title_with_verify_icon.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/enums.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class TProductMetaData extends StatelessWidget {
   const TProductMetaData({super.key});

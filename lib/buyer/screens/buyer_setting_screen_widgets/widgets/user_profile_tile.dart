@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/icon/circular_icon.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/common/widgets/icon/circular_icon.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
 class TUserProfileTile extends StatelessWidget {
   const TUserProfileTile({super.key, this.onPressed});

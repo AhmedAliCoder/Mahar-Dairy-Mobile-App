@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/appbar/appbar.dart';
-import 'package:online_cattle_mandi/common/widgets/profile/widgets/profile_menu.dart';
-import 'package:online_cattle_mandi/common/widgets/text/section_heading.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
+import 'package:mahar_dairy_farm/common/widgets/profile/widgets/profile_menu.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});

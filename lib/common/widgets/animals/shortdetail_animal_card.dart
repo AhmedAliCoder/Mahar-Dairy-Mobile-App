@@ -1,17 +1,17 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/styles/shadow.dart';
-import 'package:online_cattle_mandi/common/widgets/animals/animal_attribute.dart';
-import 'package:online_cattle_mandi/common/widgets/costom_shape/container/rounded_container.dart';
-import 'package:online_cattle_mandi/common/widgets/image/rec_rounded_image.dart';
-import 'package:online_cattle_mandi/common/widgets/text/current_bid_price.dart';
-import 'package:online_cattle_mandi/common/widgets/text/product_price_text.dart';
-import 'package:online_cattle_mandi/common/widgets/text/animal_type_text.dart';
-import 'package:online_cattle_mandi/common/widgets/text/user_title_with_verify_icon.dart';
-import 'package:online_cattle_mandi/seller/screens/product_details/cattle_detail_screen.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
-import 'package:online_cattle_mandi/utils/constants/enums.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/buyer/screens/product_details/cattle_detail_screen.dart';
+import 'package:mahar_dairy_farm/common/styles/shadow.dart';
+import 'package:mahar_dairy_farm/common/widgets/animals/animal_attribute.dart';
+import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/rounded_container.dart';
+import 'package:mahar_dairy_farm/common/widgets/image/rec_rounded_image.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/current_bid_price.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/product_price_text.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/animal_type_text.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/user_title_with_verify_icon.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/enums.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class ShortDetailAnimalCard extends StatefulWidget {
   final String image;

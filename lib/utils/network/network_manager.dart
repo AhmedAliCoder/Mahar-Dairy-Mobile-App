@@ -17,9 +17,12 @@ class NetworkManager {
 
   /// Start listening to connectivity changes
   void init() {
-    _connectionSubscription = _connectivity.onConnectivityChanged.listen(
-      _updateConnectionStatus,
-    );
+    _connectionSubscription =
+        _connectivity.onConnectivityChanged.listen(
+              _updateConnectionStatus
+                  as void Function(List<ConnectivityResult> event)?,
+            )
+            as StreamSubscription<ConnectivityResult>?;
   }
 
   /// Stop listening

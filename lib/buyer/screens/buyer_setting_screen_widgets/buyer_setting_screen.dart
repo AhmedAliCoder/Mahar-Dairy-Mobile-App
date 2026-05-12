@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/appbar/appbar.dart';
-import 'package:online_cattle_mandi/common/widgets/costom_shape/container/header_container.dart';
-import 'package:online_cattle_mandi/common/widgets/costom_shape/curved_edges/curved_edges.dart';
-import 'package:online_cattle_mandi/common/widgets/profile/profile_screen.dart';
-import 'package:online_cattle_mandi/common/widgets/text/section_heading.dart';
-import 'package:online_cattle_mandi/seller/screens/seller_setting_screen_widgets/widgets/setting_menu_tile.dart';
-import 'package:online_cattle_mandi/seller/screens/seller_setting_screen_widgets/widgets/user_profile_tile.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/buyer/screens/buyer_setting_screen_widgets/widgets/setting_menu_tile.dart';
+import 'package:mahar_dairy_farm/buyer/screens/buyer_setting_screen_widgets/widgets/user_profile_tile.dart';
+import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
+import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_container.dart';
+import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
+import 'package:mahar_dairy_farm/common/widgets/profile/profile_screen.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class BuyerSettingsScreen extends StatefulWidget {
   const BuyerSettingsScreen({super.key});

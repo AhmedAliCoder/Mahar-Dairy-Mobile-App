@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/appbar/appbar.dart';
-import 'package:online_cattle_mandi/common/widgets/icon/notification_icon.dart';
-import 'package:online_cattle_mandi/seller/screens/notification/notification_screen.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/buyer/screens/notification/notification_screen.dart';
+import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
+import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
 class THomeAppBar extends StatelessWidget {
   const THomeAppBar({

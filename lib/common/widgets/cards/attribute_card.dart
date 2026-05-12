@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/styles/shadow.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/common/styles/shadow.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class AttributeCard extends StatelessWidget {
   final IconData icon;

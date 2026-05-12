@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
-import 'package:online_cattle_mandi/utils/device/device_helper.dart';
-import 'package:online_cattle_mandi/utils/helpers/helper_function.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/device/device_helper.dart';
+import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 
 class TAppBar extends StatelessWidget implements PreferredSizeWidget {
   const TAppBar({

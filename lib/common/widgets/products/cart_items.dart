@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/products/cart_item.dart';
-import 'package:online_cattle_mandi/common/widgets/products/product_quantity_add_and_remove.dart';
-import 'package:online_cattle_mandi/common/widgets/text/product_price_text.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/common/widgets/products/cart_item.dart';
+import 'package:mahar_dairy_farm/common/widgets/products/product_quantity_add_and_remove.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/product_price_text.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class TCartItems extends StatelessWidget {
   const TCartItems({super.key, this.showAddRemoveButton = true});

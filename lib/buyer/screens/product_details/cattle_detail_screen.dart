@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/text/section_heading.dart';
-import 'package:online_cattle_mandi/seller/screens/product_details/widgets/bid_list_box.dart';
-import 'package:online_cattle_mandi/seller/screens/product_details/widgets/product_image_slider.dart';
-import 'package:online_cattle_mandi/seller/screens/product_details/widgets/product_meta_data.dart';
-import 'package:online_cattle_mandi/seller/screens/product_details/widgets/rating_and_share.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/buyer/screens/product_details/widgets/bid_list_box.dart';
+import 'package:mahar_dairy_farm/buyer/screens/product_details/widgets/product_image_slider.dart';
+import 'package:mahar_dairy_farm/buyer/screens/product_details/widgets/product_meta_data.dart';
+import 'package:mahar_dairy_farm/buyer/screens/product_details/widgets/rating_and_share.dart';
+import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:readmore/readmore.dart';
 import 'package:video_player/video_player.dart';
 

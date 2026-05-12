@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/costom_shape/container/circular_container.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/circular_container.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
 class TPrimaryHeaderContainer extends StatelessWidget {
   final Widget child;

@@ -1,9 +1,9 @@
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/common/widgets/costom_shape/container/circular_container.dart';
-import 'package:online_cattle_mandi/common/widgets/image/rec_rounded_image.dart';
-import 'package:online_cattle_mandi/utils/constants/colors.dart';
-import 'package:online_cattle_mandi/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/circular_container.dart';
+import 'package:mahar_dairy_farm/common/widgets/image/rec_rounded_image.dart';
+import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class TPromoSlider extends StatefulWidget {
   const TPromoSlider({super.key, required this.banners});

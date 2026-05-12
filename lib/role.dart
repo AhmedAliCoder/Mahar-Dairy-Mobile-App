@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:online_cattle_mandi/admin/adminnavigationmenu.dart';
-import 'package:online_cattle_mandi/buyer/buyer_navigation_menu.dart';
-import 'package:online_cattle_mandi/seller/seller_navigation_menu.dart';
+import 'package:mahar_dairy_farm/admin/Screens/Home/Home.dart';
+import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
 
 class RoleSelectionScreen extends StatelessWidget {
   const RoleSelectionScreen({super.key});
@@ -69,23 +68,7 @@ class RoleSelectionScreen extends StatelessWidget {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder: (context) => AdminNavigationMenu(),
-                  ),
-                );
-              },
-            ),
-
-            roleButton(
-              title: "Seller",
-              icon: Icons.store,
-              color: Colors.green,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => SellerNavigationMenu(),
-                  ),
+                  MaterialPageRoute(builder: (context) => home()),
                 );
               },
             ),
