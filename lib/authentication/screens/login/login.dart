@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/admin/Screens/Dashboard/Dashboard.dart';
 import 'package:mahar_dairy_farm/authentication/screens/forgetPassword/forget_password.dart';
 import 'package:mahar_dairy_farm/authentication/screens/signup/signup.dart';
+import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
 import 'package:mahar_dairy_farm/common/styles/spacing_styles.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
@@ -147,7 +147,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const Dashboard(),
+                                builder:
+                                    (context) => const BuyerNavigationMenu(),
                               ),
                             );
                           },

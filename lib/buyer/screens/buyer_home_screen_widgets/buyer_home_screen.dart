@@ -25,7 +25,7 @@ class BuyerHomeScreen extends StatelessWidget {
             /// ================= HEADER =================
             TCurvedEdge(
               child: TPrimaryHeaderContainer(
-                height: 580,
+                height: 480,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -51,10 +51,10 @@ class BuyerHomeScreen extends StatelessWidget {
                     ///Slider
                     TPromoSlider(
                       banners: [
-                        "assets/buffalo/buffalo1.jpg",
+                        "assets/buffalo/buffalo2.jpg",
                         "assets/cow/cow2.jpg",
-                        "assets/goat/goat2.jpg",
-                        "assets/sheep/sheep2.jpg",
+                        "assets/buffalo/buffalo1.jpg",
+                        "assets/cow/cow1.jpg",
                       ],
                     ),
                   ],
@@ -98,18 +98,18 @@ class BuyerHomeScreen extends StatelessWidget {
                     itemCount: 4,
                     itemBuilder:
                         (context, index) => const ShortDetailAnimalCard(
-                          image: "assets/goat/goat1.jpg",
-                          breed: 'Kamori Bakri',
-                          animalType: 'Goat',
+                          image: "assets/cow/cow2.jpg",
+                          breed: 'Cow',
+                          animalType: 'Cow',
                           seller: "Meer Riaz Khan",
-                          basePrice: '50,000',
+                          basePrice: '250,000',
                           gender: "female",
                           age: '2 Years',
-                          weight: '50kg',
-                          milk: '0.5 liter',
+                          weight: '250kg',
+                          milk: '5 liter',
                           location: 'Nawabshah, Sindh, Pakistan',
                           status: 'Live',
-                          aiPrice: '52,000',
+                          aiPrice: '252,000',
                           aiHealth: 'Good',
                           auctionDuration: Duration(
                             hours: 0,

@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:mahar_dairy_farm/admin/Screens/SplashScreen/splash.dart';
+import 'package:mahar_dairy_farm/SplashScreen/splash.dart';
 import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
 import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
 import 'package:mahar_dairy_farm/exception/firebase_auth_exception.dart';
