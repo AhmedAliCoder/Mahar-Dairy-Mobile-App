@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/product_details/widgets/bid_card.dart';
+import 'package:mahar_dairy_farm/animals/widgets/bid_card.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
 class BidListBox extends StatelessWidget {

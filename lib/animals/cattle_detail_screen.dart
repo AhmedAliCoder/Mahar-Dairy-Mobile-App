@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/product_details/widgets/bid_list_box.dart';
-import 'package:mahar_dairy_farm/buyer/screens/product_details/widgets/product_image_slider.dart';
-import 'package:mahar_dairy_farm/buyer/screens/product_details/widgets/product_meta_data.dart';
-import 'package:mahar_dairy_farm/buyer/screens/product_details/widgets/rating_and_share.dart';
+import 'package:mahar_dairy_farm/animals/widgets/bid_list_box.dart';
+import 'package:mahar_dairy_farm/animals/widgets/product_image_slider.dart';
+import 'package:mahar_dairy_farm/animals/widgets/product_meta_data.dart';
+import 'package:mahar_dairy_farm/animals/widgets/rating_and_share.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
@@ -96,31 +96,6 @@ class _TProductDetailScreenState extends State<CattleDetailScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: TSizes.spaceBtwItems / 2),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.green,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const Text(
-                          "AI Health:",
-                          style: TextStyle(color: Colors.white, fontSize: 16),
-                        ),
-                        const Text(
-                          "Excellent",
-                          style: TextStyle(color: Colors.white, fontSize: 14),
-                        ),
-                      ],
-                    ),
-                  ),
                   const SizedBox(height: TSizes.spaceBtwItems),
                   TSectionHeading(title: "Bid List"),
                   BidListBox(),
@@ -174,7 +149,7 @@ class _TProductDetailScreenState extends State<CattleDetailScreen> {
                   ),
                   const SizedBox(height: TSizes.spaceBtwItems / 2),
                   const ReadMoreText(
-                    "This Kamori goat is one of the most famous and attractive goat breeds in Pakistan, especially found in Sindh. It is highly valued for its beauty, milk production, and adaptability.",
+                    "This cow is one of the most famous and attractive cow breeds in Pakistan, especially found in Sindh. It is highly valued for its beauty, milk production, and adaptability.",
                     trimLines: 2,
                     trimMode: TrimMode.Line,
                     trimCollapsedText: "See More",

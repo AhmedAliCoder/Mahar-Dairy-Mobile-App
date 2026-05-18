@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
 import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
 
 class RoleSelectionScreen extends StatelessWidget {
@@ -67,7 +68,9 @@ class RoleSelectionScreen extends StatelessWidget {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => Placeholder()),
+                  MaterialPageRoute(
+                    builder: (context) => AdminNavigationMenu(),
+                  ),
                 );
               },
             ),

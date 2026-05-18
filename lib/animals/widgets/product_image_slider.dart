@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/circular_icon.dart';
-import 'package:mahar_dairy_farm/buyer/screens/product_details/widgets/sub_cat_images.dart';
+import 'package:mahar_dairy_farm/animals/widgets/sub_cat_images.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-class AdminUserScreen extends StatelessWidget {
-  const AdminUserScreen({super.key});
+class AdminOrderScreen extends StatelessWidget {
+  const AdminOrderScreen({super.key});
 
   @override
   Widget build(BuildContext context) {

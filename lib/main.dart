@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
 import 'package:mahar_dairy_farm/myRoutes.dart';
 import 'package:mahar_dairy_farm/providers/user_provider.dart';
+import 'package:mahar_dairy_farm/role.dart';
 import 'package:mahar_dairy_farm/utils/theme/theme.dart';
 import 'package:provider/provider.dart';
 import 'firebase_options.dart';
@@ -28,7 +30,7 @@ class MyApp extends StatelessWidget {
         darkTheme: TAppTheme.darkTheme, // ✅ Dark Theme
         themeMode: ThemeMode.system, // system / light / dark
         routes: MyRoutes.getRoutes(),
-        home: const SplashScreen(),
+        home: const AdminNavigationMenu(),
       ),
     );
   }

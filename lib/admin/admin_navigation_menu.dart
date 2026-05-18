@@ -3,7 +3,7 @@ import 'package:mahar_dairy_farm/admin/screen/admin_animal_screen/admin_animal_s
 import 'package:mahar_dairy_farm/admin/screen/admin_auction_screen/admin_auction_screen.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/admin_home_screen.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_setting_screen/admin_setting_screen.dart';
-import 'package:mahar_dairy_farm/admin/screen/admin_user_screen/admin_user_screen.dart';
+import 'package:mahar_dairy_farm/admin/screen/admin_order_screen/admin_order_screen.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
@@ -22,7 +22,7 @@ class _AdminNavigationMenuState extends State<AdminNavigationMenu> {
     AdminHomeScreen(),
     AdminAnimalScreen(),
     AdminAuctionScreen(),
-    AdminUserScreen(),
+    AdminOrderScreen(),
     AdminSettingScreen(),
   ];
 
@@ -73,9 +73,9 @@ class _AdminNavigationMenuState extends State<AdminNavigationMenu> {
               label: "Auction",
             ),
             NavigationDestination(
-              icon: Icon(Icons.people, color: Colors.white),
-              selectedIcon: Icon(Icons.people, color: Colors.green),
-              label: "User",
+              icon: Icon(Icons.local_shipping, color: Colors.white),
+              selectedIcon: Icon(Icons.local_shipping, color: Colors.green),
+              label: "Order",
             ),
             NavigationDestination(
               icon: Icon(Icons.settings, color: Colors.white),

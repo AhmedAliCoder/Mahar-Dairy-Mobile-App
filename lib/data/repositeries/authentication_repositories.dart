@@ -4,10 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:mahar_dairy_farm/SplashScreen/splash.dart';
 import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
 import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
-import 'package:mahar_dairy_farm/exception/firebase_auth_exception.dart';
-import 'package:mahar_dairy_farm/exception/firebase_exception.dart';
-import 'package:mahar_dairy_farm/exception/format_exception.dart';
-import 'package:mahar_dairy_farm/exception/platform_exception.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthenticationRepository {

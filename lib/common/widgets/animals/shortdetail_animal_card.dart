@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/product_details/cattle_detail_screen.dart';
+import 'package:mahar_dairy_farm/animals/cattle_detail_screen.dart';
 import 'package:mahar_dairy_farm/common/styles/shadow.dart';
 import 'package:mahar_dairy_farm/common/widgets/animals/animal_attribute.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/rounded_container.dart';
@@ -238,19 +238,27 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                         ],
                       ),
                       const SizedBox(width: TSizes.xl * 1.5),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.health_and_safety,
-                            size: TSizes.iconSm,
-                            color: TColors.primaryColor,
-                          ),
-                          const SizedBox(width: TSizes.xs),
-                          Text(
-                            "AI Health: ${widget.aiHealth}",
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ],
+                    ],
+                  ),
+                  Divider(color: TColors.black),
+                  Row(
+                    spacing: 10,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: AnimalAttribute(
+                          icon: Icons.transgender,
+                          title: "Gender",
+                          text: widget.gender,
+                        ),
+                      ),
+                      //const SizedBox(width: TSizes.xl),
+                      Expanded(
+                        child: AnimalAttribute(
+                          icon: Icons.cake,
+                          title: "Age",
+                          text: widget.age,
+                        ),
                       ),
                     ],
                   ),
@@ -259,39 +267,25 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                     spacing: 10,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      AnimalAttribute(
-                        icon: Icons.transgender,
-                        title: "Gender",
-                        text: widget.gender,
+                      Expanded(
+                        child: AnimalAttribute(
+                          icon: Icons.monitor_weight,
+                          title: "Weight",
+                          text: widget.weight,
+                        ),
                       ),
-                      const SizedBox(width: TSizes.xl),
-                      AnimalAttribute(
-                        icon: Icons.cake,
-                        title: "Age",
-                        text: widget.age,
-                      ),
-                    ],
-                  ),
-                  Divider(color: TColors.black),
-                  Row(
-                    spacing: 10,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      AnimalAttribute(
-                        icon: Icons.monitor_weight,
-                        title: "Weight",
-                        text: widget.weight,
-                      ),
-                      const SizedBox(width: TSizes.xl),
-                      AnimalAttribute(
-                        icon: Icons.local_drink,
-                        title: "Milk",
-                        text: widget.milk,
+                      //const SizedBox(width: TSizes.xl),
+                      Expanded(
+                        child: AnimalAttribute(
+                          icon: Icons.local_drink,
+                          title: "Milk",
+                          text: widget.milk,
+                        ),
                       ),
                     ],
                   ),
                   Divider(color: TColors.black),
-                  CurrentBidPriceText(currentBid: "60000"),
+                  CurrentBidPriceText(currentBid: "6,00,000"),
                 ],
               ),
             ),

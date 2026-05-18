@@ -17,7 +17,7 @@ class TProductMetaData extends StatelessWidget {
       children: [
         /// 🐂 BASIC INFO
         Text(
-          "Premium Sahiwal Bull",
+          "Premium Sahiwal Cow",
           style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         ),
         SizedBox(height: 8),
@@ -70,13 +70,13 @@ class TProductMetaData extends StatelessWidget {
             AttributeCard(
               icon: Icons.calendar_today,
               title: "Age",
-              value: "2.5 Years",
+              value: "4 Years",
             ),
             AttributeCard(icon: Icons.scale, title: "Weight", value: "450 KG"),
             AttributeCard(
               icon: Icons.local_drink,
               title: "Milk",
-              value: "2 ltr/day",
+              value: "5.5 ltr/day",
             ),
             AttributeCard(
               icon: Icons.color_lens,
