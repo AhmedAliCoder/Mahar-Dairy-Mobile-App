@@ -9,8 +9,7 @@ class SignUpController {
   final GlobalKey<FormState> signUpFormKey = GlobalKey<FormState>();
 
   /// Text Controllers
-  final TextEditingController firstName = TextEditingController();
-  final TextEditingController lastName = TextEditingController();
+  final TextEditingController fullName = TextEditingController();
   final TextEditingController username = TextEditingController();
   final TextEditingController email = TextEditingController();
   final TextEditingController phone = TextEditingController();
@@ -72,8 +71,7 @@ class SignUpController {
       //Save Authenticated user data in the firebase Firestore
       final newUser = UserModel(
         id: UserCredential.user!.uid,
-        firstName: firstName.text.trim(),
-        lastName: lastName.text.trim(),
+        fullName: fullName.text.trim(),
         username: username.text.trim(),
         email: email.text.trim(),
         phoneNumber: phone.text.trim(),
@@ -98,19 +96,17 @@ class SignUpController {
         MaterialPageRoute(builder: (context) => const VerifyEmailScreen()),
       );
     } catch (e) {
-      Placeholder();
-      //Remove Loader
-      /*TFullScreenLoader.stopLoading(context);
+      print("Signup Error: $e");
 
-      //Show Some Generic error to the user
-      TLoaders.errorSnackBar(title: 'Oh Snap!', message: e.toString());*/
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
     }
   }
 
   /// Dispose controllers
   void dispose() {
-    firstName.dispose();
-    lastName.dispose();
+    fullName.dispose();
     username.dispose();
     email.dispose();
     phone.dispose();

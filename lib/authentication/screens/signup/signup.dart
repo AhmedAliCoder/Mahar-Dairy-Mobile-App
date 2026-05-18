@@ -50,39 +50,16 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 key: controller.signUpFormKey,
                 child: Column(
                   children: [
-                    /// First & Last Name
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextFormField(
-                            controller: controller.firstName,
-                            validator:
-                                (value) => TValidator.validateEmptyText(
-                                  "First Name",
-                                  value,
-                                ),
-                            decoration: const InputDecoration(
-                              labelText: "First Name",
-                              prefixIcon: Icon(Icons.person),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: TSizes.spaceBtwInputField),
-                        Expanded(
-                          child: TextFormField(
-                            controller: controller.lastName,
-                            validator:
-                                (value) => TValidator.validateEmptyText(
-                                  "Last Name",
-                                  value,
-                                ),
-                            decoration: const InputDecoration(
-                              labelText: "Last Name",
-                              prefixIcon: Icon(Icons.person),
-                            ),
-                          ),
-                        ),
-                      ],
+                    /// Full Name
+                    TextFormField(
+                      controller: controller.fullName,
+                      validator:
+                          (value) =>
+                              TValidator.validateEmptyText("Full Name", value),
+                      decoration: const InputDecoration(
+                        labelText: "Full Name",
+                        prefixIcon: Icon(Icons.person),
+                      ),
                     ),
 
                     const SizedBox(height: TSizes.spaceBtwInputField),

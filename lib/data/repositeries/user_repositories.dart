@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:mahar_dairy_farm/authentication/models/user_model.dart';
 import 'package:mahar_dairy_farm/exception/firebase_exception.dart';
@@ -13,7 +14,23 @@ class UserRepository {
   Future<void> saveUserRecord(UserModel user) async {
     try {
       await _db.collection("Users").doc(user.id).set(user.toJson());
+    } on FirebaseAuthException catch (e) {
+      print("FirebaseAuthException: ${e.code} | ${e.message}");
+      throw e;
     } on FirebaseException catch (e) {
+      print("FirebaseException: ${e.code} | ${e.message}");
+      throw e;
+    } on FormatException catch (e) {
+      print("FormatException: $e");
+      throw e;
+    } on PlatformException catch (e) {
+      print("PlatformException: ${e.code} | ${e.message}");
+      throw e;
+    } catch (e, stackTrace) {
+      print("Unknown Error: $e");
+      print("StackTrace: $stackTrace");
+      throw e;
+    } /*on FirebaseException catch (e) {
       throw TFirebaseException(e.code).message;
     } on FormatException {
       throw TFormatException('Invalid data format. Please check your input.');
@@ -21,7 +38,7 @@ class UserRepository {
       throw TPlatformException(e.code).message;
     } catch (_) {
       throw 'Something went wrong. Please try again';
-    }
+    }*/
   }
 
   /// 🔹 Fetch single user data by ID

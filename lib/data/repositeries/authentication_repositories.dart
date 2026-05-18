@@ -52,7 +52,27 @@ class AuthenticationRepository {
         password: password,
       );
     } on FirebaseAuthException catch (e) {
-      throw TFirebaseAuthException(e.code).message;
+      print("FirebaseAuthException: ${e.code} | ${e.message}");
+      throw e;
+    } on FirebaseException catch (e) {
+      print("FirebaseException: ${e.code} | ${e.message}");
+      throw e;
+    } on FormatException catch (e) {
+      print("FormatException: $e");
+      throw e;
+    } on PlatformException catch (e) {
+      print("PlatformException: ${e.code} | ${e.message}");
+      throw e;
+    } catch (e, stackTrace) {
+      print("Unknown Error: $e");
+      print("StackTrace: $stackTrace");
+      throw e;
+    }
+    /*on FirebaseAuthException catch (e) {
+      throw FirebaseAuthException(
+        code: e.code,
+        message: TFirebaseAuthException(e.code).message,
+      );
     } on FirebaseException catch (e) {
       throw TFirebaseException(e.code).message;
     } on FormatException catch (_) {
@@ -61,7 +81,7 @@ class AuthenticationRepository {
       throw TPlatformException(e.code).message;
     } catch (e) {
       throw "Something went wrong. Please try again";
-    }
+    }*/
   }
   //[Email Verification]- Mail Verification
   //[ReAuthentication]- ReAuthentication User

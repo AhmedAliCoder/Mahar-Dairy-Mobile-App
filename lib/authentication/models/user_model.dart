@@ -3,50 +3,46 @@ import 'package:mahar_dairy_farm/utils/formatters/formatter.dart';
 
 class UserModel {
   final String id;
-  String firstName;
-  String lastName;
+  final String fullName;
   final String username;
   final String email;
-  String phoneNumber;
-  String profilePicture;
+  final String phoneNumber;
+  final String profilePicture;
 
-  UserModel({
+  const UserModel({
     required this.id,
-    required this.firstName,
-    required this.lastName,
+    required this.fullName,
     required this.username,
     required this.email,
     required this.phoneNumber,
     required this.profilePicture,
   });
 
-  String get fullName => '$firstName $lastName';
-
+  // 🔥 formatted phone
   String get formatPhoneNo => TFormatter.formatPhoneNumber(phoneNumber);
 
-  static List<String> nameParts(String fullName) => fullName.split(' ');
-
-  static String generateUsername(String fullName) {
-    final parts = fullName.split(' ');
-    final first = parts[0].toLowerCase();
-    final last = parts.length > 1 ? parts[1].toLowerCase() : '';
-    return 'cwt_$first$last';
+  // 🔥 safe name split
+  static List<String> nameParts(String fullName) {
+    final cleaned = fullName.trim();
+    if (cleaned.isEmpty) return [];
+    return cleaned.split(RegExp(r'\s+'));
   }
 
-  static UserModel empty() => UserModel(
+  // 🔥 empty model
+  static UserModel empty() => const UserModel(
     id: '',
-    firstName: '',
-    lastName: '',
+    fullName: '',
     username: '',
     email: '',
     phoneNumber: '',
     profilePicture: '',
   );
 
+  // 🔥 to JSON (FIXED)
   Map<String, dynamic> toJson() {
     return {
-      'firstName': firstName,
-      'lastName': lastName,
+      'id': id,
+      'fullName': fullName,
       'username': username,
       'email': email,
       'phoneNumber': phoneNumber,
@@ -54,25 +50,30 @@ class UserModel {
     };
   }
 
+  // 🔥 safe snapshot parsing
   factory UserModel.fromSnapshot(
     DocumentSnapshot<Map<String, dynamic>> document,
   ) {
     final data = document.data();
+
+    if (data == null) {
+      throw Exception("User data is null");
+    }
+
     return UserModel(
       id: document.id,
-      firstName: data?['firstName'] ?? '',
-      lastName: data?['lastName'] ?? '',
-      username: data?['username'] ?? '',
-      email: data?['email'] ?? '',
-      phoneNumber: data?['phoneNumber'] ?? '',
-      profilePicture: data?['profilePicture'] ?? '',
+      fullName: data['fullName'] ?? '',
+      username: data['username'] ?? '',
+      email: data['email'] ?? '',
+      phoneNumber: data['phoneNumber'] ?? '',
+      profilePicture: data['profilePicture'] ?? '',
     );
   }
 
+  // 🔥 copyWith
   UserModel copyWith({
     String? id,
-    String? firstName,
-    String? lastName,
+    String? fullName,
     String? username,
     String? email,
     String? phoneNumber,
@@ -80,8 +81,7 @@ class UserModel {
   }) {
     return UserModel(
       id: id ?? this.id,
-      firstName: firstName ?? this.firstName,
-      lastName: lastName ?? this.lastName,
+      fullName: fullName ?? this.fullName,
       username: username ?? this.username,
       email: email ?? this.email,
       phoneNumber: phoneNumber ?? this.phoneNumber,

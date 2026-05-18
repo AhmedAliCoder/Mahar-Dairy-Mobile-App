@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:mahar_dairy_farm/authentication/screens/login/login_controller.dart';
 import 'package:mahar_dairy_farm/authentication/screens/forgetPassword/forget_password.dart';
 import 'package:mahar_dairy_farm/authentication/screens/signup/signup.dart';
-import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
 import 'package:mahar_dairy_farm/common/styles/spacing_styles.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,14 +15,23 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  bool rememberMeClick = false;
-  bool obscurePassword = true;
+  late LoginController controller;
+
+  @override
+  void initState() {
+    super.initState();
+    controller = LoginController();
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final dark = THelperFunctions.isDarkMode(context);
-    const lightLogo = "assets/Logo.png";
-    const darkLogo = "assets/Logo.png";
 
     return Scaffold(
       body: SingleChildScrollView(
@@ -31,192 +39,135 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: TSpacingStyle.paddingWithAppBarHeight,
           child: Column(
             children: [
-              // Logo, Title & SubTitle
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  CircleAvatar(
-                    radius: 70,
-                    backgroundImage: AssetImage(dark ? darkLogo : lightLogo),
-                  ),
-                  Text(
-                    "Login",
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: TSizes.sm),
-                  Text(
-                    "Stay connected with your farm anytime,",
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                ],
+              const SizedBox(height: 40),
+
+              const CircleAvatar(
+                radius: 70,
+                backgroundImage: AssetImage("assets/Logo.png"),
               ),
 
-              // Form
-              Form(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: TSizes.spaceBtwItems,
-                  ),
-                  child: Column(
-                    children: [
-                      // Email
-                      const TextField(
-                        decoration: InputDecoration(
-                          prefixIcon: Icon(Icons.mail),
-                          label: Text("Your Email"),
-                        ),
-                      ),
-                      const SizedBox(height: TSizes.spaceBtwInputField / 2),
+              const SizedBox(height: 20),
 
-                      // Password
-                      TextField(
-                        obscureText: obscurePassword,
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.lock),
-                          label: const Text("Your Password"),
+              Text("Login", style: Theme.of(context).textTheme.headlineMedium),
 
-                          // eye button
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              obscurePassword
-                                  ? Icons.visibility
-                                  : Icons.visibility_off,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                obscurePassword = !obscurePassword;
-                              });
-                            },
-                          ),
-                        ),
-                      ),
+              const SizedBox(height: TSizes.sm),
 
-                      const SizedBox(height: TSizes.spaceBtwInputField / 4),
+              Text(
+                "Stay connected with your farm anytime",
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
 
-                      // Remember Me & Forget Password
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          // Remember Me
-                          Row(
-                            children: [
-                              Checkbox(
-                                value: rememberMeClick,
-                                onChanged: (value) {
-                                  setState(() {
-                                    rememberMeClick = value!;
-                                  });
-                                },
-                              ),
-                              const Text("Remember Me"),
-                            ],
-                          ),
-                          // Forget Password
-                          TextButton(
-                            onPressed: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder:
-                                      (context) => const ForgetPasswordScreen(),
-                                ),
-                              );
-                            },
-                            child: Text(
-                              "Forgot Password",
-                              style: TextStyle(
-                                color:
-                                    THelperFunctions.isDarkMode(context)
-                                        ? TColors.white
-                                        : TColors.primaryColor,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+              const SizedBox(height: 30),
 
-                      const SizedBox(height: TSizes.spaceBtwItems),
+              /// EMAIL
+              TextField(
+                controller: controller.email,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.email),
+                  label: Text("Email"),
+                ),
+              ),
 
-                      // Sign In Button
-                      SizedBox(
-                        width: double.infinity,
-                        child: ElevatedButton(
-                          onPressed: () async {
-                            final prefs = await SharedPreferences.getInstance();
-                            await prefs.setBool('isLoggedIn', true);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder:
-                                    (context) => const BuyerNavigationMenu(),
-                              ),
-                            );
-                          },
-                          child: const Text("Sign In"),
-                        ),
-                      ),
+              const SizedBox(height: 10),
 
-                      const SizedBox(height: TSizes.spaceBtwItems),
-
-                      // Create Account Button
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton(
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const SignUpScreen(),
-                              ),
-                            );
-                          },
-                          child: const Text("Create New Account"),
-                        ),
-                      ),
-                    ],
+              /// PASSWORD
+              TextField(
+                controller: controller.password,
+                obscureText: controller.obscurePassword,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.lock),
+                  label: const Text("Password"),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      controller.obscurePassword
+                          ? Icons.visibility
+                          : Icons.visibility_off,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        controller.togglePasswordVisibility();
+                      });
+                    },
                   ),
                 ),
               ),
 
-              /*// Divider
-              const TFormDivider(dividerText: "or SignIn with"),
-              const SizedBox(height: TSizes.spaceBtwItems),
+              const SizedBox(height: 10),
 
-              // Footer - Apple & Google
+              /// REMEMBER + FORGOT
               Row(
-                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: TColors.grey),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: IconButton(
-                      onPressed: () {},
-                      icon: const Image(
-                        width: TSizes.iconMd,
-                        height: TSizes.iconMd,
-                        image: AssetImage("assets/logos/Apple.png"),
+                  Row(
+                    children: [
+                      Checkbox(
+                        value: controller.rememberMe,
+                        onChanged: (value) {
+                          setState(() {
+                            controller.toggleRemember(value);
+                          });
+                        },
                       ),
-                    ),
+                      const Text("Remember Me"),
+                    ],
                   ),
-                  const SizedBox(width: TSizes.spaceBtwItems),
-                  Container(
-                    decoration: BoxDecoration(
-                      border: Border.all(color: TColors.grey),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: IconButton(
-                      onPressed: () {},
-                      icon: const Image(
-                        width: TSizes.iconMd,
-                        height: TSizes.iconMd,
-                        image: AssetImage("assets/logos/google.png"),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ForgetPasswordScreen(),
+                        ),
+                      );
+                    },
+                    child: Text(
+                      "Forgot Password",
+                      style: TextStyle(
+                        color: dark ? TColors.white : TColors.primaryColor,
                       ),
                     ),
                   ),
                 ],
-              ),*/
+              ),
+
+              const SizedBox(height: 20),
+
+              /// LOGIN BUTTON
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed:
+                      controller.isLoading
+                          ? null
+                          : () async {
+                            setState(() {});
+                            await controller.login(context);
+                            setState(() {});
+                          },
+                  child:
+                      controller.isLoading
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text("Sign In"),
+                ),
+              ),
+
+              const SizedBox(height: 15),
+
+              /// SIGNUP
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const SignUpScreen(),
+                      ),
+                    );
+                  },
+                  child: const Text("Create New Account"),
+                ),
+              ),
             ],
           ),
         ),
