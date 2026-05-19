@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/cattle_detail_screen.dart';
 import 'package:mahar_dairy_farm/common/styles/shadow.dart';
-import 'package:mahar_dairy_farm/common/widgets/animals/animal_attribute.dart';
+import 'package:mahar_dairy_farm/animals/widgets/animal_attribute.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/rounded_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/image/rec_rounded_image.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/current_bid_price.dart';

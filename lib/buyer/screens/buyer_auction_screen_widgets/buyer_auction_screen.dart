@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
-import 'package:mahar_dairy_farm/common/widgets/animals/sortable_animals.dart';
+import 'package:mahar_dairy_farm/animals/sortable_animals.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
@@ -14,10 +14,7 @@ class BuyerAuctionScreen extends StatelessWidget {
     return Scaffold(
       appBar: TAppBar(
         appBarHeight: TSizes.appBarHeight,
-        title: Text(
-          "Auction",
-          style: textTheme.headlineMedium?.copyWith(color: TColors.white),
-        ),
+        title: "Auction",
         backgroundColor: TColors.primaryColor,
         actions: [
           TNotificationIcon(onPressed: () {}, iconColor: TColors.white),

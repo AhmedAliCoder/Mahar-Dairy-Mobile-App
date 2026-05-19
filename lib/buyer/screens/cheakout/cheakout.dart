@@ -15,13 +15,7 @@ class CheakoutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     THelperFunctions.isDarkMode(context);
     return Scaffold(
-      appBar: TAppBar(
-        showBackArrow: true,
-        title: Text(
-          "Order Review",
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-      ),
+      appBar: TAppBar(showBackArrow: true, title: "Order Review"),
       body: const SingleChildScrollView(
         child: Padding(
           padding: EdgeInsets.all(TSizes.defaultSpace),

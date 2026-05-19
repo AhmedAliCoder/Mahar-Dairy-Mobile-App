@@ -34,14 +34,7 @@ class _BuyerSettingsScreenState extends State<BuyerSettingsScreen> {
                 height: 250,
                 child: Column(
                   children: [
-                    TAppBar(
-                      title: Text(
-                        "Setting",
-                        style: Theme.of(
-                          context,
-                        ).textTheme.headlineMedium!.apply(color: TColors.white),
-                      ),
-                    ),
+                    TAppBar(title: "Setting"),
 
                     TUserProfileTile(
                       onPressed: () {

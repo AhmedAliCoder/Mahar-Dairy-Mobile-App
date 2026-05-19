@@ -20,12 +20,7 @@ class BuyerOrderScreen extends StatelessWidget {
       child: Scaffold(
         appBar: TAppBar(
           backgroundColor: TColors.primaryColor,
-          title: Text(
-            "Store",
-            style: Theme.of(
-              context,
-            ).textTheme.headlineMedium?.copyWith(color: TColors.white),
-          ),
+          title: "Order",
           actions: [
             TNotificationIcon(onPressed: () {}, iconColor: TColors.white),
           ],

@@ -11,16 +11,16 @@ class TAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.leadingIcon,
     this.leadingOnPressed,
     this.showBackArrow = false,
-    this.backgroundColor,
+    this.backgroundColor = TColors.primaryColor,
     this.appBarHeight,
   });
 
-  final Widget? title;
+  final String? title;
   final List<Widget>? actions;
   final IconData? leadingIcon;
   final VoidCallback? leadingOnPressed;
   final bool showBackArrow;
-  final Color? backgroundColor;
+  final Color backgroundColor;
   final double? appBarHeight;
 
   @override
@@ -41,7 +41,12 @@ class TAppBar extends StatelessWidget implements PreferredSizeWidget {
               : leadingIcon != null
               ? IconButton(onPressed: leadingOnPressed, icon: Icon(leadingIcon))
               : null,
-      title: title,
+      title: Text(
+        title ?? "",
+        style: Theme.of(
+          context,
+        ).textTheme.headlineMedium?.copyWith(color: TColors.white),
+      ),
       actions: actions,
     );
   }

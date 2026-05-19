@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/common/widgets/animals/shortdetail_animal_card.dart';
+import 'package:mahar_dairy_farm/animals/shortdetail_animal_card.dart';
 import 'package:mahar_dairy_farm/common/widgets/layout/listview_layout.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';

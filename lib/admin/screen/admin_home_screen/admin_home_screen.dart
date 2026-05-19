@@ -29,7 +29,7 @@ class AdminHomeScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     /// AppBar
-                    const THomeAppBar(),
+                    const HomeAppBar(),
 
                     const SizedBox(height: TSizes.spaceBtwItems),
 

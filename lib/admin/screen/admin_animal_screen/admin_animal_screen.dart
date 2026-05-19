@@ -19,13 +19,7 @@ class AdminAnimalScreen extends StatelessWidget {
       length: 7,
       child: Scaffold(
         appBar: TAppBar(
-          backgroundColor: TColors.primaryColor,
-          title: Text(
-            "Animal",
-            style: Theme.of(
-              context,
-            ).textTheme.headlineMedium?.copyWith(color: TColors.white),
-          ),
+          title: "Animal",
           actions: [
             TNotificationIcon(onPressed: () {}, iconColor: TColors.white),
           ],

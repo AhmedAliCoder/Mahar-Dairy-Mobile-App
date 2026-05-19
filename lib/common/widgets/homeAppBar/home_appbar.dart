@@ -1,22 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/buyer/screens/notification/notification_screen.dart';
-import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
+import 'package:mahar_dairy_farm/common/widgets/appbar/home_appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
-class THomeAppBar extends StatelessWidget {
-  const THomeAppBar({
+class HomeAppBar extends StatelessWidget {
+  const HomeAppBar({
     super.key,
     this.headingColor = TColors.white,
     this.subHeadingColor = TColors.white,
+    this.title,
+    this.actions,
   });
-
+  final Widget? title;
   final Color? headingColor, subHeadingColor;
+  final List<Widget>? actions;
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return TAppBar(
+    return THomeAppBar(
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,

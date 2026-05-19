@@ -12,15 +12,7 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       //Appbar
-      appBar: TAppBar(
-        showBackArrow: true,
-        title: Text(
-          "Profile",
-          style: Theme.of(
-            context,
-          ).textTheme.headlineMedium!.apply(color: TColors.black),
-        ),
-      ),
+      appBar: TAppBar(showBackArrow: true, title: "Profile"),
 
       //Body
       body: SingleChildScrollView(

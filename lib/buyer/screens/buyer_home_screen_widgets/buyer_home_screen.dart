@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/buyer/screens/buyer_home_screen_widgets/widgets/dashboard_screen.dart';
 import 'package:mahar_dairy_farm/buyer/screens/buyer_home_screen_widgets/widgets/quickaction_screen.dart';
-import 'package:mahar_dairy_farm/common/widgets/animals/shortdetail_animal_card.dart';
+import 'package:mahar_dairy_farm/animals/shortdetail_animal_card.dart';
 import 'package:mahar_dairy_farm/common/widgets/catogery/rounded_categeries.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/search_container.dart';
@@ -30,7 +30,7 @@ class BuyerHomeScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     /// AppBar
-                    const THomeAppBar(),
+                    const HomeAppBar(),
                     const SizedBox(height: TSizes.spaceBtwItems),
 
                     /// Search Bar

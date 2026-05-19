@@ -17,10 +17,7 @@ class BuyerChatScreen extends StatelessWidget {
     return Scaffold(
       appBar: TAppBar(
         appBarHeight: TSizes.appBarHeight,
-        title: Text(
-          "Chat",
-          style: textTheme.headlineMedium?.copyWith(color: TColors.white),
-        ),
+        title: "Chat",
         backgroundColor: TColors.primaryColor,
         actions: [
           TNotificationIcon(onPressed: () {}, iconColor: TColors.white),

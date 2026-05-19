@@ -16,14 +16,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: TAppBar(
-        title: const Text(
-          "Add New Animal",
-          style: TextStyle(
-            fontSize: 22,
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        title: "Add New Animal",
         backgroundColor: TColors.primaryColor,
         showBackArrow: true,
       ),

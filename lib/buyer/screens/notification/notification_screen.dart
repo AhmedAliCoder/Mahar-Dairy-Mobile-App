@@ -42,12 +42,7 @@ class NotificationScreen extends StatelessWidget {
       appBar: TAppBar(
         showBackArrow: true,
         backgroundColor: TColors.primaryColor,
-        title: Text(
-          "Notification",
-          style: Theme.of(
-            context,
-          ).textTheme.headlineMedium?.copyWith(color: TColors.white),
-        ),
+        title: "Notificaton",
       ),
       body: ListView.builder(
         padding: const EdgeInsets.all(12),
