@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/widgets/admin_dashboard.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/widgets/admin_management.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/widgets/admin_quickaction.dart';
+import 'package:mahar_dairy_farm/animals/shortdetail_animal_card.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
 import 'package:mahar_dairy_farm/common/widgets/homeAppBar/home_appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/search_container.dart';
+import 'package:mahar_dairy_farm/common/widgets/layout/listview_layout.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
@@ -116,6 +118,31 @@ class AdminHomeScreen extends StatelessWidget {
                         onTap: () {},
                       ),
                     ],
+                  ),
+                  TSectionHeading(title: "Animals"),
+                  TListViewLayout(
+                    itemCount: 4,
+                    itemBuilder:
+                        (context, index) => const ShortDetailAnimalCard(
+                          image: "assets/cow/cow2.jpg",
+                          breed: 'Cow',
+                          animalType: 'Cow',
+                          seller: "Meer Riaz Khan",
+                          basePrice: '250,000',
+                          gender: "female",
+                          age: '2 Years',
+                          weight: '250kg',
+                          milk: '5 liter',
+                          location: 'Nawabshah, Sindh, Pakistan',
+                          status: 'Live',
+                          aiPrice: '252,000',
+                          aiHealth: 'Good',
+                          auctionDuration: Duration(
+                            hours: 0,
+                            minutes: 5,
+                            seconds: 30,
+                          ),
+                        ),
                   ),
 
                   const SizedBox(height: TSizes.spaceBtwSection),

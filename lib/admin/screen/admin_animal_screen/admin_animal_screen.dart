@@ -1,91 +1,67 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_order_screen_widgets/widgets/seller_order_dashboard_screen.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_order_screen_widgets/widgets/seller_order_list.dart';
+import 'package:mahar_dairy_farm/animals/shortdetail_animal_card.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
-import 'package:mahar_dairy_farm/common/widgets/appbar/tabbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/search_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
+import 'package:mahar_dairy_farm/common/widgets/layout/listview_layout.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
-import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 
 class AdminAnimalScreen extends StatelessWidget {
   const AdminAnimalScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 7,
-      child: Scaffold(
-        appBar: TAppBar(
-          title: "Animal",
-          actions: [
-            TNotificationIcon(onPressed: () {}, iconColor: TColors.white),
-          ],
-        ),
-        body: NestedScrollView(
-          headerSliverBuilder: (context, innerBoxIsScrolled) {
-            return [
-              /// AppBar
-              SliverAppBar(
-                automaticallyImplyLeading: false,
-                pinned: true,
-                floating: false,
-                expandedHeight: 320,
-                backgroundColor:
-                    THelperFunctions.isDarkMode(context)
-                        ? TColors.black
-                        : TColors.white,
-                flexibleSpace: ListView(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.symmetric(horizontal: TSizes.md),
-                      child: Column(
-                        children: [
-                          //Search Bar
-                          const SizedBox(height: TSizes.spaceBtwItems),
-                          const TSearchContainer(
-                            text: "Search Animal",
-                            showBorder: true,
-                          ),
-                          const SizedBox(height: TSizes.spaceBtwItems),
-                          TSectionHeading(
-                            title: "Dashboard",
-                            showActionButton: false,
-                          ),
-                          const SizedBox(height: TSizes.spaceBtwItems / 2),
-                          SellerOrderDashboardScreen(),
-                        ],
+    return Scaffold(
+      appBar: TAppBar(
+        title: "Manage Animal",
+        actions: [
+          TNotificationIcon(onPressed: () {}, iconColor: TColors.white),
+          IconButton(onPressed: () {}, icon: const Icon(Icons.filter_list)),
+        ],
+      ),
+
+      // ➕ Floating Button
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {},
+        child: const Icon(Icons.add),
+      ),
+
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(TSizes.md),
+          child: Column(
+            children: [
+              // 🔍 Search Bar
+              TSearchContainer(text: "Search animals..."),
+              TSectionHeading(title: "Animals"),
+              TListViewLayout(
+                itemCount: 4,
+                itemBuilder:
+                    (context, index) => const ShortDetailAnimalCard(
+                      image: "assets/cow/cow2.jpg",
+                      breed: 'Cow',
+                      animalType: 'Cow',
+                      seller: "Meer Riaz Khan",
+                      basePrice: '250,000',
+                      gender: "female",
+                      age: '2 Years',
+                      weight: '250kg',
+                      milk: '5 liter',
+                      location: 'Nawabshah, Sindh, Pakistan',
+                      status: 'Live',
+                      aiPrice: '252,000',
+                      aiHealth: 'Good',
+                      auctionDuration: Duration(
+                        hours: 0,
+                        minutes: 5,
+                        seconds: 30,
                       ),
                     ),
-                  ],
-                ),
-                bottom: const TTabBar(
-                  tabs: [
-                    Tab(child: Text("All")),
-                    Tab(child: Text("Pending")),
-                    Tab(child: Text("Approved")),
-                    Tab(child: Text("Dispatched")),
-                    Tab(child: Text("Delivered")),
-                    Tab(child: Text("Cancelled")),
-                    Tab(child: Text("Returned")),
-                  ],
-                ),
               ),
-            ];
-          },
-          body: const TabBarView(
-            children: [
-              CattleOrderList(),
-              CattleOrderList(),
-              CattleOrderList(),
-              CattleOrderList(),
-              CattleOrderList(),
-              CattleOrderList(),
-              CattleOrderList(),
+
+              const SizedBox(height: TSizes.spaceBtwSection),
             ],
           ),
         ),

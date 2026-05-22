@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
@@ -10,7 +13,44 @@ class AddAnimalScreen extends StatefulWidget {
 }
 
 class _AddAnimalScreenState extends State<AddAnimalScreen> {
-  String saleType = "auction"; // default
+  String saleType = "auction";
+
+  final ImagePicker _picker = ImagePicker();
+
+  File? mainImage;
+  List<File> extraImages = [];
+  File? videoFile;
+
+  /// ================= PICK MAIN IMAGE =================
+  Future<void> pickMainImage() async {
+    final picked = await _picker.pickImage(source: ImageSource.gallery);
+    if (picked != null) {
+      setState(() {
+        mainImage = File(picked.path);
+      });
+    }
+  }
+
+  /// ================= PICK MULTIPLE IMAGES =================
+  Future<void> pickExtraImages() async {
+    final pickedFiles = await _picker.pickMultiImage();
+
+    if (pickedFiles.isNotEmpty) {
+      setState(() {
+        extraImages.addAll(pickedFiles.map((e) => File(e.path)));
+      });
+    }
+  }
+
+  /// ================= PICK VIDEO =================
+  Future<void> pickVideo() async {
+    final picked = await _picker.pickVideo(source: ImageSource.gallery);
+    if (picked != null) {
+      setState(() {
+        videoFile = File(picked.path);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,23 +66,147 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            /// ================= IMAGE PICKER =================
-            Container(
-              height: 180,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.grey[200],
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: const Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.camera_alt, size: 40, color: Colors.grey),
-                    SizedBox(height: 10),
-                    Text("Upload Animal Image"),
-                  ],
+            /// ================= MAIN IMAGE =================
+            const Text(
+              "Add Main Image",
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+
+            const SizedBox(height: 10),
+            GestureDetector(
+              onTap: pickMainImage,
+              child: Container(
+                height: 180,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.grey[200],
+                  borderRadius: BorderRadius.circular(15),
+                  image:
+                      mainImage != null
+                          ? DecorationImage(
+                            image: FileImage(mainImage!),
+                            fit: BoxFit.cover,
+                          )
+                          : null,
                 ),
+                child:
+                    mainImage == null
+                        ? const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.camera_alt,
+                                size: 40,
+                                color: Colors.grey,
+                              ),
+                              SizedBox(height: 10),
+                              Text("Upload Main Image"),
+                            ],
+                          ),
+                        )
+                        : null,
+              ),
+            ),
+
+            const SizedBox(height: 15),
+            const Text(
+              "Add More Images",
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+
+            const SizedBox(height: 10),
+
+            /// ================= EXTRA IMAGES =================
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                ...extraImages.map(
+                  (img) => Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.file(
+                          img,
+                          width: 80,
+                          height: 80,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                      Positioned(
+                        right: 0,
+                        child: GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              extraImages.remove(img);
+                            });
+                          },
+                          child: const Icon(Icons.cancel, color: Colors.red),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                if (extraImages.length < 4)
+                  GestureDetector(
+                    onTap: pickExtraImages,
+                    child: Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[300],
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.add),
+                    ),
+                  ),
+              ],
+            ),
+
+            const SizedBox(height: 20),
+
+            const Text(
+              "Add Animal's Video",
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+
+            const SizedBox(height: 10),
+
+            /// ================= VIDEO =================
+            GestureDetector(
+              onTap: pickVideo,
+              child: Container(
+                height: 120,
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: Colors.grey[200],
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child:
+                    videoFile == null
+                        ? const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.video_call,
+                                size: 40,
+                                color: Colors.grey,
+                              ),
+                              SizedBox(height: 10),
+                              Text("Upload Video"),
+                            ],
+                          ),
+                        )
+                        : const Center(
+                          child: Icon(
+                            Icons.check_circle,
+                            color: Colors.green,
+                            size: 40,
+                          ),
+                        ),
               ),
             ),
 
@@ -64,7 +228,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
             const SizedBox(height: 20),
 
-            /// ================= PHYSICAL DETAILS =================
+            /// ================= PHYSICAL =================
             const Text(
               "Physical Details",
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -77,7 +241,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
             const SizedBox(height: 20),
 
-            /// ================= MILK INFO =================
+            /// ================= MILK =================
             const Text(
               "Milk Information",
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -85,12 +249,12 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
             const SizedBox(height: 10),
 
-            _buildTextField("Milk Per Day (Liters)"),
+            _buildTextField("Milk Per Day"),
             _buildTextField("Lactation Period"),
 
             const SizedBox(height: 20),
 
-            /// ================= SELLING TYPE =================
+            /// ================= SALE TYPE =================
             const Text(
               "Select Selling Type",
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -105,11 +269,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                     title: "Auction",
                     icon: Icons.trending_up,
                     isSelected: saleType == "auction",
-                    onTap: () {
-                      setState(() {
-                        saleType = "auction";
-                      });
-                    },
+                    onTap: () => setState(() => saleType = "auction"),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -118,11 +278,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                     title: "Direct",
                     icon: Icons.shopping_cart,
                     isSelected: saleType == "direct",
-                    onTap: () {
-                      setState(() {
-                        saleType = "direct";
-                      });
-                    },
+                    onTap: () => setState(() => saleType = "direct"),
                   ),
                 ),
               ],
@@ -130,7 +286,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
             const SizedBox(height: 20),
 
-            /// ================= CONDITIONAL FIELDS =================
+            /// ================= CONDITIONAL =================
             if (saleType == "auction") ...[
               const Text(
                 "Auction Details",
@@ -141,7 +297,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
               _buildTextField("Starting Price"),
               _buildTextField("Minimum Bid Increment"),
-              _buildTextField("Auction Duration (Hours)"),
+              _buildTextField("Auction Duration"),
             ],
 
             if (saleType == "direct") ...[
@@ -191,14 +347,14 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
             const SizedBox(height: 30),
 
-            /// ================= SUBMIT BUTTON =================
+            /// ================= BUTTON =================
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
                 onPressed: () {},
                 style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.all(15),
                   backgroundColor: Colors.green,
+                  padding: const EdgeInsets.all(15),
                 ),
                 child: const Text("Add Animal", style: TextStyle(fontSize: 16)),
               ),
