@@ -72,6 +72,8 @@ dependencies:
   pdf:
   open_file: ^3.5.10
   printing: ^5.14.2
+  firebase_storage: ^12.4.10
+  uuid: ^4.5.3
 
 dev_dependencies:
   flutter_test:

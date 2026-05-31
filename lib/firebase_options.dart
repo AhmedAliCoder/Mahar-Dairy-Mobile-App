@@ -47,29 +47,30 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyCfQ4K7KCBioAr_82p1UjdV85x1ohyk72w',
-    appId: '1:289879584771:web:6d1ad2fab5f3f4495e1e36',
-    messagingSenderId: '289879584771',
-    projectId: 'mahar-cattle-farm',
-    authDomain: 'mahar-cattle-farm.firebaseapp.com',
-    storageBucket: 'mahar-cattle-farm.firebasestorage.app',
-    measurementId: 'G-C3EN5XJFQR',
+    apiKey: 'AIzaSyC0AAyVLW-M9f0NaHQqLkporvZzPR66lpM',
+    appId: '1:17551731722:web:d89fac0c18fa3e3a6883f3',
+    messagingSenderId: '17551731722',
+    projectId: 'dairy-farm-8c9b9',
+    authDomain: 'dairy-farm-8c9b9.firebaseapp.com',
+    storageBucket: 'dairy-farm-8c9b9.firebasestorage.app',
+    measurementId: 'G-W8M51W5RQ1',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyCG3tSnX65oVeJ491VD-vpbGzjk8BsHi_U',
-    appId: '1:289879584771:android:5a38167b245181a15e1e36',
-    messagingSenderId: '289879584771',
-    projectId: 'mahar-cattle-farm',
-    storageBucket: 'mahar-cattle-farm.firebasestorage.app',
+    apiKey: 'AIzaSyCMVYRz1ZV1R0zjvMXCD63UXQNrebdoboQ',
+    appId: '1:17551731722:android:ddb8247f3aa4f6416883f3',
+    messagingSenderId: '17551731722',
+    projectId: 'dairy-farm-8c9b9',
+    storageBucket: 'dairy-farm-8c9b9.firebasestorage.app',
   );
 
   static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyCy62lpgjGooFjMo9NpJDg_6OaF7BEX6Mo',
-    appId: '1:289879584771:ios:1511c2759b4382a05e1e36',
-    messagingSenderId: '289879584771',
-    projectId: 'mahar-cattle-farm',
-    storageBucket: 'mahar-cattle-farm.firebasestorage.app',
+    apiKey: 'AIzaSyBoOiIgTM0qrnjVLIM5V6A05QneqKIc_qo',
+    appId: '1:17551731722:ios:4a795546e9500f7c6883f3',
+    messagingSenderId: '17551731722',
+    projectId: 'dairy-farm-8c9b9',
+    storageBucket: 'dairy-farm-8c9b9.firebasestorage.app',
     iosBundleId: 'com.example.onlineCattleMandi',
   );
+
 }

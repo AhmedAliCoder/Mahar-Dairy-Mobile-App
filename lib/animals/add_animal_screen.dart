@@ -1,5 +1,5 @@
-import 'dart:io';
-
+import 'dart:io' as io;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
@@ -17,363 +17,165 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
   final ImagePicker _picker = ImagePicker();
 
-  File? mainImage;
-  List<File> extraImages = [];
-  File? videoFile;
+  XFile? mainImage;
+  List<XFile> extraImages = [];
+  XFile? videoFile;
 
-  /// ================= PICK MAIN IMAGE =================
+  final _formKey = GlobalKey<FormState>();
+
+  // Controllers
+  final animalTypeController = TextEditingController();
+  final breedController = TextEditingController();
+  final genderController = TextEditingController();
+  final ageController = TextEditingController();
+  final colorController = TextEditingController();
+
+  final weightController = TextEditingController();
+  final healthController = TextEditingController();
+
+  final milkController = TextEditingController();
+  final lactationController = TextEditingController();
+
+  final startPriceController = TextEditingController();
+  final bidIncrementController = TextEditingController();
+  final auctionDurationController = TextEditingController();
+
+  final fixedPriceController = TextEditingController();
+  final discountPriceController = TextEditingController();
+
+  final cityController = TextEditingController();
+  final areaController = TextEditingController();
+
+  final descriptionController = TextEditingController();
+
+  bool isLoading = false;
+
+  /// ================= IMAGE HELPER =================
+  Widget buildImage(XFile file, {double? width, double? height}) {
+    return kIsWeb
+        ? Image.network(
+          file.path,
+          width: width,
+          height: height,
+          fit: BoxFit.cover,
+        )
+        : Image.file(
+          io.File(file.path),
+          width: width,
+          height: height,
+          fit: BoxFit.cover,
+        );
+  }
+
+  /// ================= PICKERS =================
   Future<void> pickMainImage() async {
     final picked = await _picker.pickImage(source: ImageSource.gallery);
-    if (picked != null) {
-      setState(() {
-        mainImage = File(picked.path);
-      });
-    }
+    if (picked != null) setState(() => mainImage = picked);
   }
 
-  /// ================= PICK MULTIPLE IMAGES =================
   Future<void> pickExtraImages() async {
-    final pickedFiles = await _picker.pickMultiImage();
-
-    if (pickedFiles.isNotEmpty) {
-      setState(() {
-        extraImages.addAll(pickedFiles.map((e) => File(e.path)));
-      });
-    }
+    final picked = await _picker.pickMultiImage();
+    setState(() {
+      extraImages.addAll(picked.take(4 - extraImages.length));
+    });
   }
 
-  /// ================= PICK VIDEO =================
   Future<void> pickVideo() async {
     final picked = await _picker.pickVideo(source: ImageSource.gallery);
-    if (picked != null) {
-      setState(() {
-        videoFile = File(picked.path);
-      });
+    if (picked != null) setState(() => videoFile = picked);
+  }
+
+  /// ================= SUBMIT =================
+  Future<void> addAnimal() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    if (mainImage == null) {
+      showMessage("Please upload main image");
+      return;
     }
+
+    if (videoFile == null) {
+      showMessage("Please upload video");
+      return;
+    }
+
+    setState(() => isLoading = true);
+
+    await Future.delayed(const Duration(seconds: 2));
+
+    showMessage("Animal Added Successfully");
+    clearFields();
+
+    setState(() => isLoading = false);
+  }
+
+  void clearFields() {
+    animalTypeController.clear();
+    breedController.clear();
+    genderController.clear();
+    ageController.clear();
+    colorController.clear();
+    weightController.clear();
+    healthController.clear();
+    milkController.clear();
+    lactationController.clear();
+    startPriceController.clear();
+    bidIncrementController.clear();
+    auctionDurationController.clear();
+    fixedPriceController.clear();
+    discountPriceController.clear();
+    cityController.clear();
+    areaController.clear();
+    descriptionController.clear();
+
+    setState(() {
+      mainImage = null;
+      extraImages.clear();
+      videoFile = null;
+      saleType = "auction";
+    });
+  }
+
+  void showMessage(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: TAppBar(
-        title: "Add New Animal",
-        backgroundColor: TColors.primaryColor,
-        showBackArrow: true,
-      ),
-
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            /// ================= MAIN IMAGE =================
-            const Text(
-              "Add Main Image",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 10),
-            GestureDetector(
-              onTap: pickMainImage,
-              child: Container(
-                height: 180,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.grey[200],
-                  borderRadius: BorderRadius.circular(15),
-                  image:
-                      mainImage != null
-                          ? DecorationImage(
-                            image: FileImage(mainImage!),
-                            fit: BoxFit.cover,
-                          )
-                          : null,
-                ),
-                child:
-                    mainImage == null
-                        ? const Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.camera_alt,
-                                size: 40,
-                                color: Colors.grey,
-                              ),
-                              SizedBox(height: 10),
-                              Text("Upload Main Image"),
-                            ],
-                          ),
-                        )
-                        : null,
-              ),
-            ),
-
-            const SizedBox(height: 15),
-            const Text(
-              "Add More Images",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 10),
-
-            /// ================= EXTRA IMAGES =================
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: [
-                ...extraImages.map(
-                  (img) => Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Image.file(
-                          img,
-                          width: 80,
-                          height: 80,
-                          fit: BoxFit.cover,
-                        ),
-                      ),
-                      Positioned(
-                        right: 0,
-                        child: GestureDetector(
-                          onTap: () {
-                            setState(() {
-                              extraImages.remove(img);
-                            });
-                          },
-                          child: const Icon(Icons.cancel, color: Colors.red),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                if (extraImages.length < 4)
-                  GestureDetector(
-                    onTap: pickExtraImages,
-                    child: Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[300],
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.add),
-                    ),
-                  ),
-              ],
-            ),
-
-            const SizedBox(height: 20),
-
-            const Text(
-              "Add Animal's Video",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 10),
-
-            /// ================= VIDEO =================
-            GestureDetector(
-              onTap: pickVideo,
-              child: Container(
-                height: 120,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Colors.grey[200],
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child:
-                    videoFile == null
-                        ? const Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                Icons.video_call,
-                                size: 40,
-                                color: Colors.grey,
-                              ),
-                              SizedBox(height: 10),
-                              Text("Upload Video"),
-                            ],
-                          ),
-                        )
-                        : const Center(
-                          child: Icon(
-                            Icons.check_circle,
-                            color: Colors.green,
-                            size: 40,
-                          ),
-                        ),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            /// ================= BASIC INFO =================
-            const Text(
-              "Basic Information",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 10),
-
-            _buildTextField("Animal Type (Cow, Buffalo, Goat)"),
-            _buildTextField("Breed"),
-            _buildTextField("Gender"),
-            _buildTextField("Age"),
-            _buildTextField("Color"),
-
-            const SizedBox(height: 20),
-
-            /// ================= PHYSICAL =================
-            const Text(
-              "Physical Details",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 10),
-
-            _buildTextField("Weight (kg)"),
-            _buildTextField("Health Status"),
-
-            const SizedBox(height: 20),
-
-            /// ================= MILK =================
-            const Text(
-              "Milk Information",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 10),
-
-            _buildTextField("Milk Per Day"),
-            _buildTextField("Lactation Period"),
-
-            const SizedBox(height: 20),
-
-            /// ================= SALE TYPE =================
-            const Text(
-              "Select Selling Type",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 10),
-
-            Row(
-              children: [
-                Expanded(
-                  child: _saleTypeCard(
-                    title: "Auction",
-                    icon: Icons.trending_up,
-                    isSelected: saleType == "auction",
-                    onTap: () => setState(() => saleType = "auction"),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _saleTypeCard(
-                    title: "Direct",
-                    icon: Icons.shopping_cart,
-                    isSelected: saleType == "direct",
-                    onTap: () => setState(() => saleType = "direct"),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 20),
-
-            /// ================= CONDITIONAL =================
-            if (saleType == "auction") ...[
-              const Text(
-                "Auction Details",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-
-              const SizedBox(height: 10),
-
-              _buildTextField("Starting Price"),
-              _buildTextField("Minimum Bid Increment"),
-              _buildTextField("Auction Duration"),
-            ],
-
-            if (saleType == "direct") ...[
-              const Text(
-                "Direct Sale Details",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-
-              const SizedBox(height: 10),
-
-              _buildTextField("Fixed Price"),
-              _buildTextField("Discount Price (Optional)"),
-            ],
-
-            const SizedBox(height: 20),
-
-            /// ================= LOCATION =================
-            const Text(
-              "Location",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 10),
-
-            _buildTextField("City"),
-            _buildTextField("Area / Village"),
-
-            const SizedBox(height: 20),
-
-            /// ================= DESCRIPTION =================
-            const Text(
-              "Description",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-
-            const SizedBox(height: 10),
-
-            TextField(
-              maxLines: 4,
-              decoration: InputDecoration(
-                hintText: "Write animal details...",
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 30),
-
-            /// ================= BUTTON =================
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {},
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.green,
-                  padding: const EdgeInsets.all(15),
-                ),
-                child: const Text("Add Animal", style: TextStyle(fontSize: 16)),
-              ),
-            ),
-
-            const SizedBox(height: 20),
-          ],
-        ),
-      ),
-    );
+  void dispose() {
+    animalTypeController.dispose();
+    breedController.dispose();
+    genderController.dispose();
+    ageController.dispose();
+    colorController.dispose();
+    weightController.dispose();
+    healthController.dispose();
+    milkController.dispose();
+    lactationController.dispose();
+    startPriceController.dispose();
+    bidIncrementController.dispose();
+    auctionDurationController.dispose();
+    fixedPriceController.dispose();
+    discountPriceController.dispose();
+    cityController.dispose();
+    areaController.dispose();
+    descriptionController.dispose();
+    super.dispose();
   }
 
-  /// ================= TEXT FIELD =================
-  Widget _buildTextField(String hint) {
+  /// ================= TEXTFIELD =================
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String hint,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: TextField(
+      child: TextFormField(
+        controller: controller,
+        keyboardType: keyboardType,
+        validator:
+            (value) => value == null || value.isEmpty ? "$hint required" : null,
         decoration: InputDecoration(
-          hintText: hint,
           labelText: hint,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
@@ -381,7 +183,16 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
     );
   }
 
-  /// ================= SALE TYPE CARD =================
+  Widget sectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Text(
+        title,
+        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+
   Widget _saleTypeCard({
     required String title,
     required IconData icon,
@@ -402,12 +213,163 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
             const SizedBox(height: 5),
             Text(
               title,
-              style: TextStyle(
-                color: isSelected ? Colors.white : Colors.black,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(color: isSelected ? Colors.white : Colors.black),
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: TAppBar(
+        title: "Add New Animal",
+        backgroundColor: TColors.primaryColor,
+        showBackArrow: true,
+      ),
+      body: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              /// MAIN IMAGE
+              sectionTitle("Main Image"),
+              GestureDetector(
+                onTap: pickMainImage,
+                child: Container(
+                  height: 180,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[200],
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child:
+                      mainImage == null
+                          ? const Icon(Icons.camera_alt, size: 40)
+                          : ClipRRect(
+                            borderRadius: BorderRadius.circular(15),
+                            child: buildImage(mainImage!),
+                          ),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              /// EXTRA IMAGES
+              sectionTitle("Extra Images"),
+              Wrap(
+                spacing: 10,
+                children: [
+                  ...extraImages.map(
+                    (img) => Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: buildImage(img, width: 80, height: 80),
+                        ),
+                        Positioned(
+                          right: 0,
+                          child: GestureDetector(
+                            onTap: () {
+                              setState(() => extraImages.remove(img));
+                            },
+                            child: const Icon(Icons.cancel, color: Colors.red),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (extraImages.length < 4)
+                    GestureDetector(
+                      onTap: pickExtraImages,
+                      child: Container(
+                        width: 80,
+                        height: 80,
+                        color: Colors.grey[300],
+                        child: const Icon(Icons.add),
+                      ),
+                    ),
+                ],
+              ),
+
+              const SizedBox(height: 20),
+
+              /// VIDEO
+              sectionTitle("Video"),
+              GestureDetector(
+                onTap: pickVideo,
+                child: Container(
+                  height: 120,
+                  width: double.infinity,
+                  color: Colors.grey[200],
+                  child:
+                      videoFile == null
+                          ? const Icon(Icons.video_call, size: 40)
+                          : const Icon(Icons.check_circle, color: Colors.green),
+                ),
+              ),
+
+              const SizedBox(height: 20),
+
+              /// BASIC INFO
+              sectionTitle("Basic Info"),
+              _buildTextField(
+                controller: animalTypeController,
+                hint: "Animal Type",
+              ),
+              _buildTextField(controller: breedController, hint: "Breed"),
+              _buildTextField(controller: genderController, hint: "Gender"),
+              _buildTextField(
+                controller: ageController,
+                hint: "Age",
+                keyboardType: TextInputType.number,
+              ),
+              _buildTextField(controller: colorController, hint: "Color"),
+
+              /// PHYSICAL
+              sectionTitle("Physical"),
+              _buildTextField(controller: weightController, hint: "Weight"),
+              _buildTextField(controller: healthController, hint: "Health"),
+
+              /// MILK
+              sectionTitle("Milk"),
+              _buildTextField(controller: milkController, hint: "Milk/day"),
+              _buildTextField(
+                controller: lactationController,
+                hint: "Lactation",
+              ),
+
+              /// LOCATION
+              sectionTitle("Location"),
+              _buildTextField(controller: cityController, hint: "City"),
+              _buildTextField(controller: areaController, hint: "Area"),
+
+              /// DESCRIPTION
+              sectionTitle("Description"),
+              _buildTextField(
+                controller: descriptionController,
+                hint: "Description",
+              ),
+
+              const SizedBox(height: 20),
+
+              /// BUTTON
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: isLoading ? null : addAnimal,
+                  child:
+                      isLoading
+                          ? const CircularProgressIndicator()
+                          : const Text("Add Animal"),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

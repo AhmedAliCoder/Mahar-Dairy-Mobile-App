@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
+import 'package:mahar_dairy_farm/animals/providers/animal_provider.dart';
 import 'package:mahar_dairy_farm/myRoutes.dart';
 import 'package:mahar_dairy_farm/providers/user_provider.dart';
 import 'package:mahar_dairy_farm/utils/theme/theme.dart';
@@ -22,7 +23,10 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => UserProvider())],
+      providers: [
+        ChangeNotifierProvider(create: (_) => UserProvider()),
+        ChangeNotifierProvider(create: (_) => AnimalProvider()),
+      ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: TAppTheme.lightTheme, // ✅ Light Theme
