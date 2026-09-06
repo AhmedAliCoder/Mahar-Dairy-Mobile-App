@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+
 import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
 import 'package:mahar_dairy_farm/authentication/screens/login/succesfully_email.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
@@ -11,15 +12,17 @@ class VerifyEmailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = THelperFunctions.isDarkMode(context);
-    var lightLogo = "assets/Logo.png";
-    var darkLogo = "assets/Logo.png";
+
+    const lightLogo = "assets/Logo.png";
+    const darkLogo = "assets/Logo.png";
+
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
             onPressed: () {
-              Navigator.push(
+              Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(builder: (context) => const LoginScreen()),
               );
@@ -33,7 +36,7 @@ class VerifyEmailScreen extends StatelessWidget {
           padding: const EdgeInsets.all(TSizes.defaultSpace),
           child: Column(
             children: [
-              // Image
+              /// Logo
               Image(
                 image: AssetImage(dark ? darkLogo : lightLogo),
                 width: MediaQuery.of(context).size.width * 0.6,
@@ -41,7 +44,7 @@ class VerifyEmailScreen extends StatelessWidget {
 
               const SizedBox(height: TSizes.spaceBtwSection),
 
-              // Title
+              /// Title
               Text(
                 "Confirm Your Email",
                 style: Theme.of(context).textTheme.headlineMedium,
@@ -50,8 +53,9 @@ class VerifyEmailScreen extends StatelessWidget {
 
               const SizedBox(height: TSizes.spaceBtwItems),
 
+              /// Message
               Text(
-                "support@CodingWithAli.com",
+                "Your account has been created successfully.",
                 style: Theme.of(context).textTheme.labelLarge,
                 textAlign: TextAlign.center,
               ),
@@ -59,19 +63,19 @@ class VerifyEmailScreen extends StatelessWidget {
               const SizedBox(height: TSizes.spaceBtwItems),
 
               Text(
-                "TTexts.confirmEmailSubTitle",
+                "Please check your email and verify your account before continuing.",
                 style: Theme.of(context).textTheme.labelMedium,
                 textAlign: TextAlign.center,
               ),
 
               const SizedBox(height: TSizes.spaceBtwSection),
 
-              // Button
+              /// Continue Button
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: () {
-                    Navigator.push(
+                    Navigator.pushReplacement(
                       context,
                       MaterialPageRoute(
                         builder: (context) => const SuccessfullyEmailScreen(),
@@ -84,11 +88,20 @@ class VerifyEmailScreen extends StatelessWidget {
 
               const SizedBox(height: TSizes.spaceBtwItems),
 
+              /// Resend Button
               SizedBox(
                 width: double.infinity,
                 child: TextButton(
-                  onPressed: () {},
-                  child: const Text("Recend Email"),
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          "Email verification service will be connected with the backend.",
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text("Resend Email"),
                 ),
               ),
             ],

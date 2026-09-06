@@ -1,0 +1,297 @@
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../models/animal_model.dart';
+import '../services/add_animal_service.dart';
+
+class AddAnimalController {
+  // =========================================================
+  // FORM KEY
+  // =========================================================
+
+  final GlobalKey<FormState> formKey = GlobalKey<FormState>();
+
+  // =========================================================
+  // SERVICE
+  // =========================================================
+
+  final AddAnimalService service = AddAnimalService.instance;
+
+  // =========================================================
+  // TEXT CONTROLLERS
+  // =========================================================
+
+  final TextEditingController animalType = TextEditingController();
+  final TextEditingController breed = TextEditingController();
+  final TextEditingController gender = TextEditingController();
+  final TextEditingController age = TextEditingController();
+  final TextEditingController color = TextEditingController();
+  final TextEditingController weight = TextEditingController();
+  final TextEditingController health = TextEditingController();
+  final TextEditingController milk = TextEditingController();
+  final TextEditingController lactation = TextEditingController();
+
+  final TextEditingController startPrice = TextEditingController();
+  final TextEditingController bidIncrement = TextEditingController();
+  final TextEditingController auctionDuration = TextEditingController();
+
+  final TextEditingController fixedPrice = TextEditingController();
+  final TextEditingController discountPrice = TextEditingController();
+
+  final TextEditingController city = TextEditingController();
+  final TextEditingController area = TextEditingController();
+  final TextEditingController description = TextEditingController();
+
+  // =========================================================
+  // STATES
+  // =========================================================
+
+  String saleType = 'auction';
+
+  bool isLoading = false;
+
+  XFile? mainImage;
+  XFile? videoFile;
+
+  List<XFile> extraImages = [];
+
+  // =========================================================
+  // SALE TYPE
+  // =========================================================
+
+  void changeSaleType(String value) {
+    saleType = value;
+  }
+
+  // =========================================================
+  // MAIN IMAGE
+  // =========================================================
+
+  Future<void> pickMainImage() async {
+    mainImage = await service.pickMainImage();
+  }
+
+  // =========================================================
+  // EXTRA IMAGES
+  // =========================================================
+
+  Future<void> pickExtraImages() async {
+    final images = await service.pickExtraImages();
+
+    final remaining = 4 - extraImages.length;
+
+    if (remaining <= 0) return;
+
+    extraImages.addAll(images.take(remaining));
+  }
+
+  // =========================================================
+  // REMOVE EXTRA IMAGE
+  // =========================================================
+
+  void removeExtraImage(XFile image) {
+    extraImages.remove(image);
+  }
+
+  // =========================================================
+  // VIDEO
+  // =========================================================
+
+  Future<void> pickVideo() async {
+    videoFile = await service.pickVideo();
+  }
+
+  // =========================================================
+  // FORM VALIDATION
+  // =========================================================
+
+  bool validateForm() {
+    return formKey.currentState?.validate() ?? false;
+  }
+
+  // =========================================================
+  // MEDIA VALIDATION
+  // =========================================================
+
+  String? validateMedia() {
+    if (mainImage == null) {
+      return 'Please upload main image';
+    }
+
+    if (videoFile == null) {
+      return 'Please upload video';
+    }
+
+    return null;
+  }
+
+  // =========================================================
+  // CREATE ANIMAL MODEL
+  // =========================================================
+
+  AnimalModel createAnimalModel({required String userId}) {
+    return AnimalModel(
+      id: '',
+      ownerId: userId,
+
+      animalType: animalType.text.trim(),
+      breed: breed.text.trim(),
+      gender: gender.text.trim(),
+      age: age.text.trim(),
+      color: color.text.trim(),
+      weight: weight.text.trim(),
+      health: health.text.trim(),
+      milk: milk.text.trim(),
+      lactation: lactation.text.trim(),
+
+      saleType: saleType,
+
+      startPrice: startPrice.text.trim(),
+      bidIncrement: bidIncrement.text.trim(),
+      auctionDuration: auctionDuration.text.trim(),
+
+      fixedPrice: fixedPrice.text.trim(),
+      discountPrice: discountPrice.text.trim(),
+
+      city: city.text.trim(),
+      area: area.text.trim(),
+      description: description.text.trim(),
+
+      // These will be generated by backend after upload.
+      mainImage: '',
+      extraImages: const [],
+      videoUrl: '',
+    );
+  }
+
+  // =========================================================
+  // ADD ANIMAL
+  // =========================================================
+
+  Future<bool> addAnimal({required String userId}) async {
+    try {
+      // -------------------------------------------------------
+      // FORM VALIDATION
+      // -------------------------------------------------------
+
+      if (!validateForm()) {
+        return false;
+      }
+
+      // -------------------------------------------------------
+      // MEDIA VALIDATION
+      // -------------------------------------------------------
+
+      final mediaError = validateMedia();
+
+      if (mediaError != null) {
+        throw Exception(mediaError);
+      }
+
+      // -------------------------------------------------------
+      // START LOADING
+      // -------------------------------------------------------
+
+      isLoading = true;
+
+      // -------------------------------------------------------
+      // CREATE MODEL
+      // -------------------------------------------------------
+
+      final AnimalModel animal = createAnimalModel(userId: userId);
+
+      // -------------------------------------------------------
+      // SEND TO NODE.JS + POSTGRESQL
+      // -------------------------------------------------------
+
+      await service.saveAnimal(
+        animal: animal,
+        mainImage: mainImage,
+        extraImages: extraImages,
+        video: videoFile,
+      );
+
+      // -------------------------------------------------------
+      // SUCCESS
+      // -------------------------------------------------------
+
+      return true;
+    } catch (e) {
+      throw Exception(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      // -------------------------------------------------------
+      // STOP LOADING
+      // -------------------------------------------------------
+
+      isLoading = false;
+    }
+  }
+
+  // =========================================================
+  // CLEAR FIELDS
+  // =========================================================
+
+  void clearFields() {
+    animalType.clear();
+    breed.clear();
+    gender.clear();
+    age.clear();
+    color.clear();
+
+    weight.clear();
+    health.clear();
+
+    milk.clear();
+    lactation.clear();
+
+    startPrice.clear();
+    bidIncrement.clear();
+    auctionDuration.clear();
+
+    fixedPrice.clear();
+    discountPrice.clear();
+
+    city.clear();
+    area.clear();
+
+    description.clear();
+
+    saleType = 'auction';
+
+    mainImage = null;
+    videoFile = null;
+    extraImages.clear();
+
+    isLoading = false;
+  }
+
+  // =========================================================
+  // DISPOSE
+  // =========================================================
+
+  void dispose() {
+    animalType.dispose();
+    breed.dispose();
+    gender.dispose();
+    age.dispose();
+    color.dispose();
+
+    weight.dispose();
+    health.dispose();
+
+    milk.dispose();
+    lactation.dispose();
+
+    startPrice.dispose();
+    bidIncrement.dispose();
+    auctionDuration.dispose();
+
+    fixedPrice.dispose();
+    discountPrice.dispose();
+
+    city.dispose();
+    area.dispose();
+
+    description.dispose();
+  }
+}

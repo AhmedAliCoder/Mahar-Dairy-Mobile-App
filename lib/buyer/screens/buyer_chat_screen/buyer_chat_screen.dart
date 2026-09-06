@@ -51,10 +51,10 @@ class BuyerChatScreen extends StatelessWidget {
 
             const SizedBox(height: 10),
             TListViewLayout(
-              itemCount: 15,
+              itemCount: 2,
               itemBuilder:
                   (context, index) => const ChatTile(
-                    name: "Masood Wapari",
+                    name: "Owner",
                     message:
                         "Shaheed Benazir Bhutto University, Shaheed Benazirabad",
                     time: "6:00 AM",

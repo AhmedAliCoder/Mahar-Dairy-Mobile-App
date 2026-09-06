@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mahar_dairy_farm/animals/add_animal_screen.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
 import 'package:mahar_dairy_farm/animals/sortable_animals.dart';
@@ -41,7 +42,12 @@ class BuyerAuctionScreen extends StatelessWidget {
               borderRadius: BorderRadius.circular(15),
             ),
           ),
-          onPressed: () {},
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => AddAnimalScreen()),
+            );
+          },
           icon: const Icon(
             Icons.add,
             size: TSizes.iconMd,

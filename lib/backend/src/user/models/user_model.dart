@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:mahar_dairy_farm/utils/formatters/formatter.dart';
 
 class UserModel {
@@ -8,6 +7,7 @@ class UserModel {
   final String email;
   final String phoneNumber;
   final String profilePicture;
+  final String role;
 
   const UserModel({
     required this.id,
@@ -16,19 +16,22 @@ class UserModel {
     required this.email,
     required this.phoneNumber,
     required this.profilePicture,
+    required this.role,
   });
 
-  // 🔥 formatted phone
+  // Formatted phone number
   String get formatPhoneNo => TFormatter.formatPhoneNumber(phoneNumber);
 
-  // 🔥 safe name split
+  // Safe name split
   static List<String> nameParts(String fullName) {
     final cleaned = fullName.trim();
+
     if (cleaned.isEmpty) return [];
+
     return cleaned.split(RegExp(r'\s+'));
   }
 
-  // 🔥 empty model
+  // Empty user
   static UserModel empty() => const UserModel(
     id: '',
     fullName: '',
@@ -36,9 +39,11 @@ class UserModel {
     email: '',
     phoneNumber: '',
     profilePicture: '',
+    role: 'buyer',
   );
 
-  // 🔥 to JSON (FIXED)
+  // Convert UserModel to JSON
+  // JSON will be sent to Node.js API
   Map<String, dynamic> toJson() {
     return {
       'id': id,
@@ -47,30 +52,24 @@ class UserModel {
       'email': email,
       'phoneNumber': phoneNumber,
       'profilePicture': profilePicture,
+      'role': role,
     };
   }
 
-  // 🔥 safe snapshot parsing
-  factory UserModel.fromSnapshot(
-    DocumentSnapshot<Map<String, dynamic>> document,
-  ) {
-    final data = document.data();
-
-    if (data == null) {
-      throw Exception("User data is null");
-    }
-
+  // Convert JSON received from Node.js API
+  factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-      id: document.id,
-      fullName: data['fullName'] ?? '',
-      username: data['username'] ?? '',
-      email: data['email'] ?? '',
-      phoneNumber: data['phoneNumber'] ?? '',
-      profilePicture: data['profilePicture'] ?? '',
+      id: json['id']?.toString() ?? '',
+      fullName: json['fullName']?.toString() ?? '',
+      username: json['username']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      phoneNumber: json['phoneNumber']?.toString() ?? '',
+      profilePicture: json['profilePicture']?.toString() ?? '',
+      role: json['role']?.toString().toLowerCase() ?? 'buyer',
     );
   }
 
-  // 🔥 copyWith
+  // Copy user with changed values
   UserModel copyWith({
     String? id,
     String? fullName,
@@ -78,6 +77,7 @@ class UserModel {
     String? email,
     String? phoneNumber,
     String? profilePicture,
+    String? role,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -86,6 +86,7 @@ class UserModel {
       email: email ?? this.email,
       phoneNumber: phoneNumber ?? this.phoneNumber,
       profilePicture: profilePicture ?? this.profilePicture,
+      role: role ?? this.role,
     );
   }
 }
