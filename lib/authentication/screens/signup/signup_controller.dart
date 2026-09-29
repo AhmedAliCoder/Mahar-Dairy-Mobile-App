@@ -4,20 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:mahar_dairy_farm/authentication/screens/signup/verify_email.dart';
+// API Constants ko import kiya gaya hai
+import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
 
 class SignUpController {
-  /// =========================================================
-  /// API BASE URL
-  /// =========================================================
-
-  // Android Emulator:
-  // http://10.0.2.2:5000/api
-  //
-  // Physical Android phone:
-  // http://YOUR_PC_IP:5000/api
-
-  static const String baseUrl = 'http://10.0.2.2:5000/api';
-
   /// Form Key
   final GlobalKey<FormState> signUpFormKey = GlobalKey<FormState>();
 
@@ -98,8 +88,9 @@ class SignUpController {
       /// SEND DATA TO NODE.JS BACKEND
       /// =====================================================
 
+      // Yahan APIConstants.baseUrl use kiya gaya hai taake Web/Mobile dono par chale
       final response = await http.post(
-        Uri.parse('$baseUrl/auth/register'),
+        Uri.parse('${APIConstants.baseUrl}/auth/register'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
           'fullName': fullNameText,

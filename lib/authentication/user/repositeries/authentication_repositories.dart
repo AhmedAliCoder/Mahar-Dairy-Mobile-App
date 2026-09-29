@@ -1,5 +1,5 @@
 import 'dart:convert';
-
+import 'package:flutter/foundation.dart'; // 🔴 kIsWeb ke liye yeh import zaroori hai
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -14,16 +14,22 @@ class AuthenticationRepository {
   static final AuthenticationRepository instance = AuthenticationRepository._();
 
   /// =========================================================
-  /// API BASE URL
+  /// API BASE URL (Dynamic for Web, Emulator, and Real Mobile)
   /// =========================================================
 
-  // Android Emulator:
-  // http://10.0.2.2:5000/api
-  //
-  // Physical Android phone:
-  // http://YOUR_PC_IP:5000/api
+  static const String pcIPAddress = "10.17.19.78"; // Aapke PC ka Wi-Fi IP
+  static const bool isPhysicalMobile =
+      true; // Real mobile ke liye true, Emulator ke liye false karein
 
-  static const String baseUrl = 'http://10.0.2.2:5000/api';
+  static String get baseUrl {
+    if (kIsWeb) {
+      return 'http://localhost:5000/api'; // Web ke liye
+    } else if (isPhysicalMobile) {
+      return 'http://$pcIPAddress:5000/api'; // Real Mobile (Data Cable) ke liye
+    } else {
+      return 'http://10.0.2.2:5000/api'; // Android Emulator ke liye
+    }
+  }
 
   /// =========================================================
   /// SCREEN REDIRECT
@@ -33,9 +39,7 @@ class AuthenticationRepository {
     final prefs = await SharedPreferences.getInstance();
 
     final bool isFirstTime = prefs.getBool('isFirstTime') ?? true;
-
     final bool isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
-
     final String role = prefs.getString('role') ?? 'buyer';
 
     if (!context.mounted) return;
@@ -46,8 +50,6 @@ class AuthenticationRepository {
         MaterialPageRoute(builder: (_) => const SplashScreen()),
       );
     } else if (isLoggedIn) {
-      // Currently Buyer navigation
-      // Admin navigation can be added here later.
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const BuyerNavigationMenu()),
@@ -55,7 +57,7 @@ class AuthenticationRepository {
     } else {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => LoginScreen()),
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
       );
     }
   }
@@ -150,7 +152,6 @@ class AuthenticationRepository {
 
   Future<bool> isLoggedIn() async {
     final prefs = await SharedPreferences.getInstance();
-
     return prefs.getBool('isLoggedIn') ?? false;
   }
 
@@ -160,7 +161,6 @@ class AuthenticationRepository {
 
   Future<String?> getUserId() async {
     final prefs = await SharedPreferences.getInstance();
-
     return prefs.getString('userId');
   }
 
@@ -170,7 +170,6 @@ class AuthenticationRepository {
 
   Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
-
     return prefs.getString('token');
   }
 
@@ -180,7 +179,6 @@ class AuthenticationRepository {
 
   Future<String> getRole() async {
     final prefs = await SharedPreferences.getInstance();
-
     return prefs.getString('role') ?? 'buyer';
   }
 }

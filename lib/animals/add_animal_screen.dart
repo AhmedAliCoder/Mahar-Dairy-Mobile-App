@@ -3,8 +3,8 @@ import 'dart:io' as io;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:mahar_dairy_farm/animals/controllers/animal_controller.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mahar_dairy_farm/backend/src/animals/controllers/animal_controller.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
@@ -499,9 +499,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
               // =================================================
               sectionTitle('Location'),
 
-              buildTextField(controller: controller.city, label: 'City'),
-
-              buildTextField(controller: controller.area, label: 'Area'),
+              buildTextField(controller: controller.city, label: 'Address'),
 
               // =================================================
               // DESCRIPTION

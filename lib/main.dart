@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
 import 'package:mahar_dairy_farm/animals/add_animal_screen.dart';
-import 'package:mahar_dairy_farm/backend/src/animals/providers/animal_provider.dart';
-import 'package:mahar_dairy_farm/backend/src/user/providers/user_provider.dart';
-import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
+import 'package:mahar_dairy_farm/animals/providers/animal_provider.dart';
+import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
+import 'package:mahar_dairy_farm/authentication/user/providers/user_provider.dart';
 import 'package:mahar_dairy_farm/myRoutes.dart';
-import 'package:mahar_dairy_farm/role.dart';
 import 'package:mahar_dairy_farm/utils/theme/theme.dart';
 import 'package:provider/provider.dart';
-import 'package:mahar_dairy_farm/SplashScreen/splash.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

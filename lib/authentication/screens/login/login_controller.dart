@@ -6,23 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
 import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
+// API Constants ko import kiya gaya hai
+import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
 
 class LoginController {
-  /// =========================================================
-  /// API BASE URL
-  /// =========================================================
-
-  // Android Emulator:
-  // http://10.0.2.2:5000/api
-  //
-  // Physical Mobile:
-  // http://YOUR_PC_IP:5000/api
-  //
-  // Example:
-  // http://192.168.1.100:5000/api
-
-  static const String baseUrl = 'http://10.0.2.2:5000/api';
-
   /// Controllers
   final TextEditingController email = TextEditingController();
   final TextEditingController password = TextEditingController();
@@ -61,8 +48,9 @@ class LoginController {
       /// LOGIN THROUGH NODE.JS API
       /// =====================================================
 
+      // Yahan APIConstants.baseUrl use kiya gaya hai taake Web/Mobile dono par chale
       final response = await http.post(
-        Uri.parse('$baseUrl/auth/login'),
+        Uri.parse('${APIConstants.baseUrl}/auth/login'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'email': emailText, 'password': passwordText}),
       );
