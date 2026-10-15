@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
 
 class THttpHelper {
-  static const String _baseUrl = ''; //Replace with your API base URL
+  static const String _baseUrl = APIConstants.baseUrl;
 
   //Helper Method to make a GET request
   static Future<Map<String, dynamic>> get(String endpoint) async {
@@ -12,7 +13,9 @@ class THttpHelper {
 
   //Helper Method to make a POST request
   static Future<Map<String, dynamic>> post(
-      String endpoint, dynamic data) async {
+    String endpoint,
+    dynamic data,
+  ) async {
     final response = await http.post(
       Uri.parse('$_baseUrl/$endpoint'),
       headers: {'Content-Type': 'application/json'},

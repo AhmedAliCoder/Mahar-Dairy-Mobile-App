@@ -2,6 +2,7 @@ import 'dart:io' as io;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:mahar_dairy_farm/animals/controllers/animal_controller.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
@@ -16,6 +17,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
   String saleType = "auction";
 
   final ImagePicker _picker = ImagePicker();
+  final AnimalController _animalController = AnimalController();
 
   XFile? mainImage;
   List<XFile> extraImages = [];
@@ -100,13 +102,39 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
     }
 
     setState(() => isLoading = true);
+    try {
+      await _animalController.addAnimal(
+        animalType: animalTypeController.text.trim(),
+        breed: breedController.text.trim(),
+        gender: genderController.text.trim(),
+        age: ageController.text.trim(),
+        color: colorController.text.trim(),
+        weight: weightController.text.trim(),
+        healthStatus: healthController.text.trim(),
+        milkPerDay: milkController.text.trim(),
+        lactationPeriod: lactationController.text.trim(),
+        saleType: saleType,
+        startPrice:
+            saleType == "auction"
+                ? startPriceController.text.trim()
+                : fixedPriceController.text.trim(),
+        city: cityController.text.trim(),
+        area: areaController.text.trim(),
+        description: descriptionController.text.trim(),
+        mainImage: mainImage!,
+        extraImages: extraImages,
+        videoFile: videoFile!,
+      );
 
-    await Future.delayed(const Duration(seconds: 2));
-
-    showMessage("Animal Added Successfully");
-    clearFields();
-
-    setState(() => isLoading = false);
+      if (!mounted) return;
+      showMessage("Animal Added Successfully");
+      clearFields();
+    } catch (error) {
+      if (!mounted) return;
+      showMessage("Failed to add animal: $error");
+    } finally {
+      if (mounted) setState(() => isLoading = false);
+    }
   }
 
   void clearFields() {
@@ -341,6 +369,35 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
               _buildTextField(
                 controller: lactationController,
                 hint: "Lactation",
+              ),
+
+              /// SALE
+              sectionTitle("Sale Type"),
+              Row(
+                children: [
+                  _saleTypeCard(
+                    title: "Auction",
+                    icon: Icons.gavel,
+                    isSelected: saleType == "auction",
+                    onTap: () => setState(() => saleType = "auction"),
+                  ),
+                  const SizedBox(width: 12),
+                  _saleTypeCard(
+                    title: "Fixed Price",
+                    icon: Icons.sell,
+                    isSelected: saleType == "fixed",
+                    onTap: () => setState(() => saleType = "fixed"),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _buildTextField(
+                controller:
+                    saleType == "auction"
+                        ? startPriceController
+                        : fixedPriceController,
+                hint: saleType == "auction" ? "Starting Price" : "Price",
+                keyboardType: TextInputType.number,
               ),
 
               /// LOCATION
