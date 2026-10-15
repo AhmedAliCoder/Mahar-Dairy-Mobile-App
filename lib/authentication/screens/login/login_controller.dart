@@ -67,7 +67,7 @@ class LoginController {
       } else {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const BuyerNavigationMenu()),
+          MaterialPageRoute(builder: (context) => const UserNavigationMenu()),
         );
       }
     } catch (e) {

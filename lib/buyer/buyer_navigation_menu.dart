@@ -51,7 +51,6 @@ class _BuyerNavigationMenuState extends State<BuyerNavigationMenu> {
             });
           },
 
-          // Text color always white
           labelTextStyle: MaterialStateProperty.all(
             const TextStyle(color: Colors.white),
           ),
@@ -81,6 +80,82 @@ class _BuyerNavigationMenuState extends State<BuyerNavigationMenu> {
               icon: Icon(Icons.settings, color: Colors.white),
               selectedIcon: Icon(Icons.settings, color: Colors.green),
               label: "Setting",
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class UserNavigationMenu extends StatefulWidget {
+  const UserNavigationMenu({super.key});
+
+  @override
+  State<UserNavigationMenu> createState() => _UserNavigationMenuState();
+}
+
+class _UserNavigationMenuState extends State<UserNavigationMenu> {
+  int selectedIndex = 0;
+
+  final List<Widget> screens = const [
+    BuyerHomeScreen(),
+    BuyerOrderScreen(),
+    BuyerAuctionScreen(),
+    BuyerChatScreen(),
+    BuyerSettingsScreen(),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final darkMode = THelperFunctions.isDarkMode(context);
+
+    return Scaffold(
+      body: screens[selectedIndex],
+      bottomNavigationBar: ClipRRect(
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(TSizes.lg),
+          topRight: Radius.circular(TSizes.lg),
+        ),
+        child: NavigationBar(
+          height: 70,
+          selectedIndex: selectedIndex,
+          elevation: 8,
+          backgroundColor: TColors.primaryColor,
+          indicatorColor: darkMode ? TColors.black : TColors.white,
+          onDestinationSelected: (value) {
+            setState(() {
+              selectedIndex = value;
+            });
+          },
+          labelTextStyle: MaterialStateProperty.all(
+            const TextStyle(color: Colors.white),
+          ),
+          destinations: [
+            NavigationDestination(
+              icon: Icon(Icons.home, color: Colors.white),
+              selectedIcon: Icon(Icons.home, color: Colors.green),
+              label: "Home",
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.local_shipping, color: Colors.white),
+              selectedIcon: Icon(Icons.local_shipping, color: Colors.green),
+              label: "Order",
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.gavel, color: Colors.white),
+              selectedIcon: Icon(Icons.gavel, color: Colors.green),
+              label: "Auction",
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.chat, color: Colors.white),
+              selectedIcon: Icon(Icons.chat, color: Colors.green),
+              label: "Chat",
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.settings, color: Colors.white),
+              selectedIcon: Icon(Icons.settings, color: Colors.green),
+              label: "Settings",
             ),
           ],
         ),

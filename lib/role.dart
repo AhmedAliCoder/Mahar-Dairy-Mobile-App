@@ -76,14 +76,14 @@ class RoleSelectionScreen extends StatelessWidget {
             ),
 
             roleButton(
-              title: "Buyer",
+              title: "User",
               icon: Icons.shopping_cart,
               color: Colors.orange,
               onTap: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => BuyerNavigationMenu(),
+                    builder: (context) => UserNavigationMenu(),
                   ),
                 );
               },
