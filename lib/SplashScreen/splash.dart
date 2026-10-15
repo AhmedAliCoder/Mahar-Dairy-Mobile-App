@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
+import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
 import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
 import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
@@ -39,13 +40,13 @@ class _SplashScreenState extends State<SplashScreen> {
       if (role == 'Admin') {
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(builder: (context) => const BuyerNavigationMenu()),
+          MaterialPageRoute(builder: (context) => const AdminNavigationMenu()),
           (route) => false,
         );
       } else {
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(builder: (context) => const BuyerNavigationMenu()),
+          MaterialPageRoute(builder: (context) => const UserNavigationMenu()),
           (route) => false,
         );
       }

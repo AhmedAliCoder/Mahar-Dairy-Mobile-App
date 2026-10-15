@@ -25,7 +25,7 @@ class AuthenticationRepository {
     } else if (isLoggedIn) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const BuyerNavigationMenu()),
+        MaterialPageRoute(builder: (_) => const UserNavigationMenu()),
       );
     } else {
       Navigator.pushReplacement(
