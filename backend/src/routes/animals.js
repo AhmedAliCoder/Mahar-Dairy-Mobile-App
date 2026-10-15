@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const pool = require('../db');
-const { requireAuth, canAct, enforce } = require('../middleware/auth');
+const { requireAuth, requireAdmin, canAct, enforce } = require('../middleware/auth');
 const { animalUpload } = require('../middleware/upload');
 const { HttpError, asyncHandler, parseMoney, str, absUrl, removeFiles, isUuid } = require('../utils/helpers');
 
@@ -35,6 +35,8 @@ function toAnimal(req, r) {
     createdAt: r.created_at,
     // extras (ignored by the current Flutter model, useful for auction UI)
     status: r.status,
+    moderationNote: r.moderation_note || '',
+    reviewedAt: r.reviewed_at,
     auctionEndAt: r.auction_end_at,
     currentBid: r.current_bid === undefined || r.current_bid === null ? null : Number(r.current_bid),
     bidCount: r.bid_count === undefined ? 0 : Number(r.bid_count),
@@ -59,7 +61,16 @@ function auctionEnd(durationText) {
   return new Date(Date.now() + n * unit * DAY_MS);
 }
 
-// GET /api/animals?type=&saleType=&city=&ownerId=&status=&search=&limit=&offset=
+const isAdmin = (req) => req.user && req.user.role === 'admin';
+
+function canViewListing(req, row) {
+  if (row.status === 'approved' || row.status === 'sold') return true;
+  if (isAdmin(req)) return true;
+  if (req.user && req.user.id === row.owner_id) return true;
+  return false;
+}
+
+// GET /api/animals?type=&saleType=&city=&ownerId=&status=&mine=&search=&limit=&offset=
 router.get('/', asyncHandler(async (req, res) => {
   const where = [];
   const vals = [];
@@ -68,15 +79,32 @@ router.get('/', asyncHandler(async (req, res) => {
   if (req.query.type) add('lower(a.animal_type) = lower(?)', str(req.query.type));
   if (req.query.saleType) add('a.sale_type = ?', str(req.query.saleType));
   if (req.query.city) add('lower(a.city) = lower(?)', str(req.query.city));
-  if (req.query.status) add('a.status = ?', str(req.query.status));
-  if (req.query.ownerId) {
-    if (!isUuid(req.query.ownerId)) return res.json({ animals: [], total: 0 });
-    add('a.owner_id = ?', req.query.ownerId);
-  }
   if (req.query.search) {
     vals.push(`%${str(req.query.search)}%`);
     const n = vals.length;
     where.push(`(a.breed ILIKE $${n} OR a.animal_type ILIKE $${n} OR a.city ILIKE $${n} OR a.description ILIKE $${n})`);
+  }
+
+  const mine = str(req.query.mine).toLowerCase() === 'true';
+  if (mine) {
+    if (!req.user) throw new HttpError(401, 'Authentication required');
+    add('a.owner_id = ?', req.user.id);
+  } else if (req.query.ownerId) {
+    if (!isUuid(req.query.ownerId)) return res.json({ animals: [], count: 0 });
+    add('a.owner_id = ?', req.query.ownerId);
+    if (!isAdmin(req) && (!req.user || req.user.id !== req.query.ownerId)) {
+      add('a.status = ?', 'approved');
+    }
+  }
+
+  if (req.query.status) {
+    if (!isAdmin(req) && !(mine || (req.user && req.query.ownerId === req.user.id))) {
+      add('a.status = ?', 'approved');
+    } else {
+      add('a.status = ?', str(req.query.status).toLowerCase());
+    }
+  } else if (!mine && !isAdmin(req) && !(req.user && req.query.ownerId === req.user.id)) {
+    add('a.status = ?', 'approved');
   }
 
   const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 200);
@@ -93,6 +121,7 @@ router.get('/:id', asyncHandler(async (req, res) => {
   if (!isUuid(req.params.id)) throw new HttpError(404, 'Animal not found');
   const { rows } = await pool.query(`${SELECT_ANIMAL} WHERE a.id = $1`, [req.params.id]);
   if (!rows.length) throw new HttpError(404, 'Animal not found');
+  if (!canViewListing(req, rows[0])) throw new HttpError(404, 'Animal not found');
   res.json({ animal: toAnimal(req, rows[0]) });
 }));
 
@@ -105,12 +134,9 @@ router.post('/', requireAuth, animalUpload, asyncHandler(async (req, res) => {
 
   try {
     const b = req.body;
-    const ownerId = req.user ? req.user.id : str(b.ownerId);
-    if (!isUuid(ownerId)) throw new HttpError(400, 'A valid ownerId is required.');
-    if (req.user && b.ownerId && req.user.role !== 'admin' && str(b.ownerId) !== req.user.id) {
-      throw new HttpError(403, 'You can only create listings for yourself.');
-    }
-
+    // CHANGED: Force the owner to be the currently logged-in user making the request.
+    const ownerId = req.user.id;
+    
     const animalType = str(b.animalType);
     if (!animalType) throw new HttpError(400, 'animalType is required.');
     if (!mainImage) throw new HttpError(400, 'Main image is required.');
@@ -135,12 +161,16 @@ router.post('/', requireAuth, animalUpload, asyncHandler(async (req, res) => {
       }
     }
 
+    const listingStatus = isAdmin(req) ? 'approved' : 'pending';
+    const reviewedAt = listingStatus === 'approved' ? new Date() : null;
+    const reviewedBy = listingStatus === 'approved' && req.user ? req.user.id : null;
+
     const { rows } = await pool.query(
       `INSERT INTO animals
         (owner_id, animal_type, breed, gender, age, color, weight, health, milk, lactation,
          sale_type, start_price, bid_increment, auction_duration, auction_end_at, fixed_price, discount_price,
-         city, area, description, main_image, extra_images, video_url)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)
+         city, area, description, main_image, extra_images, video_url, status, reviewed_at, reviewed_by)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
        RETURNING id`,
       [ownerId, animalType, str(b.breed), str(b.gender), str(b.age), str(b.color), str(b.weight),
        str(b.health), str(b.milk), str(b.lactation), saleType,
@@ -150,12 +180,15 @@ router.post('/', requireAuth, animalUpload, asyncHandler(async (req, res) => {
        endAt,
        saleType === 'fixed' ? fixedPrice : null,
        saleType === 'fixed' ? discountPrice : null,
-       str(b.city), str(b.area), str(b.description), mainImage, extraImages, videoUrl]
+       str(b.city), str(b.area), str(b.description), mainImage, extraImages, videoUrl,
+       listingStatus, reviewedAt, reviewedBy]
     );
 
     const created = await pool.query(`${SELECT_ANIMAL} WHERE a.id = $1`, [rows[0].id]);
     res.status(201).json({
-      message: 'Animal saved successfully',
+      message: listingStatus === 'approved'
+        ? 'Animal published'
+        : 'Listing submitted. It will appear in the marketplace after owner approval.',
       animalId: rows[0].id,
       animal: toAnimal(req, created.rows[0]),
     });
@@ -200,7 +233,10 @@ router.put('/:id', requireAuth, asyncHandler(async (req, res) => {
   }
   if (req.body.status !== undefined) {
     const s = str(req.body.status).toLowerCase();
-    if (!['active', 'sold', 'closed'].includes(s)) throw new HttpError(400, 'Invalid status.');
+    const allowed = isAdmin(req)
+      ? ['pending', 'approved', 'rejected', 'suspended', 'sold', 'closed']
+      : ['closed'];
+    if (!allowed.includes(s)) throw new HttpError(400, 'Invalid status.');
     add('status', s);
   }
   if (!sets.length) throw new HttpError(400, 'Nothing to update');
@@ -209,6 +245,31 @@ router.put('/:id', requireAuth, asyncHandler(async (req, res) => {
   await pool.query(`UPDATE animals SET ${sets.join(', ')}, updated_at = now() WHERE id = $${vals.length}`, vals);
   const { rows } = await pool.query(`${SELECT_ANIMAL} WHERE a.id = $1`, [req.params.id]);
   res.json({ message: 'Animal updated', animal: toAnimal(req, rows[0]) });
+}));
+
+const MODERATE_ACTIONS = {
+  approve: 'approved',
+  reject: 'rejected',
+  suspend: 'suspended',
+};
+
+// POST /api/animals/:id/moderate  { action: approve|reject|suspend, note }
+router.post('/:id/moderate', requireAdmin, asyncHandler(async (req, res) => {
+  if (!isUuid(req.params.id)) throw new HttpError(404, 'Animal not found');
+  const action = str(req.body.action).toLowerCase();
+  const status = MODERATE_ACTIONS[action];
+  if (!status) throw new HttpError(400, 'action must be approve, reject, or suspend.');
+
+  const { rowCount } = await pool.query(
+    `UPDATE animals
+        SET status = $1, moderation_note = $2, reviewed_at = now(), reviewed_by = $3, updated_at = now()
+      WHERE id = $4`,
+    [status, str(req.body.note), req.user.id, req.params.id]
+  );
+  if (!rowCount) throw new HttpError(404, 'Animal not found');
+
+  const { rows } = await pool.query(`${SELECT_ANIMAL} WHERE a.id = $1`, [req.params.id]);
+  res.json({ message: `Listing ${action}d`, animal: toAnimal(req, rows[0]) });
 }));
 
 // DELETE /api/animals/:id

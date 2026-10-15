@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mahar_dairy_farm/animals/cattle_detail_screen.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/rounded_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/circular_icon.dart';
 import 'package:mahar_dairy_farm/common/widgets/image/rec_rounded_image.dart';
@@ -20,7 +21,7 @@ class TProductCardHorizontal extends StatelessWidget {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const Placeholder()),
+          MaterialPageRoute(builder: (context) => const CattleDetailScreen()),
         );
       },
       child: Container(

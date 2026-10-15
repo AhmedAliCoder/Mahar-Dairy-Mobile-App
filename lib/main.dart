@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/animals/add_animal_screen.dart';
 import 'package:mahar_dairy_farm/animals/providers/animal_provider.dart';
-import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
+import 'package:mahar_dairy_farm/authentication/auth_gate.dart';
 import 'package:mahar_dairy_farm/authentication/user/providers/user_provider.dart';
 import 'package:mahar_dairy_farm/myRoutes.dart';
 import 'package:mahar_dairy_farm/utils/theme/theme.dart';
@@ -28,7 +27,7 @@ class MyApp extends StatelessWidget {
         darkTheme: TAppTheme.darkTheme, // ✅ Dark Theme
         themeMode: ThemeMode.system, // system / light / dark
         routes: MyRoutes.getRoutes(),
-        home: const AddAnimalScreen(),
+        home: const AuthGate(),
       ),
     );
   }

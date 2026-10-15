@@ -38,7 +38,7 @@ router.post('/', requireAuth, asyncHandler(async (req, res) => {
     const a = (await client.query('SELECT * FROM animals WHERE id = $1 FOR UPDATE', [req.params.id])).rows[0];
     if (!a) throw new HttpError(404, 'Animal not found');
     if (a.sale_type !== 'auction') throw new HttpError(400, 'This animal is not for auction.');
-    if (a.status !== 'active') throw new HttpError(400, 'This auction is closed.');
+    if (a.status !== 'approved') throw new HttpError(400, 'This listing is not live.');
     if (a.auction_end_at && new Date(a.auction_end_at) <= new Date()) throw new HttpError(400, 'This auction has ended.');
     if (a.owner_id === bidderId) throw new HttpError(403, 'You cannot bid on your own animal.');
 

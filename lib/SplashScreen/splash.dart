@@ -1,62 +1,9 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
-import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
-import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
-
-  @override
-  _SplashScreenState createState() => _SplashScreenState();
-}
-
-class _SplashScreenState extends State<SplashScreen> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      checkUserData();
-    });
-  }
-
-  checkUserData() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    final chk = prefs.getString('userId');
-    final role = prefs.getString('role');
-
-    await Future.delayed(const Duration(seconds: 1));
-    //checking if the user detail is available then
-    if (chk != '' && chk != null) {
-      //get user data from the preference and store it in userdetail class
-      /*  Provider.of<UserDetail>(
-        context,
-        listen: false,
-      ).setUserDetailByPreferences();
-*/
-      if (role == 'Admin') {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => const BuyerNavigationMenu()),
-          (route) => false,
-        );
-      } else {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => const BuyerNavigationMenu()),
-          (route) => false,
-        );
-      }
-    } else {
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
-        (route) => false,
-      );
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -70,11 +17,7 @@ class _SplashScreenState extends State<SplashScreen> {
             SpinKitPouringHourGlass(color: TColors.primaryColor, size: 80),
             const SizedBox(height: 150),
             Center(
-              child: Image.asset(
-                "assets/Logo.png", // Your logo or image
-                width: 150,
-                height: 150,
-              ),
+              child: Image.asset("assets/Logo.png", width: 150, height: 150),
             ),
             const SizedBox(height: 10),
             const Text(

@@ -24,7 +24,7 @@ class CartScreen extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const CheakoutScreen()),
             );
           },
-          child: const Text("Cheakout \$256.0"),
+          child: const Text("Checkout"),
         ),
       ),
     );

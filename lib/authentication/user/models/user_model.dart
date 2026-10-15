@@ -39,7 +39,7 @@ class UserModel {
     email: '',
     phoneNumber: '',
     profilePicture: '',
-    role: 'buyer',
+    role: 'user',
   );
 
   // Convert UserModel to JSON
@@ -65,7 +65,7 @@ class UserModel {
       email: json['email']?.toString() ?? '',
       phoneNumber: json['phoneNumber']?.toString() ?? '',
       profilePicture: json['profilePicture']?.toString() ?? '',
-      role: json['role']?.toString().toLowerCase() ?? 'buyer',
+      role: json['role']?.toString().toLowerCase() ?? 'user',
     );
   }
 

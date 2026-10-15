@@ -1,20 +1,19 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:mahar_dairy_farm/utils/http/api_client.dart';
 import '../models/user_model.dart';
 
 /// Repository class for user-related API operations.
 class UserRepository {
-  // Android Emulator:
-  // 10.0.2.2 = your computer's localhost
-  static const String baseUrl = 'http://10.0.2.2:5000/api';
+  static String get baseUrl => ApiClient.baseUrl;
 
   /// Save user data to PostgreSQL through Node.js API
   Future<UserModel> saveUserRecord(UserModel user) async {
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/users'),
-        headers: {'Content-Type': 'application/json'},
+        headers: await ApiClient.jsonHeaders(),
         body: jsonEncode(user.toJson()),
       );
 
@@ -37,7 +36,7 @@ class UserRepository {
     try {
       final response = await http.get(
         Uri.parse('$baseUrl/users/$userId'),
-        headers: {'Content-Type': 'application/json'},
+        headers: await ApiClient.jsonHeaders(),
       );
 
       final data = jsonDecode(response.body);
@@ -63,7 +62,7 @@ class UserRepository {
     try {
       final response = await http.put(
         Uri.parse('$baseUrl/users/${user.id}'),
-        headers: {'Content-Type': 'application/json'},
+        headers: await ApiClient.jsonHeaders(),
         body: jsonEncode(user.toJson()),
       );
 
@@ -90,7 +89,7 @@ class UserRepository {
     try {
       final response = await http.delete(
         Uri.parse('$baseUrl/users/$userId'),
-        headers: {'Content-Type': 'application/json'},
+        headers: await ApiClient.jsonHeaders(),
       );
 
       if (response.statusCode == 200 || response.statusCode == 204) {
@@ -112,7 +111,7 @@ class UserRepository {
     try {
       final response = await http.get(
         Uri.parse('$baseUrl/users'),
-        headers: {'Content-Type': 'application/json'},
+        headers: await ApiClient.jsonHeaders(),
       );
 
       final data = jsonDecode(response.body);

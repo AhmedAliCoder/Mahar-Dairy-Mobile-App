@@ -58,12 +58,16 @@ class CheakoutScreen extends StatelessWidget {
         padding: const EdgeInsets.all(TSizes.defaultSpace),
         child: ElevatedButton(
           onPressed: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const Placeholder()),
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Order review saved. Payment and order APIs are not enabled yet.',
+                ),
+              ),
             );
+            Navigator.pop(context);
           },
-          child: const Text("Cheakout \$256.0"),
+          child: const Text("Place order"),
         ),
       ),
     );

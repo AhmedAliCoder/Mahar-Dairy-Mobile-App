@@ -4,7 +4,7 @@ const pool = require('../db');
 const { requireAuth, requireAdmin, canAct } = require('../middleware/auth');
 const { HttpError, asyncHandler, str, isUuid } = require('../utils/helpers');
 
-const ROLES = ['buyer', 'admin'];
+const ROLES = ['user', 'admin'];
 
 /** DB row -> JSON expected by Flutter UserModel (never exposes password_hash) */
 function toUser(r) {
@@ -37,7 +37,7 @@ router.post('/', requireAdmin, asyncHandler(async (req, res) => {
   const email = str(req.body.email).toLowerCase();
   const password = String(req.body.password || '');
   const wanted = str(req.body.role).toLowerCase();
-  const role = ROLES.includes(wanted) ? wanted : 'buyer';
+  const role = ROLES.includes(wanted) ? wanted : 'user';
   if (!fullName || !username || !email || password.length < 6) {
     throw new HttpError(400, 'fullName, username, email and a password (min 6 chars) are required.');
   }

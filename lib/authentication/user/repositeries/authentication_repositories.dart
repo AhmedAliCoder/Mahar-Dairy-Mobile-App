@@ -1,12 +1,12 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart'; // 🔴 kIsWeb ke liye yeh import zaroori hai
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:mahar_dairy_farm/SplashScreen/splash.dart';
 import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
-import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
+import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
+import 'package:mahar_dairy_farm/utils/roles.dart';
 
 class AuthenticationRepository {
   AuthenticationRepository._();
@@ -17,19 +17,7 @@ class AuthenticationRepository {
   /// API BASE URL (Dynamic for Web, Emulator, and Real Mobile)
   /// =========================================================
 
-  static const String pcIPAddress = "10.17.19.78"; // Aapke PC ka Wi-Fi IP
-  static const bool isPhysicalMobile =
-      true; // Real mobile ke liye true, Emulator ke liye false karein
-
-  static String get baseUrl {
-    if (kIsWeb) {
-      return 'http://localhost:5000/api'; // Web ke liye
-    } else if (isPhysicalMobile) {
-      return 'http://$pcIPAddress:5000/api'; // Real Mobile (Data Cable) ke liye
-    } else {
-      return 'http://10.0.2.2:5000/api'; // Android Emulator ke liye
-    }
-  }
+  static String get baseUrl => APIConstants.baseUrl;
 
   /// =========================================================
   /// SCREEN REDIRECT
@@ -40,19 +28,17 @@ class AuthenticationRepository {
 
     final bool isFirstTime = prefs.getBool('isFirstTime') ?? true;
     final bool isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
-    final String role = prefs.getString('role') ?? 'buyer';
+    final String role = AppRoles.normalize(prefs.getString('role'));
 
     if (!context.mounted) return;
 
     if (isFirstTime) {
+      await prefs.setBool('isFirstTime', false);
+    }
+    if (isLoggedIn) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const SplashScreen()),
-      );
-    } else if (isLoggedIn) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const BuyerNavigationMenu()),
+        MaterialPageRoute(builder: (_) => AppRoles.homeFor(role)),
       );
     } else {
       Navigator.pushReplacement(
@@ -72,7 +58,7 @@ class AuthenticationRepository {
     required String email,
     required String phoneNumber,
     required String password,
-    String role = 'buyer',
+    String role = 'user',
     String profilePicture = '',
   }) async {
     try {
@@ -179,6 +165,6 @@ class AuthenticationRepository {
 
   Future<String> getRole() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString('role') ?? 'buyer';
+    return AppRoles.normalize(prefs.getString('role'));
   }
 }

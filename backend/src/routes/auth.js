@@ -18,7 +18,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // keeps login timing similar when the email doesn't exist
 const DUMMY_HASH = bcrypt.hashSync('dummy-password', 10);
 
-// POST /api/auth/register  (public sign-ups are always "buyer")
+// POST /api/auth/register  (public sign-ups are always "user" — buyer + seller)
 router.post('/register', limiter, asyncHandler(async (req, res) => {
   const fullName = str(req.body.fullName);
   const username = str(req.body.username);
@@ -48,7 +48,7 @@ router.post('/register', limiter, asyncHandler(async (req, res) => {
   try {
     const { rows } = await pool.query(
       `INSERT INTO users (full_name, username, email, phone_number, password_hash, profile_picture, role)
-       VALUES ($1,$2,$3,$4,$5,$6,'buyer') RETURNING *`,
+       VALUES ($1,$2,$3,$4,$5,$6,'user') RETURNING *`,
       [fullName, username, email, phoneNumber, hash, profilePicture]
     );
     res.status(201).json({ message: 'Account created successfully!', user: toUser(rows[0]) });

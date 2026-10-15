@@ -98,7 +98,7 @@ class SignUpController {
           'email': emailText,
           'phoneNumber': phoneText,
           'password': passwordText,
-          'role': 'buyer',
+          'role': 'user', // backend always stores public sign-ups as user
           'profilePicture': '',
         }),
       );

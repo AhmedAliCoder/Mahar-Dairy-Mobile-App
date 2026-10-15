@@ -39,6 +39,9 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/animals/:id/bids', require('./routes/bids'));
 app.use('/api/animals', require('./routes/animals'));
+app.use('/api/orders', require('./routes/orders'));
+app.use('/api/complaints', require('./routes/complaints'));
+app.use('/api/admin', require('./routes/admin'));
 
 app.use((_req, res) => res.status(404).json({ message: 'Route not found' }));
 

@@ -4,10 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
-import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
-// API Constants ko import kiya gaya hai
+import 'package:mahar_dairy_farm/authentication/user/providers/user_provider.dart';
 import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
+import 'package:mahar_dairy_farm/utils/roles.dart';
+import 'package:provider/provider.dart';
 
 class LoginController {
   /// Controllers
@@ -71,7 +71,7 @@ class LoginController {
 
         final String userId = user['id']?.toString() ?? '';
 
-        final String role = user['role']?.toString().toLowerCase() ?? 'buyer';
+        final String role = AppRoles.normalize(user['role']?.toString());
 
         final String? token = data['token']?.toString();
 
@@ -89,27 +89,20 @@ class LoginController {
           await prefs.setString('token', token);
         }
 
+        if (context.mounted && userId.isNotEmpty) {
+          await context.read<UserProvider>().fetchUser(userId);
+        }
+
         /// ===================================================
         /// NAVIGATION
         /// ===================================================
 
         if (!context.mounted) return;
 
-        if (role == 'admin') {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const AdminNavigationMenu(),
-            ),
-          );
-        } else {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const BuyerNavigationMenu(),
-            ),
-          );
-        }
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => AppRoles.homeFor(role)),
+        );
       }
       /// =====================================================
       /// INVALID LOGIN

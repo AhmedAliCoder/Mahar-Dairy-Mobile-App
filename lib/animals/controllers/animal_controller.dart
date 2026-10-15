@@ -18,49 +18,99 @@ class AddAnimalController {
   final AddAnimalService service = AddAnimalService.instance;
 
   // =========================================================
-  // TEXT CONTROLLERS
+  // BASIC INFORMATION
   // =========================================================
 
   final TextEditingController animalType = TextEditingController();
+
   final TextEditingController breed = TextEditingController();
+
   final TextEditingController gender = TextEditingController();
+
   final TextEditingController age = TextEditingController();
+
   final TextEditingController color = TextEditingController();
+
+  // =========================================================
+  // PHYSICAL INFORMATION
+  // =========================================================
+
   final TextEditingController weight = TextEditingController();
+
   final TextEditingController health = TextEditingController();
+
   final TextEditingController milk = TextEditingController();
-  final TextEditingController lactation = TextEditingController();
+
+  // =========================================================
+  // AUCTION INFORMATION
+  // =========================================================
 
   final TextEditingController startPrice = TextEditingController();
+
   final TextEditingController bidIncrement = TextEditingController();
+
   final TextEditingController auctionDuration = TextEditingController();
 
+  // =========================================================
+  // FIXED PRICE
+  // =========================================================
+
   final TextEditingController fixedPrice = TextEditingController();
-  final TextEditingController discountPrice = TextEditingController();
+
+  // =========================================================
+  // LOCATION
+  // =========================================================
 
   final TextEditingController city = TextEditingController();
-  final TextEditingController area = TextEditingController();
+
+  // =========================================================
+  // DESCRIPTION
+  // =========================================================
+
   final TextEditingController description = TextEditingController();
-
-  // =========================================================
-  // STATES
-  // =========================================================
-
-  String saleType = 'auction';
-
-  bool isLoading = false;
-
-  XFile? mainImage;
-  XFile? videoFile;
-
-  List<XFile> extraImages = [];
 
   // =========================================================
   // SALE TYPE
   // =========================================================
 
+  String saleType = 'auction';
+
+  // =========================================================
+  // LOADING
+  // =========================================================
+
+  bool isLoading = false;
+
+  // =========================================================
+  // MEDIA
+  // =========================================================
+
+  XFile? mainImage;
+
+  XFile? videoFile;
+
+  final List<XFile> extraImages = [];
+
+  // =========================================================
+  // CHANGE SALE TYPE
+  // =========================================================
+
   void changeSaleType(String value) {
     saleType = value;
+
+    // If Fixed Price selected,
+    // clear auction-related fields.
+    if (value == 'fixed') {
+      startPrice.clear();
+      bidIncrement.clear();
+      auctionDuration.clear();
+    }
+
+    // If Auction selected,
+    // clear fixed price.
+    if (value == 'auction') {
+      fixedPrice.clear();
+    }
   }
 
   // =========================================================
@@ -68,7 +118,15 @@ class AddAnimalController {
   // =========================================================
 
   Future<void> pickMainImage() async {
-    mainImage = await service.pickMainImage();
+    try {
+      final image = await service.pickMainImage();
+
+      if (image != null) {
+        mainImage = image;
+      }
+    } catch (e) {
+      throw Exception('Failed to select main image: $e');
+    }
   }
 
   // =========================================================
@@ -76,13 +134,23 @@ class AddAnimalController {
   // =========================================================
 
   Future<void> pickExtraImages() async {
-    final images = await service.pickExtraImages();
+    try {
+      final images = await service.pickExtraImages();
 
-    final remaining = 4 - extraImages.length;
+      if (images.isEmpty) {
+        return;
+      }
 
-    if (remaining <= 0) return;
+      final remaining = 4 - extraImages.length;
 
-    extraImages.addAll(images.take(remaining));
+      if (remaining <= 0) {
+        return;
+      }
+
+      extraImages.addAll(images.take(remaining));
+    } catch (e) {
+      throw Exception('Failed to select extra images: $e');
+    }
   }
 
   // =========================================================
@@ -98,7 +166,15 @@ class AddAnimalController {
   // =========================================================
 
   Future<void> pickVideo() async {
-    videoFile = await service.pickVideo();
+    try {
+      final video = await service.pickVideo();
+
+      if (video != null) {
+        videoFile = video;
+      }
+    } catch (e) {
+      throw Exception('Failed to select video: $e');
+    }
   }
 
   // =========================================================
@@ -134,33 +210,68 @@ class AddAnimalController {
       id: '',
       ownerId: userId,
 
+      // -----------------------------------------------------
+      // BASIC INFORMATION
+      // -----------------------------------------------------
       animalType: animalType.text.trim(),
-      breed: breed.text.trim(),
-      gender: gender.text.trim(),
-      age: age.text.trim(),
-      color: color.text.trim(),
-      weight: weight.text.trim(),
-      health: health.text.trim(),
-      milk: milk.text.trim(),
-      lactation: lactation.text.trim(),
 
+      breed: breed.text.trim(),
+
+      gender: gender.text.trim(),
+
+      age: age.text.trim(),
+
+      color: color.text.trim(),
+
+      // -----------------------------------------------------
+      // PHYSICAL INFORMATION
+      // -----------------------------------------------------
+      weight: weight.text.trim(),
+
+      health: health.text.trim(),
+
+      milk: milk.text.trim(),
+
+      // -----------------------------------------------------
+      // SALE TYPE
+      // -----------------------------------------------------
       saleType: saleType,
 
+      // -----------------------------------------------------
+      // AUCTION
+      // -----------------------------------------------------
       startPrice: startPrice.text.trim(),
+
       bidIncrement: bidIncrement.text.trim(),
+
       auctionDuration: auctionDuration.text.trim(),
 
+      // -----------------------------------------------------
+      // FIXED PRICE
+      // -----------------------------------------------------
       fixedPrice: fixedPrice.text.trim(),
-      discountPrice: discountPrice.text.trim(),
 
+      // -----------------------------------------------------
+      // LOCATION
+      // -----------------------------------------------------
       city: city.text.trim(),
-      area: area.text.trim(),
+
+      // -----------------------------------------------------
+      // DESCRIPTION
+      // -----------------------------------------------------
       description: description.text.trim(),
 
-      // These will be generated by backend after upload.
+      // -----------------------------------------------------
+      // MEDIA
+      // -----------------------------------------------------
       mainImage: '',
+
       extraImages: const [],
+
       videoUrl: '',
+      auctionStartDateTime: null,
+      auctionEndDateTime: null,
+      area: '',
     );
   }
 
@@ -170,17 +281,17 @@ class AddAnimalController {
 
   Future<bool> addAnimal({required String userId}) async {
     try {
-      // -------------------------------------------------------
+      // -----------------------------------------------------
       // FORM VALIDATION
-      // -------------------------------------------------------
+      // -----------------------------------------------------
 
       if (!validateForm()) {
         return false;
       }
 
-      // -------------------------------------------------------
+      // -----------------------------------------------------
       // MEDIA VALIDATION
-      // -------------------------------------------------------
+      // -----------------------------------------------------
 
       final mediaError = validateMedia();
 
@@ -188,21 +299,21 @@ class AddAnimalController {
         throw Exception(mediaError);
       }
 
-      // -------------------------------------------------------
+      // -----------------------------------------------------
       // START LOADING
-      // -------------------------------------------------------
+      // -----------------------------------------------------
 
       isLoading = true;
 
-      // -------------------------------------------------------
-      // CREATE MODEL
-      // -------------------------------------------------------
+      // -----------------------------------------------------
+      // CREATE ANIMAL
+      // -----------------------------------------------------
 
       final AnimalModel animal = createAnimalModel(userId: userId);
 
-      // -------------------------------------------------------
-      // SEND TO NODE.JS + POSTGRESQL
-      // -------------------------------------------------------
+      // -----------------------------------------------------
+      // SAVE TO NODE.JS + POSTGRESQL
+      // -----------------------------------------------------
 
       await service.saveAnimal(
         animal: animal,
@@ -211,18 +322,10 @@ class AddAnimalController {
         video: videoFile,
       );
 
-      // -------------------------------------------------------
-      // SUCCESS
-      // -------------------------------------------------------
-
       return true;
     } catch (e) {
       throw Exception(e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      // -------------------------------------------------------
-      // STOP LOADING
-      // -------------------------------------------------------
-
       isLoading = false;
     }
   }
@@ -232,36 +335,41 @@ class AddAnimalController {
   // =========================================================
 
   void clearFields() {
+    // Basic
     animalType.clear();
     breed.clear();
     gender.clear();
     age.clear();
     color.clear();
 
+    // Physical
     weight.clear();
     health.clear();
-
     milk.clear();
-    lactation.clear();
 
+    // Auction
     startPrice.clear();
     bidIncrement.clear();
     auctionDuration.clear();
 
+    // Fixed
     fixedPrice.clear();
-    discountPrice.clear();
 
+    // Location
     city.clear();
-    area.clear();
 
+    // Description
     description.clear();
 
+    // Sale type
     saleType = 'auction';
 
+    // Media
     mainImage = null;
     videoFile = null;
     extraImages.clear();
 
+    // Loading
     isLoading = false;
   }
 
@@ -270,28 +378,30 @@ class AddAnimalController {
   // =========================================================
 
   void dispose() {
+    // Basic
     animalType.dispose();
     breed.dispose();
     gender.dispose();
     age.dispose();
     color.dispose();
 
+    // Physical
     weight.dispose();
     health.dispose();
-
     milk.dispose();
-    lactation.dispose();
 
+    // Auction
     startPrice.dispose();
     bidIncrement.dispose();
     auctionDuration.dispose();
 
+    // Fixed
     fixedPrice.dispose();
-    discountPrice.dispose();
 
+    // Location
     city.dispose();
-    area.dispose();
 
+    // Description
     description.dispose();
   }
 }

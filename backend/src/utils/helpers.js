@@ -43,4 +43,14 @@ function removeFiles(paths = []) {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isUuid = (v) => UUID_RE.test(String(v || ''));
 
-module.exports = { HttpError, asyncHandler, parseMoney, str, baseUrl, absUrl, removeFiles, isUuid, UPLOAD_DIR };
+async function notify(pool, userId, { title, body = '', type = 'general' }) {
+  if (!isUuid(userId) || !title) return;
+  await pool.query(
+    `INSERT INTO notifications (user_id, title, body, type) VALUES ($1,$2,$3,$4)`,
+    [userId, title, body, type]
+  );
+}
+
+module.exports = {
+  HttpError, asyncHandler, parseMoney, str, baseUrl, absUrl, removeFiles, isUuid, UPLOAD_DIR, notify,
+};

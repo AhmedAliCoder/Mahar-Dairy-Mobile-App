@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:mahar_dairy_farm/utils/http/api_client.dart';
 
 import '../models/animal_model.dart';
 
@@ -14,11 +15,7 @@ class AnimalRepository {
   // BASE URL
   // =========================================================
 
-  // Android Emulator:
-  static const String baseUrl = 'http://10.0.2.2:5000/api';
-
-  // Physical mobile ke liye baad mein:
-  // static const String baseUrl = 'http://192.168.1.10:5000/api';
+  static String get baseUrl => ApiClient.baseUrl;
 
   // =========================================================
   // SAVE ANIMAL + UPLOAD MEDIA
@@ -39,6 +36,8 @@ class AnimalRepository {
       // ANIMAL DATA
       // -------------------------------------------------------
 
+      request.headers.addAll(await ApiClient.authHeader());
+
       request.fields['ownerId'] = animal.ownerId;
       request.fields['animalType'] = animal.animalType;
       request.fields['breed'] = animal.breed;
@@ -48,14 +47,14 @@ class AnimalRepository {
       request.fields['weight'] = animal.weight;
       request.fields['health'] = animal.health;
       request.fields['milk'] = animal.milk;
-      request.fields['lactation'] = animal.lactation;
+      request.fields['lactation'] = '';
 
       request.fields['saleType'] = animal.saleType;
       request.fields['startPrice'] = animal.startPrice;
       request.fields['bidIncrement'] = animal.bidIncrement;
       request.fields['auctionDuration'] = animal.auctionDuration;
       request.fields['fixedPrice'] = animal.fixedPrice;
-      request.fields['discountPrice'] = animal.discountPrice;
+      request.fields['discountPrice'] = '';
 
       request.fields['city'] = animal.city;
       request.fields['area'] = animal.area;
@@ -64,33 +63,45 @@ class AnimalRepository {
       // -------------------------------------------------------
       // MAIN IMAGE
       // -------------------------------------------------------
-
       if (mainImage != null) {
+        final mainImageBytes = await mainImage.readAsBytes();
         request.files.add(
-          await http.MultipartFile.fromPath('mainImage', mainImage.path),
+          http.MultipartFile.fromBytes(
+            'mainImage',
+            mainImageBytes,
+            filename: 'main_image.jpg', // <-- Yahan tabdeeli ki hai
+          ),
         );
       }
 
       // -------------------------------------------------------
       // EXTRA IMAGES
       // -------------------------------------------------------
-
-      for (final image in extraImages) {
+      for (int i = 0; i < extraImages.length; i++) {
+        final extraImageBytes = await extraImages[i].readAsBytes();
         request.files.add(
-          await http.MultipartFile.fromPath('extraImages', image.path),
+          http.MultipartFile.fromBytes(
+            'extraImages',
+            extraImageBytes,
+            filename: 'extra_image_$i.jpg', // <-- Yahan tabdeeli ki hai
+          ),
         );
       }
 
       // -------------------------------------------------------
       // VIDEO
       // -------------------------------------------------------
-
       if (video != null) {
+        final videoBytes = await video.readAsBytes();
         request.files.add(
-          await http.MultipartFile.fromPath('video', video.path),
+          http.MultipartFile.fromBytes(
+            'video',
+            videoBytes,
+            filename:
+                'animal_video.mp4', // <-- Yahan tabdeeli ki hai (video ke liye .mp4)
+          ),
         );
       }
-
       // -------------------------------------------------------
       // SEND REQUEST
       // -------------------------------------------------------
@@ -132,7 +143,7 @@ class AnimalRepository {
     try {
       final response = await http.get(
         Uri.parse('$baseUrl/animals/$animalId'),
-        headers: {'Content-Type': 'application/json'},
+        headers: await ApiClient.jsonHeaders(),
       );
 
       final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
@@ -163,7 +174,7 @@ class AnimalRepository {
     try {
       final response = await http.get(
         Uri.parse('$baseUrl/animals'),
-        headers: {'Content-Type': 'application/json'},
+        headers: await ApiClient.jsonHeaders(),
       );
 
       final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
@@ -199,7 +210,7 @@ class AnimalRepository {
 
       final response = await http.put(
         Uri.parse('$baseUrl/animals/${animal.id}'),
-        headers: {'Content-Type': 'application/json'},
+        headers: await ApiClient.jsonHeaders(),
         body: jsonEncode(animal.toJson()),
       );
 
@@ -229,7 +240,7 @@ class AnimalRepository {
     try {
       final response = await http.delete(
         Uri.parse('$baseUrl/animals/$animalId'),
-        headers: {'Content-Type': 'application/json'},
+        headers: await ApiClient.jsonHeaders(),
       );
 
       if (response.statusCode == 200 || response.statusCode == 204) {
@@ -248,5 +259,28 @@ class AnimalRepository {
         'Failed to delete animal: ${e.toString().replaceFirst('Exception: ', '')}',
       );
     }
+  }
+
+  Future<List<Map<String, dynamic>>> getBids(String animalId) async {
+    final response = await http.get(
+      Uri.parse('$baseUrl/animals/$animalId/bids'),
+      headers: await ApiClient.jsonHeaders(),
+    );
+    final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+    if (response.statusCode == 200) {
+      return List<Map<String, dynamic>>.from(data['bids'] ?? []);
+    }
+    throw Exception(data['message'] ?? 'Failed to load bids');
+  }
+
+  Future<void> placeBid({required String animalId, required num amount}) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/animals/$animalId/bids'),
+      headers: await ApiClient.jsonHeaders(),
+      body: jsonEncode({'amount': amount}),
+    );
+    final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+    if (response.statusCode == 200 || response.statusCode == 201) return;
+    throw Exception(data['message'] ?? 'Failed to place bid');
   }
 }

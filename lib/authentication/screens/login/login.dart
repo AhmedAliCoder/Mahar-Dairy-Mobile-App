@@ -140,9 +140,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller.isLoading
                           ? null
                           : () async {
-                            setState(() {});
+                            setState(() => controller.isLoading = true);
                             await controller.login(context);
-                            setState(() {});
+                            if (mounted) setState(() {});
                           },
                   child:
                       controller.isLoading

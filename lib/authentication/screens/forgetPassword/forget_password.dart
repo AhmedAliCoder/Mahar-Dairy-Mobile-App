@@ -16,12 +16,12 @@ class ForgetPasswordScreen extends StatelessWidget {
           children: [
             //Heading
             Text(
-              "TTexts.forgetPasswordTitle",
+              "Forgot password",
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: TSizes.spaceBtwItems),
             Text(
-              "TTexts.forgetPasswordSubTitle",
+              "Enter your email and we will send reset instructions.",
               style: Theme.of(context).textTheme.labelMedium,
             ),
             const SizedBox(height: TSizes.spaceBtwSection),
@@ -29,7 +29,7 @@ class ForgetPasswordScreen extends StatelessWidget {
             //TextField
             TextFormField(
               decoration: const InputDecoration(
-                labelText: "TTexts.urEmail",
+                labelText: "Email",
                 prefixIcon: Icon(Icons.mail),
               ),
             ),
@@ -47,7 +47,7 @@ class ForgetPasswordScreen extends StatelessWidget {
                     ),
                   );
                 },
-                child: const Text("TTexts.signInBtn"),
+                child: const Text("Submit"),
               ),
             ),
           ],

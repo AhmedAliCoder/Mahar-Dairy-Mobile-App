@@ -35,7 +35,7 @@ class ResetPasswordScreen extends StatelessWidget {
             const SizedBox(height: TSizes.spaceBtwItems),
 
             Text(
-              "changeYourPasswordSubTitle",
+              "Your password reset request was recorded. Check your email, then sign in again.",
               style: Theme.of(context).textTheme.labelMedium,
               textAlign: TextAlign.center,
             ),
