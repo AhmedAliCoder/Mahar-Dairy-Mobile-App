@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_order_screen_widgets/widgets/buyer_order_dashboard_screen.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_order_screen_widgets/widgets/buyer_order_list.dart';
+import 'package:mahar_dairy_farm/user/screens/user_order_screen_widgets/widgets/user_order_dashboard_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_order_screen_widgets/widgets/user_order_list.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/tabbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/search_container.dart';

@@ -21,7 +21,7 @@ class BidListBox extends StatelessWidget {
         itemCount: 10,
         itemBuilder: (context, index) {
           return BidItem(
-            name: "Buyer Name ${index + 1}",
+            name: "User Name ${index + 1}",
             amount: "${100000 - ((index + 1) * 5000)}",
           );
         },

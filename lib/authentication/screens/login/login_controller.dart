@@ -1,85 +1,74 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
-
 import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
-import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
+import 'package:mahar_dairy_farm/authentication/screens/signup/verify_email.dart';
+import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
+import 'package:mahar_dairy_farm/user/user_navigation_menu.dart';
+import 'package:mahar_dairy_farm/data/services/api_client.dart';
 
 class LoginController {
-  /// Controllers
   final TextEditingController email = TextEditingController();
   final TextEditingController password = TextEditingController();
 
-  /// States
   bool rememberMe = false;
   bool obscurePassword = true;
   bool isLoading = false;
 
-  /// Toggle Password
   void togglePasswordVisibility() {
     obscurePassword = !obscurePassword;
   }
 
-  /// Toggle Remember Me
   void toggleRemember(bool? value) {
     rememberMe = value ?? false;
   }
 
-  /// LOGIN FUNCTION
   Future<void> login(BuildContext context) async {
     try {
       isLoading = true;
 
-      String emailText = email.text.trim();
-      String passwordText = password.text.trim();
-
+      final emailText = email.text.trim();
+      final passwordText = password.text;
       if (emailText.isEmpty || passwordText.isEmpty) {
-        throw "Please fill all fields";
+        throw const ApiException('Please fill all fields.');
       }
 
-      /// 🔐 Firebase Login
-      UserCredential userCredential = await FirebaseAuth.instance
+      final response = await AuthenticationRepository.instance
           .signInWithEmailAndPassword(email: emailText, password: passwordText);
+      if (!context.mounted) return;
 
-      String uid = userCredential.user!.uid;
-
-      /// 🔥 Get role
-      DocumentSnapshot userDoc =
-          await FirebaseFirestore.instance.collection('users').doc(uid).get();
-
-      if (!userDoc.exists) {
-        throw "User data not found";
-      }
-
-      String role = userDoc['role'] ?? 'buyer';
-
-      /// 💾 Save login
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setBool('isLoggedIn', true);
-
-      /// 🚀 Navigate
-      if (role == 'admin') {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const AdminNavigationMenu()),
-        );
-      } else {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const UserNavigationMenu()),
-        );
-      }
-    } catch (e) {
-      ScaffoldMessenger.of(
+      final user = response['user'] as Map<String, dynamic>;
+      final role = user['role'] as String? ?? 'user';
+      Navigator.pushReplacement(
         context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
+        MaterialPageRoute(
+          builder:
+              (_) =>
+                  role == 'admin'
+                      ? const AdminNavigationMenu()
+                      : const UserNavigationMenu(),
+        ),
+      );
+    } catch (error) {
+      if (error is ApiException && error.code == 'email_not_verified') {
+        if (context.mounted) {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => VerifyEmailScreen(email: email.text.trim()),
+            ),
+          );
+        }
+        return;
+      }
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
     } finally {
       isLoading = false;
     }
   }
 
-  /// Dispose
   void dispose() {
     email.dispose();
     password.dispose();

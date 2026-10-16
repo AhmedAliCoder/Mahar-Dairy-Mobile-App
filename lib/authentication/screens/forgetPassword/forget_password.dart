@@ -1,9 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/authentication/screens/forgetPassword/reset_password.dart';
+import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
-class ForgetPasswordScreen extends StatelessWidget {
+class ForgetPasswordScreen extends StatefulWidget {
   const ForgetPasswordScreen({super.key});
+
+  @override
+  State<ForgetPasswordScreen> createState() => _ForgetPasswordScreenState();
+}
+
+class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
+  final _email = TextEditingController();
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendCode() async {
+    setState(() => _isLoading = true);
+    try {
+      final email = _email.text.trim();
+      await AuthenticationRepository.instance.sendPasswordResetCode(email);
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => ResetPasswordScreen(email: email)),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -14,40 +50,30 @@ class ForgetPasswordScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.start,
           children: [
-            //Heading
             Text(
-              "TTexts.forgetPasswordTitle",
+              'Reset your password',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: TSizes.spaceBtwItems),
-            Text(
-              "TTexts.forgetPasswordSubTitle",
-              style: Theme.of(context).textTheme.labelMedium,
-            ),
+            const Text('We will send a password reset code to your email.'),
             const SizedBox(height: TSizes.spaceBtwSection),
-
-            //TextField
-            TextFormField(
+            TextField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
               decoration: const InputDecoration(
-                labelText: "TTexts.urEmail",
+                labelText: 'Email',
                 prefixIcon: Icon(Icons.mail),
               ),
             ),
             const SizedBox(height: TSizes.spaceBtwSection),
-
-            //Button
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ResetPasswordScreen(),
-                    ),
-                  );
-                },
-                child: const Text("TTexts.signInBtn"),
+                onPressed: _isLoading ? null : _sendCode,
+                child:
+                    _isLoading
+                        ? const CircularProgressIndicator()
+                        : const Text('Send reset code'),
               ),
             ),
           ],

@@ -1,18 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:mahar_dairy_farm/animals/providers/animal_provider.dart';
 import 'package:mahar_dairy_farm/myRoutes.dart';
 import 'package:mahar_dairy_farm/providers/user_provider.dart';
 import 'package:mahar_dairy_farm/utils/theme/theme.dart';
 import 'package:provider/provider.dart';
-import 'firebase_options.dart';
 import 'package:mahar_dairy_farm/SplashScreen/splash.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-
   runApp(const MyApp());
 }
 
