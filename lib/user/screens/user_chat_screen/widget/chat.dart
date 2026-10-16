@@ -12,7 +12,6 @@ class ChatScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = THelperFunctions.isDarkMode(context);
-    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
       appBar: TAppBar(

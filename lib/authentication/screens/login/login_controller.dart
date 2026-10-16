@@ -1,8 +1,13 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/authentication/screens/signup/verify_email.dart';
-import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
-import 'package:mahar_dairy_farm/data/services/api_client.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:mahar_dairy_farm/authentication/user/providers/user_provider.dart';
+import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
 import 'package:mahar_dairy_farm/utils/roles.dart';
+import 'package:provider/provider.dart';
 
 class LoginController {
   final TextEditingController email = TextEditingController();
@@ -20,45 +25,105 @@ class LoginController {
     rememberMe = value ?? false;
   }
 
+  /// =========================================================
+  /// LOGIN FUNCTION
+  /// =========================================================
+
   Future<void> login(BuildContext context) async {
-    isLoading = true;
     try {
+      isLoading = true;
+
       final emailText = email.text.trim();
-      final passwordText = password.text;
+      final passwordText = password.text.trim();
+
       if (emailText.isEmpty || passwordText.isEmpty) {
-        throw const ApiException('Please fill all fields.');
+        throw Exception('Please fill all fields');
       }
 
-      final response = await AuthenticationRepository.instance
-          .signInWithEmailAndPassword(email: emailText, password: passwordText);
+      /// =====================================================
+      /// LOGIN THROUGH NODE.JS API
+      /// =====================================================
+
+      // Yahan APIConstants.baseUrl use kiya gaya hai taake Web/Mobile dono par chale
+      final response = await http.post(
+        Uri.parse('${APIConstants.baseUrl}/auth/login'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'email': emailText, 'password': passwordText}),
+      );
+
+      /// Convert response to JSON
+      final data = jsonDecode(response.body);
+
+      /// =====================================================
+      /// SUCCESS
+      /// =====================================================
+
+      if (response.statusCode == 200) {
+        final user = data['user'];
+
+        if (user == null) {
+          throw Exception('User data not found');
+        }
+
+        final String userId = user['id']?.toString() ?? '';
+
+        final String role = AppRoles.normalize(user['role']?.toString());
+
+        final String? token = data['token']?.toString();
+
+        /// ===================================================
+        /// SAVE LOGIN INFORMATION
+        /// ===================================================
+
+        final prefs = await SharedPreferences.getInstance();
+
+        await prefs.setBool('isLoggedIn', true);
+        await prefs.setString('userId', userId);
+        await prefs.setString('role', role);
+
+        if (token != null && token.isNotEmpty) {
+          await prefs.setString('token', token);
+        }
+
+        if (context.mounted && userId.isNotEmpty) {
+          await context.read<UserProvider>().fetchUser(userId);
+        }
+
+        /// ===================================================
+        /// NAVIGATION
+        /// ===================================================
+
+        if (!context.mounted) return;
+
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => AppRoles.homeFor(role)),
+        );
+      }
+      /// =====================================================
+      /// INVALID LOGIN
+      /// =====================================================
+      else if (response.statusCode == 401) {
+        throw Exception(data['message'] ?? 'Invalid email or password');
+      }
+      /// =====================================================
+      /// OTHER SERVER ERROR
+      /// =====================================================
+      else {
+        throw Exception(data['message'] ?? 'Login failed. Please try again.');
+      }
+    } catch (e) {
       if (!context.mounted) return;
 
-      final rawUser = response['user'];
-      if (rawUser is! Map<String, dynamic>) {
-        throw StateError('The server did not return user details.');
+      String message = e.toString();
+
+      if (message.startsWith('Exception: ')) {
+        message = message.replaceFirst('Exception: ', '');
       }
-      final role = rawUser['role']?.toString() ?? 'user';
-      Navigator.pushReplacement(
+
+      ScaffoldMessenger.of(
         context,
-        MaterialPageRoute(builder: (_) => AppRoles.homeFor(role)),
-      );
-    } catch (error) {
-      if (error is ApiException && error.code == 'email_not_verified') {
-        if (context.mounted) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => VerifyEmailScreen(email: email.text.trim()),
-            ),
-          );
-        }
-        return;
-      }
-      if (context.mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(error.toString())));
-      }
+      ).showSnackBar(SnackBar(content: Text(message)));
     } finally {
       isLoading = false;
     }
