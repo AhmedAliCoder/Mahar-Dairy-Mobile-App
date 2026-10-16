@@ -51,9 +51,6 @@ class TCurvedEdge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipPath(
-      clipper: TCostomCurvedEdges(),
-      child: child,
-    );
+    return ClipPath(clipper: TCostomCurvedEdges(), child: child);
   }
 }

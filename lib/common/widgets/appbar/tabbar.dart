@@ -13,7 +13,7 @@ class TTabBar extends StatelessWidget implements PreferredSizeWidget {
     return Material(
       // Material add karne se background solid ho jata hai
       color: dark ? TColors.black : TColors.white,
-      child: Container(
+      child: SizedBox(
         height: 50,
         //alignment: Alignment.centerLeft,
         child: TabBar(

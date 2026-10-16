@@ -1,8 +1,18 @@
-// List of Enums 
+// List of Enums
 // They cannot be created inside a classs.
 
-enum TextSizes {small, medium, large}
+enum TextSizes { small, medium, large }
 
-enum OrderStatus {processing, shipped, delivered}
+enum OrderStatus { processing, shipped, delivered }
 
-enum PaymentMethod {paypal, googlePay, applePay, visa, masterCard, creditCard, paystack, razorPay, payte}
+enum PaymentMethod {
+  paypal,
+  googlePay,
+  applePay,
+  visa,
+  masterCard,
+  creditCard,
+  paystack,
+  razorPay,
+  payte,
+}
