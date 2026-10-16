@@ -1,4 +1,4 @@
-import 'package:mahar_dairy_farm/authentication/models/user_model.dart';
+import 'package:mahar_dairy_farm/authentication/user/models/user_model.dart';
 import 'package:mahar_dairy_farm/data/services/api_client.dart';
 
 class UserRepository {

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_chat_screen/buyer_chat_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_chat_screen/user_chat_screen.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class TMessageIcon extends StatelessWidget {
@@ -13,7 +13,7 @@ class TMessageIcon extends StatelessWidget {
       onPressed: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const BuyerChatScreen()),
+          MaterialPageRoute(builder: (context) => const UserChatScreen()),
         );
       },
       icon: Icon(Icons.message, size: TSizes.iconLg, color: iconColor),

@@ -8,8 +8,8 @@ class ApiClient {
   static String get baseUrl => APIConstants.baseUrl;
 
   static Future<Map<String, String>> authHeader() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('token');
+    final preferences = await SharedPreferences.getInstance();
+    final token = preferences.getString('authToken');
     if (token == null || token.isEmpty) return {};
     return {'Authorization': 'Bearer $token'};
   }

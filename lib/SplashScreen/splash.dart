@@ -1,69 +1,41 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_spinkit/flutter_spinkit.dart';
-<<<<<<< HEAD
-=======
-import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
-import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
-import 'package:mahar_dairy_farm/user/user_navigation_menu.dart';
->>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
+import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
-class SplashScreen extends StatelessWidget {
+class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
   @override
-<<<<<<< HEAD
-=======
-  _SplashScreenState createState() => _SplashScreenState();
+  State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen> {
+  Timer? _redirectTimer;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      checkUserData();
-    });
-  }
-
-  checkUserData() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('authToken');
-    final role = prefs.getString('role');
-
-    await Future.delayed(const Duration(seconds: 1));
-    //checking if the user detail is available then
-    if (token != null && token.isNotEmpty) {
-      //get user data from the preference and store it in userdetail class
-      /*  Provider.of<UserDetail>(
-        context,
-        listen: false,
-      ).setUserDetailByPreferences();
-*/
-      if (role == 'admin') {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => const AdminNavigationMenu()),
-          (route) => false,
-        );
-      } else {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => const UserNavigationMenu()),
-          (route) => false,
-        );
-      }
-    } else {
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginScreen()),
-        (route) => false,
-      );
-    }
+    _redirectTimer = Timer(
+      const Duration(seconds: 1),
+      () => unawaited(_checkUserData()),
+    );
   }
 
   @override
->>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
+  void dispose() {
+    _redirectTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _checkUserData() async {
+    if (!mounted) return;
+    await AuthenticationRepository.instance.screenRedirect(context);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(

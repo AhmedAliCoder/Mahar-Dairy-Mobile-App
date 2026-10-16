@@ -4,10 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mahar_dairy_farm/animals/controllers/animal_controller.dart';
-<<<<<<< HEAD
 import 'package:shared_preferences/shared_preferences.dart';
-=======
->>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
@@ -21,14 +18,9 @@ class AddAnimalScreen extends StatefulWidget {
 class _AddAnimalScreenState extends State<AddAnimalScreen> {
   late AddAnimalController controller;
 
-<<<<<<< HEAD
   String selectedGender = '';
   bool? hasCalves;
   int numberOfCalves = 0;
-=======
-  final ImagePicker _picker = ImagePicker();
-  final AnimalController _animalController = AnimalController();
->>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
 
   final List<Map<String, TextEditingController>> calfControllers = [];
   final List<String> calfGenders = [];
@@ -79,127 +71,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
   // TEXT FIELD
   // =========================================================
 
-<<<<<<< HEAD
   Widget buildTextField({
-=======
-  Future<void> pickExtraImages() async {
-    final picked = await _picker.pickMultiImage();
-    setState(() {
-      extraImages.addAll(picked.take(4 - extraImages.length));
-    });
-  }
-
-  Future<void> pickVideo() async {
-    final picked = await _picker.pickVideo(source: ImageSource.gallery);
-    if (picked != null) setState(() => videoFile = picked);
-  }
-
-  /// ================= SUBMIT =================
-  Future<void> addAnimal() async {
-    if (!_formKey.currentState!.validate()) return;
-
-    if (mainImage == null) {
-      showMessage("Please upload main image");
-      return;
-    }
-
-    if (videoFile == null) {
-      showMessage("Please upload video");
-      return;
-    }
-
-    setState(() => isLoading = true);
-    try {
-      await _animalController.addAnimal(
-        animalType: animalTypeController.text.trim(),
-        breed: breedController.text.trim(),
-        gender: genderController.text.trim(),
-        age: ageController.text.trim(),
-        color: colorController.text.trim(),
-        weight: weightController.text.trim(),
-        healthStatus: healthController.text.trim(),
-        milkPerDay: milkController.text.trim(),
-        lactationPeriod: lactationController.text.trim(),
-        saleType: saleType,
-        startPrice:
-            saleType == "auction"
-                ? startPriceController.text.trim()
-                : fixedPriceController.text.trim(),
-        city: cityController.text.trim(),
-        area: areaController.text.trim(),
-        description: descriptionController.text.trim(),
-        mainImage: mainImage!,
-        extraImages: extraImages,
-        videoFile: videoFile!,
-      );
-
-      if (!mounted) return;
-      showMessage("Animal Added Successfully");
-      clearFields();
-    } catch (error) {
-      if (!mounted) return;
-      showMessage("Failed to add animal: $error");
-    } finally {
-      if (mounted) setState(() => isLoading = false);
-    }
-  }
-
-  void clearFields() {
-    animalTypeController.clear();
-    breedController.clear();
-    genderController.clear();
-    ageController.clear();
-    colorController.clear();
-    weightController.clear();
-    healthController.clear();
-    milkController.clear();
-    lactationController.clear();
-    startPriceController.clear();
-    bidIncrementController.clear();
-    auctionDurationController.clear();
-    fixedPriceController.clear();
-    discountPriceController.clear();
-    cityController.clear();
-    areaController.clear();
-    descriptionController.clear();
-
-    setState(() {
-      mainImage = null;
-      extraImages.clear();
-      videoFile = null;
-      saleType = "auction";
-    });
-  }
-
-  void showMessage(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
-  }
-
-  @override
-  void dispose() {
-    animalTypeController.dispose();
-    breedController.dispose();
-    genderController.dispose();
-    ageController.dispose();
-    colorController.dispose();
-    weightController.dispose();
-    healthController.dispose();
-    milkController.dispose();
-    lactationController.dispose();
-    startPriceController.dispose();
-    bidIncrementController.dispose();
-    auctionDurationController.dispose();
-    fixedPriceController.dispose();
-    discountPriceController.dispose();
-    cityController.dispose();
-    areaController.dispose();
-    descriptionController.dispose();
-    super.dispose();
-  }
-
-  /// ================= TEXTFIELD =================
-  Widget _buildTextField({
->>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
     required TextEditingController controller,
     required String label,
     TextInputType keyboardType = TextInputType.text,
@@ -1453,84 +1325,9 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
               const SizedBox(height: 25),
 
-<<<<<<< HEAD
               // =================================================
               // ADD BUTTON
               // =================================================
-=======
-              /// BASIC INFO
-              sectionTitle("Basic Info"),
-              _buildTextField(
-                controller: animalTypeController,
-                hint: "Animal Type",
-              ),
-              _buildTextField(controller: breedController, hint: "Breed"),
-              _buildTextField(controller: genderController, hint: "Gender"),
-              _buildTextField(
-                controller: ageController,
-                hint: "Age",
-                keyboardType: TextInputType.number,
-              ),
-              _buildTextField(controller: colorController, hint: "Color"),
-
-              /// PHYSICAL
-              sectionTitle("Physical"),
-              _buildTextField(controller: weightController, hint: "Weight"),
-              _buildTextField(controller: healthController, hint: "Health"),
-
-              /// MILK
-              sectionTitle("Milk"),
-              _buildTextField(controller: milkController, hint: "Milk/day"),
-              _buildTextField(
-                controller: lactationController,
-                hint: "Lactation",
-              ),
-
-              /// SALE
-              sectionTitle("Sale Type"),
-              Row(
-                children: [
-                  _saleTypeCard(
-                    title: "Auction",
-                    icon: Icons.gavel,
-                    isSelected: saleType == "auction",
-                    onTap: () => setState(() => saleType = "auction"),
-                  ),
-                  const SizedBox(width: 12),
-                  _saleTypeCard(
-                    title: "Fixed Price",
-                    icon: Icons.sell,
-                    isSelected: saleType == "fixed",
-                    onTap: () => setState(() => saleType = "fixed"),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _buildTextField(
-                controller:
-                    saleType == "auction"
-                        ? startPriceController
-                        : fixedPriceController,
-                hint: saleType == "auction" ? "Starting Price" : "Price",
-                keyboardType: TextInputType.number,
-              ),
-
-              /// LOCATION
-              sectionTitle("Location"),
-              _buildTextField(controller: cityController, hint: "City"),
-              _buildTextField(controller: areaController, hint: "Area"),
-
-              /// DESCRIPTION
-              sectionTitle("Description"),
-              _buildTextField(
-                controller: descriptionController,
-                hint: "Description",
-              ),
-
-              const SizedBox(height: 20),
-
-              /// BUTTON
->>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
               SizedBox(
                 width: double.infinity,
 
