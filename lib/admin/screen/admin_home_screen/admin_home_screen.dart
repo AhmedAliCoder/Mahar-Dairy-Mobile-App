@@ -91,7 +91,7 @@ class AdminHomeScreen extends StatelessWidget {
                       AdminManagement(
                         icon: Icons.people,
                         title: "Users Management",
-                        subtitle: "Manage buyers & sellers",
+                        subtitle: "Manage users & sellers",
                         color: Colors.blue,
                         onTap: () {
                           print("Users tapped");

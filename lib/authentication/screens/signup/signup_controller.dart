@@ -1,110 +1,81 @@
 import 'package:flutter/material.dart';
+import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
 import 'package:mahar_dairy_farm/authentication/models/user_model.dart';
 import 'package:mahar_dairy_farm/authentication/screens/signup/verify_email.dart';
 import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
-import 'package:mahar_dairy_farm/data/repositeries/user_repositories.dart';
+import 'package:mahar_dairy_farm/user/user_navigation_menu.dart';
 
 class SignUpController {
-  /// Form Key
   final GlobalKey<FormState> signUpFormKey = GlobalKey<FormState>();
 
-  /// Text Controllers
   final TextEditingController fullName = TextEditingController();
   final TextEditingController username = TextEditingController();
   final TextEditingController email = TextEditingController();
   final TextEditingController phone = TextEditingController();
   final TextEditingController password = TextEditingController();
 
-  /// States
   bool isChecked = false;
   bool obscurePassword = true;
+  bool isLoading = false;
 
-  /// Toggle password visibility
   void togglePasswordVisibility() {
     obscurePassword = !obscurePassword;
   }
 
-  /// Toggle terms checkbox
   void toggleCheckbox(bool? value) {
     isChecked = value ?? false;
   }
 
-  /// Form Validation
   bool validateForm() {
-    if (!signUpFormKey.currentState!.validate()) {
-      return false;
-    }
-
-    if (!isChecked) {
-      return false;
-    }
-
-    return true;
+    return signUpFormKey.currentState!.validate() && isChecked;
   }
 
-  void signup(BuildContext context) async {
+  Future<void> signup(BuildContext context) async {
     try {
-      //  Start Loading
-      /*TFullScreenLoader.openLoadingDialog(
-          context, "We are processing your information...", TImage.lightAppLogo,
-          isImage: true);
-      //Cheak Internet Connnection
-      final isConnected = await NetworkManager.instance.isConnected();
-      if (!isConnected) {
-        TFullScreenLoader.stopLoading(context);
-        return;
-      }
-
-      //Form Validation
-      if (!signUpFormKey.currentState!.validate()) {
-        TFullScreenLoader.stopLoading(context);
-        return;
-      }
-*/
-      //Register user in the Firebase Authentication and Save user data in Firebase.
-      final UserCredential = await AuthenticationRepository.instance
+      isLoading = true;
+      final response = await AuthenticationRepository.instance
           .registerWithEmailAndPassword(
-            email.text.trim(),
-            password.text.trim(),
+            fullName: fullName.text.trim(),
+            username: username.text.trim(),
+            email: email.text.trim(),
+            phoneNumber: phone.text.trim(),
+            password: password.text,
           );
+      if (!context.mounted) return;
 
-      //Save Authenticated user data in the firebase Firestore
-      final newUser = UserModel(
-        id: UserCredential.user!.uid,
-        fullName: fullName.text.trim(),
-        username: username.text.trim(),
-        email: email.text.trim(),
-        phoneNumber: phone.text.trim(),
-        profilePicture: '',
-      );
+      if (response['verificationRequired'] == true) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => VerifyEmailScreen(email: email.text.trim()),
+          ),
+        );
+        return;
+      }
 
-      final userRepository = UserRepository();
-      await userRepository.saveUserRecord(newUser);
-
-      //Remove Loader
-      /*TFullScreenLoader.stopLoading(context);
-
-      //Show Success Message
-      TLoaders.successSnackBar(
-          title: "Congratulations",
-          message:
-              "Your Account Created Successfully! Verify Email to Continue.");
-*/
-      //Move to Verify Email Screen
-      Navigator.push(
+      final user = UserModel.fromJson(response['user'] as Map<String, dynamic>);
+      Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => const VerifyEmailScreen()),
+        MaterialPageRoute(
+          builder:
+              (_) =>
+                  user.role == 'admin'
+                      ? const AdminNavigationMenu()
+                      : const UserNavigationMenu(),
+        ),
+        (_) => false,
       );
-    } catch (e) {
-      print("Signup Error: $e");
-
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    } finally {
+      isLoading = false;
     }
   }
 
-  /// Dispose controllers
   void dispose() {
     fullName.dispose();
     username.dispose();

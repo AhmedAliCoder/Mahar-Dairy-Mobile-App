@@ -204,10 +204,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                             return;
                           }
 
-                          // Call the signup function (shows loader & handles network)
-                          controller.signup(context);
+                          setState(() {});
+                          await controller.signup(context);
+                          if (mounted) setState(() {});
                         },
-                        child: const Text("Create New Account"),
+                        child:
+                            controller.isLoading
+                                ? const CircularProgressIndicator()
+                                : const Text("Create New Account"),
                       ),
                     ),
                   ],

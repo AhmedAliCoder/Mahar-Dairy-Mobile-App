@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
-import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
+import 'package:mahar_dairy_farm/user/user_navigation_menu.dart';
 
 class RoleSelectionScreen extends StatelessWidget {
   const RoleSelectionScreen({super.key});

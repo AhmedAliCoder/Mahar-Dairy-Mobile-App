@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_setting_screen_widgets/widgets/setting_menu_tile.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_setting_screen_widgets/widgets/user_profile_tile.dart';
+import 'package:mahar_dairy_farm/user/screens/user_setting_screen_widgets/widgets/setting_menu_tile.dart';
+import 'package:mahar_dairy_farm/user/screens/user_setting_screen_widgets/widgets/user_profile_tile.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
@@ -115,7 +115,7 @@ class _AdminSettingScreenState extends State<AdminSettingScreen> {
                   TSettingMenuTile(
                     icon: Icons.chat,
                     title: "Chat System",
-                    subTitle: "Buyer & seller chat",
+                    subTitle: "User & seller chat",
                     onTap: () {},
                   ),
 

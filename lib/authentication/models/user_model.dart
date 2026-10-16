@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:mahar_dairy_farm/utils/formatters/formatter.dart';
 
 class UserModel {
@@ -8,6 +7,8 @@ class UserModel {
   final String email;
   final String phoneNumber;
   final String profilePicture;
+  final String role;
+  final bool emailVerified;
 
   const UserModel({
     required this.id,
@@ -16,6 +17,8 @@ class UserModel {
     required this.email,
     required this.phoneNumber,
     required this.profilePicture,
+    this.role = 'user',
+    this.emailVerified = false,
   });
 
   // 🔥 formatted phone
@@ -36,6 +39,8 @@ class UserModel {
     email: '',
     phoneNumber: '',
     profilePicture: '',
+    role: 'user',
+    emailVerified: false,
   );
 
   // 🔥 to JSON (FIXED)
@@ -47,26 +52,21 @@ class UserModel {
       'email': email,
       'phoneNumber': phoneNumber,
       'profilePicture': profilePicture,
+      'role': role,
+      'emailVerified': emailVerified,
     };
   }
 
-  // 🔥 safe snapshot parsing
-  factory UserModel.fromSnapshot(
-    DocumentSnapshot<Map<String, dynamic>> document,
-  ) {
-    final data = document.data();
-
-    if (data == null) {
-      throw Exception("User data is null");
-    }
-
+  factory UserModel.fromJson(Map<String, dynamic> data) {
     return UserModel(
-      id: document.id,
-      fullName: data['fullName'] ?? '',
-      username: data['username'] ?? '',
-      email: data['email'] ?? '',
-      phoneNumber: data['phoneNumber'] ?? '',
-      profilePicture: data['profilePicture'] ?? '',
+      id: data['id'] as String,
+      fullName: data['fullName'] as String? ?? '',
+      username: data['username'] as String? ?? '',
+      email: data['email'] as String? ?? '',
+      phoneNumber: data['phoneNumber'] as String? ?? '',
+      profilePicture: data['profilePicture'] as String? ?? '',
+      role: data['role'] as String? ?? 'user',
+      emailVerified: data['emailVerified'] as bool? ?? false,
     );
   }
 
@@ -78,6 +78,8 @@ class UserModel {
     String? email,
     String? phoneNumber,
     String? profilePicture,
+    String? role,
+    bool? emailVerified,
   }) {
     return UserModel(
       id: id ?? this.id,
@@ -86,6 +88,8 @@ class UserModel {
       email: email ?? this.email,
       phoneNumber: phoneNumber ?? this.phoneNumber,
       profilePicture: profilePicture ?? this.profilePicture,
+      role: role ?? this.role,
+      emailVerified: emailVerified ?? this.emailVerified,
     );
   }
 }

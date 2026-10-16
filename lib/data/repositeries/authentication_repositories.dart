@@ -1,93 +1,104 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:mahar_dairy_farm/SplashScreen/splash.dart';
-import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
-import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
+import 'package:mahar_dairy_farm/data/services/api_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthenticationRepository {
   AuthenticationRepository._();
   static final instance = AuthenticationRepository._();
-  final _auth = FirebaseAuth.instance;
+
+  Future<Map<String, dynamic>> registerWithEmailAndPassword({
+    required String fullName,
+    required String username,
+    required String email,
+    required String phoneNumber,
+    required String password,
+  }) async {
+    final response = await ApiClient.post('auth/register', {
+      'fullName': fullName,
+      'username': username,
+      'email': email,
+      'phoneNumber': phoneNumber,
+      'password': password,
+    });
+    await _saveSessionIfPresent(response);
+    return response;
+  }
+
+  Future<Map<String, dynamic>> signInWithEmailAndPassword({
+    required String email,
+    required String password,
+  }) async {
+    final response = await ApiClient.post('auth/login', {
+      'email': email,
+      'password': password,
+    });
+    await _saveSessionIfPresent(response);
+    return response;
+  }
+
+  Future<void> verifyEmail({
+    required String email,
+    required String code,
+  }) async {
+    final response = await ApiClient.post('auth/verify-email', {
+      'email': email,
+      'code': code,
+    });
+    await _saveSessionIfPresent(response);
+  }
+
+  Future<void> resendVerificationCode(String email) async {
+    await ApiClient.post('auth/resend-verification', {'email': email});
+  }
+
+  Future<void> sendPasswordResetCode(String email) async {
+    await ApiClient.post('auth/forgot-password', {'email': email});
+  }
+
+  Future<void> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  }) async {
+    await ApiClient.post('auth/reset-password', {
+      'email': email,
+      'code': code,
+      'password': password,
+    });
+  }
 
   Future<void> screenRedirect(BuildContext context) async {
-    final prefs = await SharedPreferences.getInstance();
-
-    final bool isFirstTime = prefs.getBool('isFirstTime') ?? true;
-    final bool isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
-
-    if (isFirstTime) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const SplashScreen()),
-      );
-    } else if (isLoggedIn) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const UserNavigationMenu()),
-      );
-    } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => LoginScreen()),
-      );
+    final preferences = await SharedPreferences.getInstance();
+    final token = preferences.getString('authToken');
+    final role = preferences.getString('role');
+    if (!context.mounted) return;
+    if (token == null || token.isEmpty) {
+      Navigator.pushReplacementNamed(context, '/login');
+      return;
     }
+    Navigator.pushReplacementNamed(
+      context,
+      role == 'admin' ? '/admin' : '/user',
+    );
   }
 
-  //---------------Email & Password sign in
-  //[Email Authentication]- SignIn
-  //[Email Authentication]- Register
-  Future<UserCredential> registerWithEmailAndPassword(
-    String email,
-    String password,
-  ) async {
-    try {
-      return await _auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-    } on FirebaseAuthException catch (e) {
-      print("FirebaseAuthException: ${e.code} | ${e.message}");
-      throw e;
-    } on FirebaseException catch (e) {
-      print("FirebaseException: ${e.code} | ${e.message}");
-      throw e;
-    } on FormatException catch (e) {
-      print("FormatException: $e");
-      throw e;
-    } on PlatformException catch (e) {
-      print("PlatformException: ${e.code} | ${e.message}");
-      throw e;
-    } catch (e, stackTrace) {
-      print("Unknown Error: $e");
-      print("StackTrace: $stackTrace");
-      throw e;
-    }
-    /*on FirebaseAuthException catch (e) {
-      throw FirebaseAuthException(
-        code: e.code,
-        message: TFirebaseAuthException(e.code).message,
-      );
-    } on FirebaseException catch (e) {
-      throw TFirebaseException(e.code).message;
-    } on FormatException catch (_) {
-      throw TFormatException('Invalid data format. Please check your input.');
-    } on PlatformException catch (e) {
-      throw TPlatformException(e.code).message;
-    } catch (e) {
-      throw "Something went wrong. Please try again";
-    }*/
+  Future<void> logout() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.remove('authToken');
+    await preferences.remove('userId');
+    await preferences.remove('role');
+    await preferences.remove('isLoggedIn');
   }
-  //[Email Verification]- Mail Verification
-  //[ReAuthentication]- ReAuthentication User
-  //[Email Authentication]- Forgot Password
 
-  //---------------Federated identity & social sign in
-  //[Google Authentication]- GOOGLE
-  //[Facebook Authentication]- FACEBOOK
+  Future<void> _saveSessionIfPresent(Map<String, dynamic> response) async {
+    final token = response['token'];
+    final user = response['user'];
+    if (token is! String || user is! Map<String, dynamic>) return;
 
-  //---------------./end Federated identity & social sign in
-  //[Logout user]- Valid for any Authentication.
-  //[Delete user]- Remove user Auth and Firestore Account
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString('authToken', token);
+    await preferences.setString('userId', user['id'] as String);
+    await preferences.setString('role', user['role'] as String? ?? 'user');
+    await preferences.setBool('isLoggedIn', true);
+  }
 }
