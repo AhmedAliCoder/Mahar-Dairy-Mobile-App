@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_chat_screen/widget/chat_bubble.dart';
+import 'package:mahar_dairy_farm/user/screens/user_chat_screen/widget/chat_bubble.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
@@ -17,7 +17,7 @@ class ChatScreen extends StatelessWidget {
     return Scaffold(
       appBar: TAppBar(
         appBarHeight: TSizes.appBarHeight,
-        title: "Buyer Name",
+        title: "User Name",
         backgroundColor: TColors.primaryColor,
         actions: [
           TNotificationIcon(onPressed: () {}, iconColor: TColors.white),

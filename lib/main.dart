@@ -5,6 +5,8 @@ import 'package:mahar_dairy_farm/authentication/user/providers/user_provider.dar
 import 'package:mahar_dairy_farm/myRoutes.dart';
 import 'package:mahar_dairy_farm/utils/theme/theme.dart';
 import 'package:provider/provider.dart';
+import 'firebase_options.dart';
+import 'package:mahar_dairy_farm/SplashScreen/splash.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,7 +29,7 @@ class MyApp extends StatelessWidget {
         darkTheme: TAppTheme.darkTheme, // ✅ Dark Theme
         themeMode: ThemeMode.system, // system / light / dark
         routes: MyRoutes.getRoutes(),
-        home: const AuthGate(),
+        home: const AdminNavigationMenu(),
       ),
     );
   }

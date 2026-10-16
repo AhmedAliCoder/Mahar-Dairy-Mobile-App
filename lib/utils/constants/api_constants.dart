@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 class APIConstants {
+<<<<<<< HEAD
   static const String tSecretAPIKey =
       "cwt_live_b2da6ds3df3e785v8ddc59198f7615ba";
 
@@ -23,4 +24,10 @@ class APIConstants {
       return "http://10.0.2.2:5000/api";
     }
   }
+=======
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://10.0.2.2:5000',
+  );
+>>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
 }

@@ -6,8 +6,8 @@ import 'package:mahar_dairy_farm/animals/sortable_animals.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
-class BuyerAuctionScreen extends StatelessWidget {
-  const BuyerAuctionScreen({super.key});
+class UserAuctionScreen extends StatelessWidget {
+  const UserAuctionScreen({super.key});
 
   @override
   Widget build(BuildContext context) {

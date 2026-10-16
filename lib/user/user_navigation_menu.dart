@@ -1,29 +1,29 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_auction_screen_widgets/buyer_auction_screen.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_chat_screen/buyer_chat_screen.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_home_screen_widgets/buyer_home_screen.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_order_screen_widgets/buyer_order_screen.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_setting_screen_widgets/buyer_setting_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_auction_screen_widgets/user_auction_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_chat_screen/user_chat_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_home_screen_widgets/user_home_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_order_screen_widgets/user_order_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_setting_screen_widgets/user_setting_screen.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 
-class BuyerNavigationMenu extends StatefulWidget {
-  const BuyerNavigationMenu({super.key});
+class UserNavigationMenu extends StatefulWidget {
+  const UserNavigationMenu({super.key});
 
   @override
-  State<BuyerNavigationMenu> createState() => _BuyerNavigationMenuState();
+  State<UserNavigationMenu> createState() => _UserNavigationMenuState();
 }
 
-class _BuyerNavigationMenuState extends State<BuyerNavigationMenu> {
+class _UserNavigationMenuState extends State<UserNavigationMenu> {
   int selectedIndex = 0;
 
   final List<Widget> screens = const [
-    BuyerHomeScreen(),
-    BuyerOrderScreen(),
-    BuyerAuctionScreen(),
-    BuyerChatScreen(),
-    BuyerSettingsScreen(),
+    UserHomeScreen(),
+    UserOrderScreen(),
+    UserAuctionScreen(),
+    UserChatScreen(),
+    UserSettingsScreen(),
   ];
 
   @override
@@ -32,7 +32,6 @@ class _BuyerNavigationMenuState extends State<BuyerNavigationMenu> {
 
     return Scaffold(
       body: screens[selectedIndex],
-
       bottomNavigationBar: ClipRRect(
         borderRadius: BorderRadius.only(
           topLeft: Radius.circular(TSizes.lg),
@@ -44,18 +43,14 @@ class _BuyerNavigationMenuState extends State<BuyerNavigationMenu> {
           elevation: 8,
           backgroundColor: TColors.primaryColor,
           indicatorColor: darkMode ? TColors.black : TColors.white,
-
           onDestinationSelected: (value) {
             setState(() {
               selectedIndex = value;
             });
           },
-
-          // Text color always white
           labelTextStyle: MaterialStateProperty.all(
             const TextStyle(color: Colors.white),
           ),
-
           destinations: [
             NavigationDestination(
               icon: Icon(Icons.home, color: Colors.white),
@@ -80,7 +75,7 @@ class _BuyerNavigationMenuState extends State<BuyerNavigationMenu> {
             NavigationDestination(
               icon: Icon(Icons.settings, color: Colors.white),
               selectedIcon: Icon(Icons.settings, color: Colors.green),
-              label: "Setting",
+              label: "Settings",
             ),
           ],
         ),

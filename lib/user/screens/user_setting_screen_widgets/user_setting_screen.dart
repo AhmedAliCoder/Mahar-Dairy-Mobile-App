@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_setting_screen_widgets/widgets/setting_menu_tile.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_setting_screen_widgets/widgets/user_profile_tile.dart';
+import 'package:mahar_dairy_farm/user/screens/user_setting_screen_widgets/widgets/setting_menu_tile.dart';
+import 'package:mahar_dairy_farm/user/screens/user_setting_screen_widgets/widgets/user_profile_tile.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
@@ -9,14 +9,14 @@ import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
-class BuyerSettingsScreen extends StatefulWidget {
-  const BuyerSettingsScreen({super.key});
+class UserSettingsScreen extends StatefulWidget {
+  const UserSettingsScreen({super.key});
 
   @override
-  State<BuyerSettingsScreen> createState() => _BuyerSettingsScreenState();
+  State<UserSettingsScreen> createState() => _UserSettingsScreenState();
 }
 
-class _BuyerSettingsScreenState extends State<BuyerSettingsScreen> {
+class _UserSettingsScreenState extends State<UserSettingsScreen> {
   bool autoBidding = false;
   bool healthMonitoring = true;
   bool pricePrediction = true;
@@ -112,7 +112,7 @@ class _BuyerSettingsScreenState extends State<BuyerSettingsScreen> {
                   TSettingMenuTile(
                     icon: Icons.chat,
                     title: "Chat System",
-                    subTitle: "Buyer & seller chat",
+                    subTitle: "User & seller chat",
                     onTap: () {},
                   ),
 

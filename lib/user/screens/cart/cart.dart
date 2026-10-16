@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/cheakout/cheakout.dart';
+import 'package:mahar_dairy_farm/user/screens/cheakout/cheakout.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/products/cart_items.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';

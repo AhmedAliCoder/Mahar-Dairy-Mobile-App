@@ -1,9 +1,16 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+<<<<<<< HEAD
 import 'package:mahar_dairy_farm/utils/http/api_client.dart';
 
 class THttpHelper {
   static String get _baseUrl => ApiClient.baseUrl;
+=======
+import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
+
+class THttpHelper {
+  static const String _baseUrl = APIConstants.baseUrl;
+>>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
 
   static Future<Map<String, dynamic>> get(String endpoint) async {
     final response = await http.get(

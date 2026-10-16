@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/notification/notification_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/notification/notification_screen.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/home_appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';

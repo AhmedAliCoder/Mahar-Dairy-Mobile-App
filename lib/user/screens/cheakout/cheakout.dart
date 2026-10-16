@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/cheakout/widget/billing_address_section.dart';
-import 'package:mahar_dairy_farm/buyer/screens/cheakout/widget/billing_amount_section.dart';
-import 'package:mahar_dairy_farm/buyer/screens/cheakout/widget/billing_payment_section.dart';
+import 'package:mahar_dairy_farm/user/screens/cheakout/widget/billing_address_section.dart';
+import 'package:mahar_dairy_farm/user/screens/cheakout/widget/billing_amount_section.dart';
+import 'package:mahar_dairy_farm/user/screens/cheakout/widget/billing_payment_section.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/rounded_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/products/cart_items.dart';

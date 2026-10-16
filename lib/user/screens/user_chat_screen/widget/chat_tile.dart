@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_chat_screen/widget/chat.dart';
+import 'package:mahar_dairy_farm/user/screens/user_chat_screen/widget/chat.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
 /// Chat Tile

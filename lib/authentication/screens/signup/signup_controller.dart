@@ -1,60 +1,67 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+<<<<<<< HEAD
 import 'package:http/http.dart' as http;
 
 import 'package:mahar_dairy_farm/authentication/screens/signup/verify_email.dart';
 // API Constants ko import kiya gaya hai
 import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
+=======
+import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
+import 'package:mahar_dairy_farm/authentication/models/user_model.dart';
+import 'package:mahar_dairy_farm/authentication/screens/signup/verify_email.dart';
+import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
+import 'package:mahar_dairy_farm/user/user_navigation_menu.dart';
+>>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
 
 class SignUpController {
-  /// Form Key
   final GlobalKey<FormState> signUpFormKey = GlobalKey<FormState>();
 
-  /// Text Controllers
   final TextEditingController fullName = TextEditingController();
   final TextEditingController username = TextEditingController();
   final TextEditingController email = TextEditingController();
   final TextEditingController phone = TextEditingController();
   final TextEditingController password = TextEditingController();
 
-  /// States
   bool isChecked = false;
   bool obscurePassword = true;
   bool isLoading = false;
 
+<<<<<<< HEAD
   /// =========================================================
   /// Toggle password visibility
   /// =========================================================
 
+=======
+>>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
   void togglePasswordVisibility() {
     obscurePassword = !obscurePassword;
   }
 
+<<<<<<< HEAD
   /// =========================================================
   /// Toggle terms checkbox
   /// =========================================================
 
+=======
+>>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
   void toggleCheckbox(bool? value) {
     isChecked = value ?? false;
   }
 
+<<<<<<< HEAD
   /// =========================================================
   /// Form Validation
   /// =========================================================
 
+=======
+>>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
   bool validateForm() {
-    if (!signUpFormKey.currentState!.validate()) {
-      return false;
-    }
-
-    if (!isChecked) {
-      return false;
-    }
-
-    return true;
+    return signUpFormKey.currentState!.validate() && isChecked;
   }
 
+<<<<<<< HEAD
   /// =========================================================
   /// SIGNUP FUNCTION
   /// =========================================================
@@ -69,11 +76,32 @@ class SignUpController {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Please fill all fields and accept the terms.'),
+=======
+  Future<void> signup(BuildContext context) async {
+    try {
+      isLoading = true;
+      final response = await AuthenticationRepository.instance
+          .registerWithEmailAndPassword(
+            fullName: fullName.text.trim(),
+            username: username.text.trim(),
+            email: email.text.trim(),
+            phoneNumber: phone.text.trim(),
+            password: password.text,
+          );
+      if (!context.mounted) return;
+
+      if (response['verificationRequired'] == true) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => VerifyEmailScreen(email: email.text.trim()),
+>>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
           ),
         );
         return;
       }
 
+<<<<<<< HEAD
       /// =====================================================
       /// GET FORM DATA
       /// =====================================================
@@ -157,15 +185,38 @@ class SignUpController {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(message)));
+=======
+      final user = UserModel.fromJson(response['user'] as Map<String, dynamic>);
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(
+          builder:
+              (_) =>
+                  user.role == 'admin'
+                      ? const AdminNavigationMenu()
+                      : const UserNavigationMenu(),
+        ),
+        (_) => false,
+      );
+    } catch (error) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+>>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
     } finally {
       isLoading = false;
     }
   }
 
+<<<<<<< HEAD
   /// =========================================================
   /// Dispose controllers
   /// =========================================================
 
+=======
+>>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
   void dispose() {
     fullName.dispose();
     username.dispose();

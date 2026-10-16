@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
-import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
+import 'package:mahar_dairy_farm/user/user_navigation_menu.dart';
 
 class RoleSelectionScreen extends StatelessWidget {
   const RoleSelectionScreen({super.key});
@@ -76,14 +76,14 @@ class RoleSelectionScreen extends StatelessWidget {
             ),
 
             roleButton(
-              title: "Buyer",
+              title: "User",
               icon: Icons.shopping_cart,
               color: Colors.orange,
               onTap: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => BuyerNavigationMenu(),
+                    builder: (context) => UserNavigationMenu(),
                   ),
                 );
               },

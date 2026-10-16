@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { createServer } from 'node:http';
+import bcrypt from 'bcryptjs';
+
+const { createApp } = await import('../src/app.js');
+
+let server;
+let baseUrl;
+let user;
+const password = 'correct-horse-battery-staple';
+
+const pool = {
+  async query(sql, parameters = []) {
+    if (sql.includes('INSERT INTO users')) {
+      user = {
+        id: 'b9f6a6d6-9714-4f7b-9d63-9a8c047fbbe5',
+        full_name: parameters[0],
+        username: parameters[1],
+        email: parameters[2],
+        phone_number: parameters[3],
+        profile_picture: '',
+        password_hash: parameters[4],
+        role: 'user',
+        email_verified: parameters[5],
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      return { rows: [user] };
+    }
+    if (sql.includes('FROM users WHERE LOWER(email)')) {
+      return { rows: user ? [user] : [] };
+    }
+    if (sql.includes('FROM users WHERE id = $1')) {
+      return { rows: user ? [user] : [] };
+    }
+    if (sql.includes('SELECT 1')) {
+      return { rows: [{ '?column?': 1 }] };
+    }
+    throw new Error(`Unexpected SQL in test: ${sql}`);
+  },
+};
+
+before(async () => {
+  const app = createApp({ pool });
+  server = createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+after(async () => {
+  await new Promise((resolve, reject) =>
+    server.close((error) => error ? reject(error) : resolve()),
+  );
+});
+
+async function request(path, body, token) {
+  return fetch(`${baseUrl}${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: {
+      ...(body ? { 'content-type': 'application/json' } : {}),
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+}
+
+test('registration stores a password hash and assigns the database user role', async () => {
+  const response = await request('/api/auth/register', {
+    fullName: 'Mahar User',
+    username: 'maharuser',
+    email: 'user@example.com',
+    phoneNumber: '1234567890',
+    password,
+    role: 'admin',
+  });
+  const payload = await response.json();
+
+  assert.equal(response.status, 201);
+  assert.equal(payload.user.role, 'user');
+  assert.equal(payload.user.email, 'user@example.com');
+  assert.notEqual(user.password_hash, password);
+  assert.equal(await bcrypt.compare(password, user.password_hash), true);
+});
+
+test('login returns a token and user profile; profile endpoint authenticates it', async () => {
+  const response = await request('/api/auth/login', {
+    email: 'user@example.com',
+    password,
+  });
+  const payload = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(payload.user.role, 'user');
+  const profileResponse = await request('/api/auth/me', null, payload.token);
+  assert.equal(profileResponse.status, 200);
+  assert.equal((await profileResponse.json()).user.id, user.id);
+});
+
+test('admin user listing rejects an ordinary user token', async () => {
+  const login = await request('/api/auth/login', {
+    email: 'user@example.com',
+    password,
+  });
+  const { token } = await login.json();
+  const response = await request('/api/users', null, token);
+  assert.equal(response.status, 403);
+});

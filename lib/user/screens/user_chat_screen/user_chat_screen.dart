@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_chat_screen/widget/chat_tile.dart';
-import 'package:mahar_dairy_farm/buyer/screens/buyer_chat_screen/widget/tabchip.dart';
+import 'package:mahar_dairy_farm/user/screens/user_chat_screen/widget/chat_tile.dart';
+import 'package:mahar_dairy_farm/user/screens/user_chat_screen/widget/tabchip.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/search_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
@@ -8,8 +8,8 @@ import 'package:mahar_dairy_farm/common/widgets/layout/listview_layout.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
-class BuyerChatScreen extends StatelessWidget {
-  const BuyerChatScreen({super.key});
+class UserChatScreen extends StatelessWidget {
+  const UserChatScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
