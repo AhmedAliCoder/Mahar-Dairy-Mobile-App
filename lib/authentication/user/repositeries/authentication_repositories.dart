@@ -16,7 +16,7 @@ class AuthenticationRepository {
   /// API BASE URL (Dynamic for Web, Emulator, and Real Mobile)
   /// =========================================================
 
-  static String get baseUrl => APIConstants.baseUrl;
+  static String get baseUrl => '${APIConstants.baseUrl}/api';
 
   /// =========================================================
   /// SCREEN REDIRECT

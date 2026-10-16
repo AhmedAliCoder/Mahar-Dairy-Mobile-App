@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/authentication/models/user_model.dart';
+import 'package:mahar_dairy_farm/authentication/user/models/user_model.dart';
 import 'package:mahar_dairy_farm/data/repositeries/user_repositories.dart';
 
 class UserProvider with ChangeNotifier {

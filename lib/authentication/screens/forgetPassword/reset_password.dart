@@ -56,50 +56,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(),
-<<<<<<< HEAD
-      body: Padding(
-        padding: const EdgeInsets.all(TSizes.defaultSpace),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.start,
-          children: [
-            // Image
-            Image(
-              image: AssetImage(dark ? darkLogo : lightLogo),
-              width: MediaQuery.of(context).size.width * 0.6,
-            ),
-
-            const SizedBox(height: TSizes.spaceBtwSection),
-
-            // Title
-            Text(
-              "Change Your Password",
-              style: Theme.of(context).textTheme.headlineMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: TSizes.spaceBtwItems),
-
-            Text(
-              "Your password reset request was recorded. Check your email, then sign in again.",
-              style: Theme.of(context).textTheme.labelMedium,
-              textAlign: TextAlign.center,
-            ),
-
-            const SizedBox(height: TSizes.spaceBtwSection),
-
-            // Button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const LoginScreen(),
-                    ),
-                  );
-                },
-                child: const Text("Done"),
-=======
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.all(TSizes.defaultSpace),
@@ -108,7 +64,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               Image.asset(
                 'assets/Logo.png',
                 width: MediaQuery.of(context).size.width * 0.6,
->>>>>>> 3deabbe7e499a73dfd75cc4cda1821ade79bdd48
               ),
               const SizedBox(height: TSizes.spaceBtwSection),
               Text(

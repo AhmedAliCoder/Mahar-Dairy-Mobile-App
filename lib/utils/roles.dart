@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
-import 'package:mahar_dairy_farm/buyer/buyer_navigation_menu.dart';
+import 'package:mahar_dairy_farm/user/user_navigation_menu.dart';
 
 /// Product roles: Owner/Admin vs User (buyer + seller).
 class AppRoles {
@@ -18,6 +18,6 @@ class AppRoles {
   static Widget homeFor(String? role) {
     return isAdmin(role)
         ? const AdminNavigationMenu()
-        : const BuyerNavigationMenu();
+        : const UserNavigationMenu();
   }
 }
