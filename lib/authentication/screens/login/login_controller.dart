@@ -1,11 +1,8 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'package:shared_preferences/shared_preferences.dart';
-
+import 'package:mahar_dairy_farm/authentication/user/models/user_model.dart';
 import 'package:mahar_dairy_farm/authentication/user/providers/user_provider.dart';
-import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
+import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
+import 'package:mahar_dairy_farm/data/services/api_client.dart';
 import 'package:mahar_dairy_farm/utils/roles.dart';
 import 'package:provider/provider.dart';
 
@@ -34,96 +31,38 @@ class LoginController {
       isLoading = true;
 
       final emailText = email.text.trim();
-      final passwordText = password.text.trim();
+      final passwordText = password.text;
 
       if (emailText.isEmpty || passwordText.isEmpty) {
         throw Exception('Please fill all fields');
       }
 
-      /// =====================================================
-      /// LOGIN THROUGH NODE.JS API
-      /// =====================================================
-
-      // Yahan APIConstants.baseUrl use kiya gaya hai taake Web/Mobile dono par chale
-      final response = await http.post(
-        Uri.parse('${APIConstants.baseUrl}/auth/login'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': emailText, 'password': passwordText}),
-      );
-
-      /// Convert response to JSON
-      final data = jsonDecode(response.body);
-
-      /// =====================================================
-      /// SUCCESS
-      /// =====================================================
-
-      if (response.statusCode == 200) {
-        final user = data['user'];
-
-        if (user == null) {
-          throw Exception('User data not found');
-        }
-
-        final String userId = user['id']?.toString() ?? '';
-
-        final String role = AppRoles.normalize(user['role']?.toString());
-
-        final String? token = data['token']?.toString();
-
-        /// ===================================================
-        /// SAVE LOGIN INFORMATION
-        /// ===================================================
-
-        final prefs = await SharedPreferences.getInstance();
-
-        await prefs.setBool('isLoggedIn', true);
-        await prefs.setString('userId', userId);
-        await prefs.setString('role', role);
-
-        if (token != null && token.isNotEmpty) {
-          await prefs.setString('token', token);
-        }
-
-        if (context.mounted && userId.isNotEmpty) {
-          await context.read<UserProvider>().fetchUser(userId);
-        }
-
-        /// ===================================================
-        /// NAVIGATION
-        /// ===================================================
-
-        if (!context.mounted) return;
-
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => AppRoles.homeFor(role)),
+      final response = await AuthenticationRepository.instance
+          .signInWithEmailAndPassword(email: emailText, password: passwordText);
+      final rawUser = response['user'];
+      if (rawUser is! Map<String, dynamic>) {
+        throw const ApiException('The server did not return user details.');
+      }
+      final user = UserModel.fromJson(rawUser);
+      if (user.id.isEmpty) {
+        throw const ApiException(
+          'The server returned an invalid user profile.',
         );
       }
-      /// =====================================================
-      /// INVALID LOGIN
-      /// =====================================================
-      else if (response.statusCode == 401) {
-        throw Exception(data['message'] ?? 'Invalid email or password');
-      }
-      /// =====================================================
-      /// OTHER SERVER ERROR
-      /// =====================================================
-      else {
-        throw Exception(data['message'] ?? 'Login failed. Please try again.');
-      }
+      final role = AppRoles.normalize(user.role);
+
+      if (!context.mounted) return;
+      context.read<UserProvider>().setUser(user);
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => AppRoles.homeFor(role)),
+      );
     } catch (e) {
       if (!context.mounted) return;
 
-      String message = e.toString();
-
-      if (message.startsWith('Exception: ')) {
-        message = message.replaceFirst('Exception: ', '');
-      }
-
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(message)));
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
       isLoading = false;
     }

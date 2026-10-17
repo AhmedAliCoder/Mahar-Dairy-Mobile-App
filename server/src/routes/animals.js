@@ -1,0 +1,501 @@
+import { Router } from 'express';
+import { unlink } from 'node:fs/promises';
+import path from 'node:path';
+import { animalUpload, publicMediaPath, uploadedMediaPaths } from '../middleware/animal-upload.js';
+import { config } from '../config.js';
+
+const animalTypes = new Set(['Cow', 'Buffalo', 'Goat', 'Sheep']);
+const saleTypes = new Set(['auction', 'fixed']);
+const textFields = {
+  breed: 'breed',
+  gender: 'gender',
+  age: 'age',
+  color: 'color',
+  weight: 'weight',
+  health: 'health',
+  vaccinationStatus: 'vaccination_status',
+  vaccinationDetails: 'vaccination_details',
+  milk: 'milk',
+  lactation: 'lactation',
+  breedingInfo: 'breeding_info',
+  city: 'city',
+  area: 'area',
+  description: 'description',
+};
+const editableFields = new Set([
+  'animalType',
+  'saleType',
+  ...Object.keys(textFields),
+  'startPrice',
+  'bidIncrement',
+  'auctionDuration',
+  'fixedPrice',
+  'discountPrice',
+]);
+
+const selectAnimal = `
+  SELECT a.*,
+    COALESCE((
+      SELECT m.file_path FROM animal_media m
+      WHERE m.animal_id = a.id AND m.media_type = 'main_image'
+    ), '') AS main_image,
+    COALESCE((
+      SELECT array_agg(m.file_path ORDER BY m.position)
+      FROM animal_media m
+      WHERE m.animal_id = a.id AND m.media_type = 'image'
+    ), ARRAY[]::TEXT[]) AS extra_images,
+    COALESCE((
+      SELECT m.file_path FROM animal_media m
+      WHERE m.animal_id = a.id AND m.media_type = 'video'
+    ), '') AS video_url
+  FROM animals a`;
+
+function httpError(status, message) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
+function asyncRoute(handler) {
+  return (request, response, next) => {
+    Promise.resolve(handler(request, response, next)).catch(next);
+  };
+}
+
+function string(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function price(value, label, { optional = false, allowZero = false } = {}) {
+  if (value === undefined || value === null || value === '') {
+    if (optional) return null;
+    throw httpError(400, `${label} is required.`);
+  }
+  const normalized = String(value).replaceAll(',', '').trim();
+  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) {
+    throw httpError(400, `${label} must be a valid amount.`);
+  }
+  const amount = Number(normalized);
+  if (!Number.isFinite(amount) || (allowZero ? amount < 0 : amount <= 0)) {
+    throw httpError(400, `${label} must be greater than zero.`);
+  }
+  return amount;
+}
+
+function serializeAnimal(request, row) {
+  const publicUrl = (filePath) => {
+    if (!filePath) return '';
+    if (/^https?:\/\//i.test(filePath)) return filePath;
+    const baseUrl = (process.env.PUBLIC_BASE_URL ||
+      `${request.protocol}://${request.get('host')}`).replace(/\/$/, '');
+    return `${baseUrl}${filePath}`;
+  };
+  return {
+    id: row.id,
+    ownerId: row.owner_id,
+    animalType: row.animal_type,
+    breed: row.breed,
+    gender: row.gender,
+    age: row.age,
+    color: row.color,
+    weight: row.weight,
+    health: row.health,
+    vaccinationStatus: row.vaccination_status,
+    vaccinationDetails: row.vaccination_details,
+    milk: row.milk,
+    lactation: row.lactation,
+    breedingInfo: row.breeding_info,
+    saleType: row.sale_type,
+    startPrice: row.start_price === null ? '' : String(row.start_price),
+    bidIncrement: row.bid_increment === null ? '' : String(row.bid_increment),
+    auctionDuration: row.auction_duration === null ? '' : String(row.auction_duration),
+    auctionEndAt: row.auction_end_at,
+    fixedPrice: row.fixed_price === null ? '' : String(row.fixed_price),
+    discountPrice: row.discount_price === null ? '' : String(row.discount_price),
+    city: row.city,
+    area: row.area,
+    description: row.description,
+    mainImage: publicUrl(row.main_image),
+    extraImages: (row.extra_images || []).map(publicUrl),
+    videoUrl: publicUrl(row.video_url),
+    status: row.status,
+    moderationNote: row.moderation_note,
+    reviewedAt: row.reviewed_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+function addMediaQuery(client, animalId, files) {
+  const media = [
+    ...(files.mainImage || []).map((file) => ({
+      type: 'main_image',
+      path: publicMediaPath(file),
+      position: 0,
+    })),
+    ...(files.extraImages || []).map((file, index) => ({
+      type: 'image',
+      path: publicMediaPath(file),
+      position: index,
+    })),
+    ...(files.video || []).map((file) => ({
+      type: 'video',
+      path: publicMediaPath(file),
+      position: 0,
+    })),
+  ];
+  return Promise.all(
+    media.map((item) => client.query(
+      `INSERT INTO animal_media (animal_id, media_type, file_path, position)
+       VALUES ($1, $2, $3, $4)`,
+      [animalId, item.type, item.path, item.position],
+    )),
+  );
+}
+
+async function removeUploadedFiles(files) {
+  const results = await Promise.allSettled(files.map((file) => unlink(file)));
+  for (const result of results) {
+    if (result.status === 'rejected' && result.reason.code !== 'ENOENT') {
+      console.error('Failed to clean up an animal media upload:', result.reason);
+    }
+  }
+}
+
+function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
+  const animalType = string(body.animalType);
+  if (!animalTypes.has(animalType)) {
+    throw httpError(400, 'animalType must be Cow, Buffalo, Goat, or Sheep.');
+  }
+  const saleType = string(body.saleType).toLowerCase() || 'auction';
+  if (!saleTypes.has(saleType)) {
+    throw httpError(400, 'saleType must be auction or fixed.');
+  }
+  const startPrice = saleType === 'auction'
+    ? price(body.startPrice, 'startPrice')
+    : null;
+  const bidIncrement = saleType === 'auction'
+    ? price(body.bidIncrement ?? '0', 'bidIncrement', { allowZero: true })
+    : null;
+  const auctionDuration = saleType === 'auction'
+    ? Number(body.auctionDuration)
+    : null;
+  const fixedPrice = saleType === 'fixed'
+    ? price(body.fixedPrice, 'fixedPrice')
+    : null;
+  const discountPrice = saleType === 'fixed'
+    ? price(body.discountPrice, 'discountPrice', { optional: true })
+    : null;
+
+  if (saleType === 'auction' &&
+      (!Number.isInteger(auctionDuration) || auctionDuration < 1 || auctionDuration > 90)) {
+    throw httpError(400, 'auctionDuration must be between 1 and 90 days.');
+  }
+  if (discountPrice !== null && discountPrice >= fixedPrice) {
+    throw httpError(400, 'discountPrice must be lower than fixedPrice.');
+  }
+
+  return {
+    ownerId,
+    animalType,
+    ...Object.fromEntries(
+      Object.keys(textFields).map((key) => [textFields[key], string(body[key])]),
+    ),
+    saleType,
+    startPrice,
+    bidIncrement,
+    auctionDuration,
+    auctionEndAt: saleType === 'auction'
+      ? new Date(Date.now() + auctionDuration * 24 * 60 * 60 * 1000)
+      : null,
+    fixedPrice,
+    discountPrice,
+    status,
+    reviewedBy,
+  };
+}
+
+export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, requireRole }) {
+  if (!pool || !authenticate || !optionalAuthenticate || !requireRole) {
+    throw new Error('Animal routes require the database pool and auth middleware.');
+  }
+  const router = Router();
+
+  router.get('/', optionalAuthenticate, asyncRoute(async (request, response) => {
+    const values = [];
+    const filters = [];
+    const addFilter = (sql, value) => {
+      values.push(value);
+      filters.push(sql.replace('?', `$${values.length}`));
+    };
+    const mine = string(request.query.mine).toLowerCase() === 'true';
+    const owner = request.auth?.role === 'admin';
+    if (mine) {
+      if (!request.auth) throw httpError(401, 'Authentication is required.');
+      addFilter('a.owner_id = ?', request.auth.sub);
+    } else if (request.query.ownerId && owner) {
+      addFilter('a.owner_id = ?', string(request.query.ownerId));
+    } else if (!owner) {
+      addFilter('a.status = ?', 'approved');
+    }
+    if (request.query.type) {
+      const type = string(request.query.type);
+      if (!animalTypes.has(type)) throw httpError(400, 'Unsupported animal type.');
+      addFilter('a.animal_type = ?', type);
+    }
+    if (request.query.saleType) {
+      const saleType = string(request.query.saleType).toLowerCase();
+      if (!saleTypes.has(saleType)) throw httpError(400, 'Unsupported sale type.');
+      addFilter('a.sale_type = ?', saleType);
+    }
+    if (request.query.city) addFilter('LOWER(a.city) = LOWER(?)', string(request.query.city));
+    if (request.query.status && owner) {
+      addFilter('a.status = ?', string(request.query.status).toLowerCase());
+    }
+    if (request.query.search) {
+      values.push(`%${string(request.query.search)}%`);
+      const index = values.length;
+      filters.push(`(a.breed ILIKE $${index} OR a.animal_type ILIKE $${index}
+        OR a.city ILIKE $${index} OR a.description ILIKE $${index})`);
+    }
+    const limit = Math.min(Math.max(Number.parseInt(request.query.limit, 10) || 50, 1), 200);
+    const offset = Math.max(Number.parseInt(request.query.offset, 10) || 0, 0);
+    const { rows } = await pool.query(
+      `${selectAnimal}
+       ${filters.length ? `WHERE ${filters.join(' AND ')}` : ''}
+       ORDER BY a.created_at DESC LIMIT ${limit} OFFSET ${offset}`,
+      values,
+    );
+    return response.json({ animals: rows.map((row) => serializeAnimal(request, row)) });
+  }));
+
+  router.get('/:id', optionalAuthenticate, asyncRoute(async (request, response) => {
+    const { rows } = await pool.query(`${selectAnimal} WHERE a.id = $1`, [request.params.id]);
+    const row = rows[0];
+    const maySeePrivate = request.auth?.role === 'admin' ||
+      request.auth?.sub === row?.owner_id;
+    if (!row || (row.status !== 'approved' && !maySeePrivate)) {
+      throw httpError(404, 'Animal not found.');
+    }
+    return response.json({ animal: serializeAnimal(request, row) });
+  }));
+
+  router.post('/', authenticate, animalUpload, asyncRoute(async (request, response) => {
+    const files = request.files || {};
+    const uploadedPaths = uploadedMediaPaths(files);
+    if (!files.mainImage?.[0]) {
+      await removeUploadedFiles(uploadedPaths);
+      throw httpError(400, 'A main image is required.');
+    }
+    const client = await pool.connect();
+    try {
+      const isOwner = request.auth.role === 'admin';
+      const draft = string(request.body.draft).toLowerCase() === 'true';
+      const status = draft ? 'draft' : isOwner ? 'approved' : 'pending';
+      const animal = buildAnimalValues(request.body, {
+        ownerId: request.auth.sub,
+        status,
+        reviewedBy: status === 'approved' ? request.auth.sub : null,
+      });
+      await client.query('BEGIN');
+      const { rows } = await client.query(
+        `INSERT INTO animals
+          (owner_id, animal_type, breed, gender, age, color, weight, health,
+           vaccination_status, vaccination_details, milk, lactation, breeding_info,
+           sale_type, start_price, bid_increment, auction_duration, auction_end_at,
+           fixed_price, discount_price, city, area, description, status, reviewed_at, reviewed_by)
+         VALUES
+          ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
+           $19,$20,$21,$22,$23,$24,CASE WHEN $24 = 'approved' THEN NOW() ELSE NULL END,$25)
+         RETURNING id`,
+        [
+          animal.ownerId,
+          animal.animalType,
+          animal.breed,
+          animal.gender,
+          animal.age,
+          animal.color,
+          animal.weight,
+          animal.health,
+          animal.vaccination_status,
+          animal.vaccination_details,
+          animal.milk,
+          animal.lactation,
+          animal.breeding_info,
+          animal.saleType,
+          animal.startPrice,
+          animal.bidIncrement,
+          animal.auctionDuration,
+          animal.auctionEndAt,
+          animal.fixedPrice,
+          animal.discountPrice,
+          animal.city,
+          animal.area,
+          animal.description,
+          animal.status,
+          animal.reviewedBy,
+        ],
+      );
+      await addMediaQuery(client, rows[0].id, files);
+      await client.query('COMMIT');
+      const created = await pool.query(`${selectAnimal} WHERE a.id = $1`, [rows[0].id]);
+      return response.status(201).json({
+        animalId: rows[0].id,
+        animal: serializeAnimal(request, created.rows[0]),
+        message: status === 'approved'
+          ? 'Owner listing published.'
+          : status === 'draft'
+            ? 'Animal draft saved.'
+            : 'Listing submitted for Owner approval.',
+      });
+    } catch (error) {
+      await client.query('ROLLBACK').catch((rollbackError) => {
+        console.error('Failed to roll back animal creation:', rollbackError);
+      });
+      await removeUploadedFiles(uploadedPaths);
+      if (error.code === '23503') throw httpError(401, 'The account is no longer available.');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }));
+
+  router.put('/:id', authenticate, asyncRoute(async (request, response) => {
+    const current = await pool.query(
+      'SELECT owner_id, status FROM animals WHERE id = $1',
+      [request.params.id],
+    );
+    const animal = current.rows[0];
+    if (!animal) throw httpError(404, 'Animal not found.');
+    const isOwner = request.auth.role === 'admin';
+    if (!isOwner && animal.owner_id !== request.auth.sub) {
+      throw httpError(403, 'You cannot edit this listing.');
+    }
+    if (!isOwner && !['draft', 'rejected'].includes(animal.status)) {
+      throw httpError(409, 'Only draft or rejected listings can be edited.');
+    }
+    const fields = Object.keys(request.body || {}).filter((key) => editableFields.has(key));
+    if (!fields.length) throw httpError(400, 'No editable fields were provided.');
+
+    const body = { ...request.body };
+    if (body.animalType !== undefined && !animalTypes.has(string(body.animalType))) {
+      throw httpError(400, 'animalType must be Cow, Buffalo, Goat, or Sheep.');
+    }
+    if (body.saleType !== undefined && !saleTypes.has(string(body.saleType).toLowerCase())) {
+      throw httpError(400, 'saleType must be auction or fixed.');
+    }
+    const columns = [];
+    const values = [];
+    for (const field of fields) {
+      const column = field === 'animalType'
+        ? 'animal_type'
+        : field === 'saleType'
+          ? 'sale_type'
+          : textFields[field] || ({
+            startPrice: 'start_price',
+            bidIncrement: 'bid_increment',
+            auctionDuration: 'auction_duration',
+            fixedPrice: 'fixed_price',
+            discountPrice: 'discount_price',
+          })[field];
+      let value;
+      if (field in textFields) {
+        value = string(body[field]);
+      } else if (field === 'animalType') {
+        value = string(body[field]);
+      } else if (field === 'saleType') {
+        value = string(body[field]).toLowerCase();
+      } else if (field === 'auctionDuration') {
+        value = Number(body[field]);
+        if (!Number.isInteger(value) || value < 1 || value > 90) {
+          throw httpError(400, 'auctionDuration must be between 1 and 90 days.');
+        }
+      } else {
+        value = price(body[field], field, {
+          optional: field === 'discountPrice' || field === 'bidIncrement',
+          allowZero: field === 'bidIncrement',
+        });
+      }
+      values.push(value);
+      columns.push(`${column} = $${values.length}`);
+      if (field === 'auctionDuration') {
+        values.push(new Date(Date.now() + value * 24 * 60 * 60 * 1000));
+        columns.push(`auction_end_at = $${values.length}`);
+      }
+    }
+    values.push(request.params.id);
+    const updated = await pool.query(
+      `UPDATE animals SET ${columns.join(', ')}, updated_at = NOW()
+       WHERE id = $${values.length} RETURNING id`,
+      values,
+    );
+    if (!updated.rows[0]) throw httpError(404, 'Animal not found.');
+    const result = await pool.query(`${selectAnimal} WHERE a.id = $1`, [request.params.id]);
+    return response.json({ animal: serializeAnimal(request, result.rows[0]) });
+  }));
+
+  router.post('/:id/submit', authenticate, asyncRoute(async (request, response) => {
+    const updated = await pool.query(
+      `UPDATE animals SET status = 'pending', moderation_note = '',
+         reviewed_at = NULL, reviewed_by = NULL, updated_at = NOW()
+       WHERE id = $1 AND owner_id = $2 AND status IN ('draft', 'rejected')
+       RETURNING id`,
+      [request.params.id, request.auth.sub],
+    );
+    if (!updated.rows[0]) throw httpError(404, 'Editable draft not found.');
+    const result = await pool.query(`${selectAnimal} WHERE a.id = $1`, [request.params.id]);
+    return response.json({
+      animal: serializeAnimal(request, result.rows[0]),
+      message: 'Listing submitted for Owner approval.',
+    });
+  }));
+
+  router.post('/:id/moderate', authenticate, requireRole('admin'), asyncRoute(async (request, response) => {
+    const action = string(request.body.action).toLowerCase();
+    const status = { approve: 'approved', reject: 'rejected', suspend: 'suspended' }[action];
+    if (!status) throw httpError(400, 'action must be approve, reject, or suspend.');
+    const updated = await pool.query(
+      `UPDATE animals SET status = $1, moderation_note = $2,
+         reviewed_at = NOW(), reviewed_by = $3, updated_at = NOW()
+       WHERE id = $4 RETURNING id`,
+      [status, string(request.body.note), request.auth.sub, request.params.id],
+    );
+    if (!updated.rows[0]) throw httpError(404, 'Animal not found.');
+    const result = await pool.query(`${selectAnimal} WHERE a.id = $1`, [request.params.id]);
+    return response.json({ animal: serializeAnimal(request, result.rows[0]) });
+  }));
+
+  router.delete('/:id', authenticate, asyncRoute(async (request, response) => {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const current = await client.query(
+        `SELECT a.owner_id, m.file_path
+         FROM animals a LEFT JOIN animal_media m ON m.animal_id = a.id
+         WHERE a.id = $1 FOR UPDATE OF a`,
+        [request.params.id],
+      );
+      if (!current.rows.length) throw httpError(404, 'Animal not found.');
+      if (request.auth.role !== 'admin' &&
+          current.rows[0].owner_id !== request.auth.sub) {
+        throw httpError(403, 'You cannot delete this listing.');
+      }
+      const paths = current.rows.map((row) => row.file_path)
+        .filter((filePath) => filePath && filePath.startsWith('/uploads/'))
+        .map((filePath) => path.join(config.uploadDirectory, path.basename(filePath)));
+      await client.query('DELETE FROM animals WHERE id = $1', [request.params.id]);
+      await client.query('COMMIT');
+      await removeUploadedFiles(paths);
+      return response.status(204).end();
+    } catch (error) {
+      await client.query('ROLLBACK').catch((rollbackError) => {
+        console.error('Failed to roll back animal deletion:', rollbackError);
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
+  }));
+
+  return router;
+}

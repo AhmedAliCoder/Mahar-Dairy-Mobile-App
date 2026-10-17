@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
 import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
+import 'package:mahar_dairy_farm/authentication/user/providers/user_provider.dart';
 import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
-import 'package:mahar_dairy_farm/user/user_navigation_menu.dart';
+import 'package:mahar_dairy_farm/utils/roles.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 
 class VerifyEmailScreen extends StatefulWidget {
   const VerifyEmailScreen({super.key, required this.email});
@@ -33,19 +33,12 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
         code: _code.text.trim(),
       );
       if (!mounted) return;
-
-      final preferences = await SharedPreferences.getInstance();
+      final user = await AuthenticationRepository.instance.getCurrentUser();
       if (!mounted) return;
-      final role = preferences.getString('role') ?? 'user';
+      context.read<UserProvider>().setUser(user);
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder:
-              (_) =>
-                  role == 'admin'
-                      ? const AdminNavigationMenu()
-                      : const UserNavigationMenu(),
-        ),
+        MaterialPageRoute(builder: (_) => AppRoles.homeFor(user.role)),
         (_) => false,
       );
     } catch (error) {

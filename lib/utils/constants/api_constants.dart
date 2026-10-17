@@ -6,7 +6,7 @@ class APIConstants {
   );
   static const String _physicalDeviceHost = String.fromEnvironment(
     'API_PHYSICAL_DEVICE_HOST',
-    defaultValue: '10.17.19.78',
+    defaultValue: '10.0.2.2',
   );
 
   static String get baseUrl {

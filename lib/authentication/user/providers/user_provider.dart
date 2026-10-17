@@ -11,6 +11,11 @@ class UserProvider with ChangeNotifier {
   UserModel get user => _user;
   bool get isLoading => _isLoading;
 
+  void setUser(UserModel user) {
+    _user = user;
+    notifyListeners();
+  }
+
   /// Fetch user from PostgreSQL through Node.js API
   Future<void> fetchUser(String id) async {
     try {

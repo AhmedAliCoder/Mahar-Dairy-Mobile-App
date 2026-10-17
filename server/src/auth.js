@@ -28,6 +28,20 @@ export function authenticate(req, res, next) {
   }
 }
 
+export function optionalAuthenticate(req, res, next) {
+  const authorization = req.get('authorization');
+  if (!authorization) return next();
+  if (!authorization.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'The session is invalid or expired.' });
+  }
+  try {
+    req.auth = jwt.verify(authorization.slice(7), config.jwtSecret);
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'The session is invalid or expired.' });
+  }
+}
+
 export function requireRole(role) {
   return (req, res, next) => {
     if (req.auth?.role !== role) {

@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:mahar_dairy_farm/authentication/user/models/user_model.dart';
 import 'package:mahar_dairy_farm/data/services/api_client.dart';
+import 'package:mahar_dairy_farm/utils/local_storage/token_storage.dart';
+import 'package:mahar_dairy_farm/utils/roles.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AuthenticationRepository {
@@ -67,24 +70,42 @@ class AuthenticationRepository {
     });
   }
 
+  Future<UserModel> getCurrentUser() async {
+    final response = await ApiClient.get('auth/me', authenticated: true);
+    final user = response['user'];
+    if (user is! Map<String, dynamic>) {
+      throw const ApiException('The server returned an invalid user profile.');
+    }
+    return UserModel.fromJson(user);
+  }
+
   Future<void> screenRedirect(BuildContext context) async {
-    final preferences = await SharedPreferences.getInstance();
-    final token = preferences.getString('authToken');
-    final role = preferences.getString('role');
+    final token = await TokenStorage.read();
     if (!context.mounted) return;
     if (token == null || token.isEmpty) {
       Navigator.pushReplacementNamed(context, '/login');
       return;
     }
-    Navigator.pushReplacementNamed(
-      context,
-      role == 'admin' ? '/admin' : '/user',
-    );
+    try {
+      final user = await getCurrentUser();
+      if (!context.mounted) return;
+      await _saveProfile(user);
+      if (!context.mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => AppRoles.homeFor(user.role)),
+      );
+    } on ApiException catch (error) {
+      if (error.statusCode != 401) rethrow;
+      await logout();
+      if (!context.mounted) return;
+      Navigator.pushReplacementNamed(context, '/login');
+    }
   }
 
   Future<void> logout() async {
+    await TokenStorage.clear();
     final preferences = await SharedPreferences.getInstance();
-    await preferences.remove('authToken');
     await preferences.remove('userId');
     await preferences.remove('role');
     await preferences.remove('isLoggedIn');
@@ -93,12 +114,24 @@ class AuthenticationRepository {
   Future<void> _saveSessionIfPresent(Map<String, dynamic> response) async {
     final token = response['token'];
     final user = response['user'];
-    if (token is! String || user is! Map<String, dynamic>) return;
+    if (response['verificationRequired'] == true) return;
+    if (token is! String || token.isEmpty || user is! Map<String, dynamic>) {
+      throw const ApiException(
+        'The server returned an incomplete sign-in response.',
+      );
+    }
 
+    await TokenStorage.write(token);
+    await _saveProfile(UserModel.fromJson(user));
+  }
+
+  Future<void> _saveProfile(UserModel user) async {
+    if (user.id.isEmpty) {
+      throw const ApiException('The server returned an invalid user profile.');
+    }
     final preferences = await SharedPreferences.getInstance();
-    await preferences.setString('authToken', token);
-    await preferences.setString('userId', user['id'] as String);
-    await preferences.setString('role', user['role'] as String? ?? 'user');
+    await preferences.setString('userId', user.id);
+    await preferences.setString('role', AppRoles.normalize(user.role));
     await preferences.setBool('isLoggedIn', true);
   }
 }
