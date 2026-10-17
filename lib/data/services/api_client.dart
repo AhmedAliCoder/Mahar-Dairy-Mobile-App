@@ -1,9 +1,10 @@
 import 'dart:convert';
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mahar_dairy_farm/utils/local_storage/token_storage.dart';
 
 class ApiClient {
   static final http.Client _client = http.Client();
@@ -50,8 +51,7 @@ class ApiClient {
       headers['Content-Type'] = 'application/json';
     }
     if (authenticated) {
-      final preferences = await SharedPreferences.getInstance();
-      final token = preferences.getString('authToken');
+      final token = await TokenStorage.read();
       if (token == null || token.isEmpty) {
         throw const ApiException('Please sign in to continue.');
       }
@@ -63,9 +63,20 @@ class ApiClient {
       request.body = jsonEncode(data);
     }
 
-    final response = await http.Response.fromStream(
-      await _client.send(request),
-    );
+    final http.Response response;
+    try {
+      response = await http.Response.fromStream(
+        await _client.send(request).timeout(const Duration(seconds: 15)),
+      );
+    } on TimeoutException {
+      throw const ApiException(
+        'The server took too long to respond. Please try again.',
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        'Could not reach the server. Check your connection and try again.',
+      );
+    }
     final dynamic decoded;
     try {
       decoded =
@@ -83,6 +94,9 @@ class ApiClient {
       );
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
+      if (authenticated && response.statusCode == 401) {
+        await TokenStorage.clear();
+      }
       final error = decoded['error'];
       throw ApiException(
         error is String && error.isNotEmpty

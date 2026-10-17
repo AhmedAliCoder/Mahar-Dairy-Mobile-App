@@ -14,6 +14,8 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> {
   Timer? _redirectTimer;
+  String? _error;
+  bool _isRetrying = false;
 
   @override
   void initState() {
@@ -32,7 +34,18 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _checkUserData() async {
     if (!mounted) return;
-    await AuthenticationRepository.instance.screenRedirect(context);
+    setState(() {
+      _error = null;
+      _isRetrying = true;
+    });
+    try {
+      await AuthenticationRepository.instance.screenRedirect(context);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _isRetrying = false);
+    }
   }
 
   @override
@@ -54,6 +67,21 @@ class _SplashScreenState extends State<SplashScreen> {
               "Welcome to Mahar Dairy Farm",
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
             ),
+            if (_error != null) ...[
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.red),
+                ),
+              ),
+              TextButton(
+                onPressed: _isRetrying ? null : _checkUserData,
+                child: const Text('Retry'),
+              ),
+            ],
           ],
         ),
       ),

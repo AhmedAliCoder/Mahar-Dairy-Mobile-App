@@ -5,26 +5,38 @@ Flutter application with a Node.js/Express API and PostgreSQL database hosted on
 ## Backend setup
 
 1. Create a Neon PostgreSQL project and copy its connection string. Keep it private.
-2. In the Neon SQL Editor, run [`server/db/schema.sql`](server/db/schema.sql).
-3. Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` and a long,
+2. Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` and a long,
    random `JWT_SECRET`. Keep `.env` out of source control.
+3. From `server/`, run `npm ci`, then `npm run migrate` to apply the versioned
+   PostgreSQL migrations. The original [`server/db/schema.sql`](server/db/schema.sql)
+   remains available for manual/bootstrap inspection.
 4. For email verification and password-reset email, configure `SMTP_HOST`,
    `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`.
    Set `EMAIL_VERIFICATION_ENABLED=true` to require email verification during
    registration. Password-reset codes are available whenever SMTP is configured.
-5. From `server/`, run `npm install`, then `npm start`. The API listens on port
+5. From `server/`, run `npm start`. The API listens on port
    5000 by default; `/api/health` is a liveness check and `/api/health/ready`
    checks PostgreSQL connectivity.
 
-New registrations are assigned the `user` role by the API. To promote an account
-to administrator, run this in the Neon SQL Editor after registration:
+To configure Neon, create a project and copy its PostgreSQL connection string
+into `DATABASE_URL` in `server/.env`; do not put that URL in Flutter or source
+control. Generate a JWT secret locally with:
 
-```sql
-UPDATE users SET role = 'admin' WHERE LOWER(email) = LOWER('admin@example.com');
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 ```
 
-The server never accepts a role from the registration request. Admin-only user
-management endpoints validate the role in the signed API token.
+Set the output as `JWT_SECRET`. The API refuses secrets shorter than 32 bytes.
+For the initial Owner account, set `SEED_OWNER_NAME`, `SEED_OWNER_USERNAME`,
+`SEED_OWNER_EMAIL`, and `SEED_OWNER_PASSWORD` in `server/.env`, then run
+`npm run seed:owner` from `server/`. The command only creates a new Owner; it refuses a
+conflicting email or username and never promotes an existing user. Remove the
+seed password from the environment after use.
+
+Public registration always creates a `user`; it never accepts Owner/Admin role
+selection. Owner/Admin access is bootstrapped only by the protected seed
+command. Admin-only user management endpoints validate the role in the signed
+API token.
 
 ## Run the Flutter app
 
@@ -36,8 +48,9 @@ device or a deployed HTTPS API:
 flutter run --dart-define=API_BASE_URL=https://your-api-host.example
 ```
 
-For a physical device, use the development computer's LAN address. Do not put
-Neon credentials, SMTP credentials, or the JWT secret in the Flutter app.
+For a physical device, pass the development computer's LAN address with
+`--dart-define=API_PHYSICAL_DEVICE_HOST=<PC-IP>`. Do not put Neon credentials,
+SMTP credentials, or the JWT secret in the Flutter app.
 
 ## Firebase account migration
 

@@ -3,9 +3,10 @@ import cors from 'cors';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
-import { authenticate, createAccessToken, createEmailCode, hashEmailCode, isEmailCodeValid, requireRole } from './auth.js';
+import { authenticate, createAccessToken, createEmailCode, hashEmailCode, isEmailCodeValid, optionalAuthenticate, requireRole } from './auth.js';
 import { config } from './config.js';
 import { sendCodeEmail } from './email.js';
+import { createAnimalRouter } from './routes/animals.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const publicUserColumns = `
@@ -47,6 +48,14 @@ export function createApp({ pool, mailer = sendCodeEmail } = {}) {
   app.use(helmet());
   app.use(cors());
   app.use(express.json({ limit: '32kb' }));
+  app.use('/uploads', express.static(config.uploadDirectory, {
+    dotfiles: 'deny',
+    index: false,
+    maxAge: '7d',
+    setHeaders: (response) => {
+      response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    },
+  }));
 
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -64,6 +73,12 @@ export function createApp({ pool, mailer = sendCodeEmail } = {}) {
       return next(error);
     }
   });
+  app.use('/api/animals', createAnimalRouter({
+    pool,
+    authenticate,
+    optionalAuthenticate,
+    requireRole,
+  }));
 
   app.post('/api/auth/register', authLimiter, async (req, res, next) => {
     const { fullName, username, email, phoneNumber = '', password } = req.body ?? {};
@@ -141,6 +156,7 @@ export function createApp({ pool, mailer = sendCodeEmail } = {}) {
           code: 'email_not_verified',
           error: 'Verify your email address before signing in.',
         });
+
       }
       return res.json({ token: createAccessToken(user), user: serializeUser(user) });
     } catch (error) {
@@ -372,7 +388,21 @@ export function createApp({ pool, mailer = sendCodeEmail } = {}) {
       return;
     }
     console.error(error);
-    return res.status(500).json({ error: 'An unexpected server error occurred.' });
+    if (error.code === 'LIMIT_FILE_SIZE') {
+      return res.status(400).json({ error: 'An uploaded file exceeds the 50 MB limit.' });
+    }
+    if (error.code === 'LIMIT_FILE_COUNT' || error.code === 'LIMIT_UNEXPECTED_FILE') {
+      return res.status(400).json({ error: 'Too many or unexpected media files were uploaded.' });
+    }
+    const status = Number.isInteger(error.status) &&
+      error.status >= 400 && error.status < 500
+      ? error.status
+      : 500;
+    return res.status(status).json({
+      error: status === 500
+        ? 'An unexpected server error occurred.'
+        : error.message,
+    });
   });
 
   return app;

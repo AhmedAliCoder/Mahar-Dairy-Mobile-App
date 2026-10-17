@@ -6,6 +6,9 @@ import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_co
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
 import 'package:mahar_dairy_farm/common/widgets/profile/profile_screen.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
+import 'package:mahar_dairy_farm/admin/screen/admin_order_screen/admin_order_screen.dart';
+import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
+import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
@@ -101,7 +104,13 @@ class _AdminSettingScreenState extends State<AdminSettingScreen> {
                     icon: Icons.shopping_cart,
                     title: "Orders ",
                     subTitle: "Manage customer orders",
-                    onTap: () {},
+                    onTap:
+                        () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AdminOrderScreen(),
+                          ),
+                        ),
                   ),
 
                   const SizedBox(height: TSizes.spaceBtwSection),
@@ -201,8 +210,16 @@ class _AdminSettingScreenState extends State<AdminSettingScreen> {
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
-                      onPressed: () {
-                        // logout logic here
+                      onPressed: () async {
+                        await AuthenticationRepository.instance.logout();
+                        if (!context.mounted) return;
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const LoginScreen(),
+                          ),
+                          (_) => false,
+                        );
                       },
                       child: Text(
                         "LOGOUT",

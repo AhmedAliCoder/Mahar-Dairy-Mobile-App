@@ -1,4 +1,4 @@
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mahar_dairy_farm/utils/local_storage/token_storage.dart';
 
 import '../constants/api_constants.dart';
 
@@ -8,8 +8,7 @@ class ApiClient {
   static String get baseUrl => APIConstants.baseUrl;
 
   static Future<Map<String, String>> authHeader() async {
-    final preferences = await SharedPreferences.getInstance();
-    final token = preferences.getString('authToken');
+    final token = await TokenStorage.read();
     if (token == null || token.isEmpty) return {};
     return {'Authorization': 'Bearer $token'};
   }

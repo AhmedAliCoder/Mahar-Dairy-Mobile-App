@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/admin/admin_navigation_menu.dart';
 import 'package:mahar_dairy_farm/authentication/user/models/user_model.dart';
+import 'package:mahar_dairy_farm/authentication/user/providers/user_provider.dart';
 import 'package:mahar_dairy_farm/authentication/screens/signup/verify_email.dart';
 import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
-import 'package:mahar_dairy_farm/user/user_navigation_menu.dart';
+import 'package:mahar_dairy_farm/utils/roles.dart';
+import 'package:provider/provider.dart';
 
 class SignUpController {
   final GlobalKey<FormState> signUpFormKey = GlobalKey<FormState>();
@@ -67,15 +68,10 @@ class SignUpController {
         throw StateError('The server did not return user details.');
       }
       final user = UserModel.fromJson(rawUser);
+      context.read<UserProvider>().setUser(user);
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder:
-              (_) =>
-                  user.role == 'admin'
-                      ? const AdminNavigationMenu()
-                      : const UserNavigationMenu(),
-        ),
+        MaterialPageRoute(builder: (_) => AppRoles.homeFor(user.role)),
         (_) => false,
       );
     } catch (error) {

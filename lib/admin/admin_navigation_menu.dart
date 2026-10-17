@@ -3,7 +3,7 @@ import 'package:mahar_dairy_farm/admin/screen/admin_animal_screen/admin_animal_s
 import 'package:mahar_dairy_farm/admin/screen/admin_auction_screen/admin_auction_screen.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/admin_home_screen.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_setting_screen/admin_setting_screen.dart';
-import 'package:mahar_dairy_farm/admin/screen/admin_order_screen/admin_order_screen.dart';
+import 'package:mahar_dairy_farm/admin/screen/admin_user_screen/admin_user_screen.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
@@ -20,9 +20,9 @@ class _AdminNavigationMenuState extends State<AdminNavigationMenu> {
 
   final List<Widget> screens = const [
     AdminHomeScreen(),
+    AdminUserScreen(),
     AdminAnimalScreen(),
     AdminAuctionScreen(),
-    AdminOrderScreen(),
     AdminSettingScreen(),
   ];
 
@@ -60,27 +60,27 @@ class _AdminNavigationMenuState extends State<AdminNavigationMenu> {
             NavigationDestination(
               icon: Icon(Icons.home, color: Colors.white),
               selectedIcon: Icon(Icons.home, color: Colors.green),
-              label: "Home",
+              label: "Dashboard",
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.people, color: Colors.white),
+              selectedIcon: Icon(Icons.people, color: Colors.green),
+              label: "Users",
             ),
             NavigationDestination(
               icon: Icon(Icons.pets, color: Colors.white),
               selectedIcon: Icon(Icons.pets, color: Colors.green),
-              label: "Animal",
+              label: "Animals",
             ),
             NavigationDestination(
               icon: Icon(Icons.gavel, color: Colors.white),
               selectedIcon: Icon(Icons.gavel, color: Colors.green),
-              label: "Auction",
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.local_shipping, color: Colors.white),
-              selectedIcon: Icon(Icons.local_shipping, color: Colors.green),
-              label: "Order",
+              label: "Auctions",
             ),
             NavigationDestination(
               icon: Icon(Icons.settings, color: Colors.white),
               selectedIcon: Icon(Icons.settings, color: Colors.green),
-              label: "Setting",
+              label: "Settings",
             ),
           ],
         ),
