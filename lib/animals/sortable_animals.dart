@@ -1,81 +1,128 @@
 import 'package:flutter/material.dart';
+import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
+import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 import 'package:mahar_dairy_farm/animals/shortdetail_animal_card.dart';
-import 'package:mahar_dairy_farm/common/widgets/layout/listview_layout.dart';
-import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
-import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
-class TSortableAnimals extends StatelessWidget {
+class TSortableAnimals extends StatefulWidget {
   const TSortableAnimals({super.key});
 
   @override
+  State<TSortableAnimals> createState() => _TSortableAnimalsState();
+}
+
+class _TSortableAnimalsState extends State<TSortableAnimals> {
+  String? _type;
+  late Future<List<AnimalModel>> _animals;
+
+  @override
+  void initState() {
+    super.initState();
+    _animals = _fetchAnimals();
+  }
+
+  Future<List<AnimalModel>> _fetchAnimals() {
+    return AnimalRepository.instance.fetchAnimals(
+      saleType: 'auction',
+      type: _type,
+      publicOnly: true,
+    );
+  }
+
+  Future<void> _refresh() async {
+    final request = _fetchAnimals();
+    setState(() => _animals = request);
+    await request;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        DropdownButtonFormField(
-          decoration: InputDecoration(
-            labelText: "Select Option",
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(TSizes.borderRadiusMd),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(TSizes.borderRadiusMd),
-              borderSide: BorderSide(
-                color: TColors.primaryColor,
-                width: 2,
-              ), // normal border
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(TSizes.borderRadiusMd),
-              borderSide: BorderSide(
-                color: TColors.secondaryColor,
-                width: 2,
-              ), // focus border
-            ),
-            prefixIcon: const Icon(Icons.sort),
-          ),
-          items:
-              [
-                    "Live",
-                    "Buffalo",
-                    "Cow",
-                    "Goat",
-                    "Sheep",
-                    "Higher Price",
-                    "Lower Price",
-                  ]
-                  .map(
-                    (option) =>
-                        DropdownMenuItem(value: option, child: Text(option)),
-                  )
-                  .toList(),
-          onChanged: (value) {},
-        ),
-        const SizedBox(height: TSizes.spaceBtwItems),
-        TSectionHeading(title: "Animals", showActionButton: false),
-        const SizedBox(height: TSizes.spaceBtwItems / 2),
-        TListViewLayout(
-          //mainAxisExtent: 300,
-          itemCount: 10,
-          itemBuilder:
-              (context, index) => const ShortDetailAnimalCard(
-                image: "assets/cow/cow1.jpg",
-                breed: 'Cow breed',
-                animalType: 'Cow',
-                seller: "Meer Riaz Khan",
-                basePrice: '350,000',
-                gender: "female",
-                age: '4 Years',
-                weight: '400kg',
-                milk: '5.5 liter',
-                location: 'Nawabshah,Sindh,Pakistan',
-                status: 'Live',
-                aiPrice: '375,000',
-                aiHealth: 'Good',
-                auctionDuration: Duration(hours: 0, minutes: 5, seconds: 30),
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: FutureBuilder<List<AnimalModel>>(
+        future: _animals,
+        builder: (context, snapshot) {
+          final animals = snapshot.data ?? const <AnimalModel>[];
+          return ListView(
+            padding: const EdgeInsets.all(TSizes.md),
+            children: [
+              DropdownButtonFormField<String?>(
+                value: _type,
+                decoration: const InputDecoration(
+                  labelText: 'Animal type',
+                  prefixIcon: Icon(Icons.sort),
+                ),
+                items: [
+                  const DropdownMenuItem<String?>(
+                    value: null,
+                    child: Text('All auction listings'),
+                  ),
+                  ...['Cow', 'Buffalo', 'Goat', 'Sheep'].map(
+                    (type) => DropdownMenuItem<String?>(
+                      value: type,
+                      child: Text(type),
+                    ),
+                  ),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _type = value;
+                    _animals = _fetchAnimals();
+                  });
+                },
               ),
-        ),
-      ],
+              const SizedBox(height: TSizes.spaceBtwItems),
+              if (snapshot.connectionState == ConnectionState.waiting)
+                const Padding(
+                  padding: EdgeInsets.all(TSizes.lg),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (snapshot.hasError)
+                Column(
+                  children: [
+                    Text('Unable to load auction listings: ${snapshot.error}'),
+                    TextButton(
+                      onPressed:
+                          () => setState(() => _animals = _fetchAnimals()),
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                )
+              else if (animals.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(TSizes.md),
+                  child: Text('No approved auction listings are available.'),
+                )
+              else
+                ...animals.map(_buildAnimalCard),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildAnimalCard(AnimalModel animal) {
+    final price =
+        animal.saleType == 'fixed' ? animal.fixedPrice : animal.startPrice;
+    return ShortDetailAnimalCard(
+      animal: animal,
+      image: animal.mainImage,
+      animalType: animal.animalType,
+      breed: animal.breed,
+      seller: animal.ownerId,
+      basePrice: price,
+      gender: animal.gender,
+      age: animal.age,
+      weight: animal.weight,
+      milk: animal.milk,
+      location: animal.city.isNotEmpty ? animal.city : animal.area,
+      status: animal.status,
+      aiPrice: '',
+      aiHealth: animal.health,
+      auctionDuration: Duration(
+        minutes: int.tryParse(animal.auctionDuration) ?? 0,
+      ),
     );
   }
 }

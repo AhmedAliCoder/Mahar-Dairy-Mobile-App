@@ -106,3 +106,33 @@ test('admin user listing rejects an ordinary user token', async () => {
   const response = await request('/api/users', null, token);
   assert.equal(response.status, 403);
 });
+
+test('registration rejects missing or malformed required fields', async () => {
+  const response = await request('/api/auth/register', {
+    fullName: ' ',
+    username: 'valid-user',
+    email: 'not-an-email',
+    password: 'short',
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(user.username, 'maharuser');
+});
+
+test('login rejects an incorrect password', async () => {
+  const response = await request('/api/auth/login', {
+    email: 'user@example.com',
+    password: 'incorrect-password',
+  });
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), {
+    error: 'Email or password is incorrect.',
+  });
+});
+
+test('profile endpoint rejects an invalid bearer token', async () => {
+  const response = await request('/api/auth/me', null, 'invalid-token');
+
+  assert.equal(response.status, 401);
+});

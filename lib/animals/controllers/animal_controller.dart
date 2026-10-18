@@ -2,9 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/animal_model.dart';
+import '../repositpries/animal_repository.dart';
 import '../services/add_animal_service.dart';
 
+typedef AnimalSaveCallback =
+    Future<AnimalCreationResult> Function({
+      required AnimalModel animal,
+      XFile? mainImage,
+      List<XFile>? extraImages,
+      XFile? video,
+    });
+
 class AddAnimalController {
+  AddAnimalController({AnimalSaveCallback? saveAnimal})
+    : _saveAnimal = saveAnimal ?? AddAnimalService.instance.saveAnimal;
+
+  final AnimalSaveCallback _saveAnimal;
+
   // =========================================================
   // FORM KEY
   // =========================================================
@@ -80,6 +94,7 @@ class AddAnimalController {
   // =========================================================
 
   bool isLoading = false;
+  String? successMessage;
 
   // =========================================================
   // MEDIA
@@ -182,7 +197,18 @@ class AddAnimalController {
   // =========================================================
 
   bool validateForm() {
-    return formKey.currentState?.validate() ?? false;
+    final formIsValid = formKey.currentState?.validate() ?? false;
+    if (!formIsValid) return false;
+    return saleType != 'auction' ||
+        validateAuctionDuration(auctionDuration.text) == null;
+  }
+
+  static String? validateAuctionDuration(String? value) {
+    final days = int.tryParse(value?.trim() ?? '');
+    if (days == null || days < 1 || days > 90) {
+      return 'Enter a duration from 1 to 90 days';
+    }
+    return null;
   }
 
   // =========================================================
@@ -194,10 +220,6 @@ class AddAnimalController {
       return 'Please upload main image';
     }
 
-    if (videoFile == null) {
-      return 'Please upload video';
-    }
-
     return null;
   }
 
@@ -205,10 +227,10 @@ class AddAnimalController {
   // CREATE ANIMAL MODEL
   // =========================================================
 
-  AnimalModel createAnimalModel({required String userId}) {
+  AnimalModel createAnimalModel() {
     return AnimalModel(
       id: '',
-      ownerId: userId,
+      ownerId: '',
 
       // -----------------------------------------------------
       // BASIC INFORMATION
@@ -279,8 +301,10 @@ class AddAnimalController {
   // ADD ANIMAL
   // =========================================================
 
-  Future<bool> addAnimal({required String userId}) async {
+  Future<bool> addAnimal() async {
     try {
+      if (isLoading) return false;
+
       // -----------------------------------------------------
       // FORM VALIDATION
       // -----------------------------------------------------
@@ -309,18 +333,19 @@ class AddAnimalController {
       // CREATE ANIMAL
       // -----------------------------------------------------
 
-      final AnimalModel animal = createAnimalModel(userId: userId);
+      final AnimalModel animal = createAnimalModel();
 
       // -----------------------------------------------------
       // SAVE TO NODE.JS + POSTGRESQL
       // -----------------------------------------------------
 
-      await service.saveAnimal(
+      final result = await _saveAnimal(
         animal: animal,
         mainImage: mainImage,
         extraImages: extraImages,
         video: videoFile,
       );
+      successMessage = result.message;
 
       return true;
     } catch (e) {
@@ -371,6 +396,7 @@ class AddAnimalController {
 
     // Loading
     isLoading = false;
+    successMessage = null;
   }
 
   // =========================================================

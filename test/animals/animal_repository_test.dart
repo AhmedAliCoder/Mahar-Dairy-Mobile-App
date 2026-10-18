@@ -1,0 +1,319 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
+import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('scopes public fetches to approved listings', () async {
+    late Uri requestedUri;
+    final client = MockClient((request) async {
+      requestedUri = request.url;
+      return http.Response(
+        jsonEncode({
+          'animals': [_animalJson(id: 'animal-1', status: 'approved')],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    addTearDown(client.close);
+    final repository = AnimalRepository(
+      client: client,
+      apiBaseUrl: 'http://localhost:5000',
+      jsonHeaders: () async => {'Content-Type': 'application/json'},
+    );
+
+    final animals = await repository.fetchAnimals(
+      publicOnly: true,
+      status: 'pending',
+      saleType: 'auction',
+      search: 'Sahiwal',
+      limit: 10,
+      offset: 20,
+    );
+
+    expect(requestedUri.queryParameters['status'], 'approved');
+    expect(requestedUri.queryParameters['saleType'], 'auction');
+    expect(requestedUri.queryParameters['search'], 'Sahiwal');
+    expect(requestedUri.queryParameters['limit'], '10');
+    expect(requestedUri.queryParameters['offset'], '20');
+    expect(animals, hasLength(1));
+    expect(animals.single.id, 'animal-1');
+    expect(animals.single.status, 'approved');
+  });
+
+  test('loads an animal detail from the API response envelope', () async {
+    late Uri requestedUri;
+    final client = MockClient((request) async {
+      requestedUri = request.url;
+      return http.Response(
+        jsonEncode({'animal': _animalJson(id: 'animal-detail')}),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    addTearDown(client.close);
+    final repository = AnimalRepository(
+      client: client,
+      apiBaseUrl: 'http://localhost:5000',
+      jsonHeaders: () async => {'Content-Type': 'application/json'},
+    );
+
+    final animal = await repository.getAnimal('animal-detail');
+
+    expect(requestedUri.path, '/api/animals/animal-detail');
+    expect(animal.id, 'animal-detail');
+    expect(animal.auctionEndDateTime, DateTime.utc(2026, 10, 25));
+  });
+
+  test('reports a missing animal detail returned by the API', () async {
+    final client = MockClient(
+      (request) async => http.Response(
+        jsonEncode({'error': 'Animal not found.'}),
+        404,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    addTearDown(client.close);
+    final repository = AnimalRepository(
+      client: client,
+      apiBaseUrl: 'http://localhost:5000',
+      jsonHeaders: () async => {'Content-Type': 'application/json'},
+    );
+
+    await expectLater(
+      repository.getAnimal('missing'),
+      throwsA(
+        predicate((error) => error.toString().contains('Animal not found')),
+      ),
+    );
+  });
+
+  test(
+    'sends an authenticated multipart create request with optional media',
+    () async {
+      late http.Request sentRequest;
+      final client = MockClient((request) async {
+        sentRequest = request;
+        return http.Response(
+          jsonEncode({
+            'animalId': 'animal-123',
+            'message': 'Listing submitted for Owner approval.',
+          }),
+          201,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      addTearDown(client.close);
+      final repository = AnimalRepository(
+        client: client,
+        apiBaseUrl: 'http://localhost:5000',
+        authHeaders: () async => {'Authorization': 'Bearer test-auth'},
+      );
+
+      final result = await repository.saveAnimal(
+        animal: _animal(),
+        mainImage: await _xFile('cow.jpg', [0xff, 0xd8, 0xff, 0xe0]),
+        extraImages: [
+          await _xFile('side.jpg', [0xff, 0xd8, 0xff, 0xe0]),
+        ],
+        video: await _xFile('animal.mp4', [
+          0,
+          0,
+          0,
+          24,
+          0x66,
+          0x74,
+          0x79,
+          0x70,
+        ]),
+      );
+
+      final body = String.fromCharCodes(sentRequest.bodyBytes);
+      expect(result.animalId, 'animal-123');
+      expect(result.message, 'Listing submitted for Owner approval.');
+      expect(sentRequest.method, 'POST');
+      expect(sentRequest.url.path, '/api/animals');
+      expect(sentRequest.headers['authorization'], startsWith('Bearer '));
+      expect(body, contains('name="animalType"'));
+      expect(body, contains('name="mainImage"'));
+      expect(body, contains('name="extraImages"'));
+      expect(body, contains('name="video"'));
+      expect(body, contains('content-type: image/jpeg'));
+      expect(body, contains('content-type: video/mp4'));
+      expect(body, isNot(contains('test-user-001')));
+    },
+  );
+
+  test(
+    'does not send a create request without an authenticated token',
+    () async {
+      var requestCount = 0;
+      final client = MockClient((request) async {
+        requestCount++;
+        return http.Response('{}', 201);
+      });
+      addTearDown(client.close);
+      final repository = AnimalRepository(
+        client: client,
+        apiBaseUrl: 'http://localhost:5000',
+        authHeaders: () async => {},
+      );
+
+      await expectLater(
+        repository.saveAnimal(
+          animal: _animal(),
+          mainImage: await _xFile('cow.jpg', [0xff, 0xd8, 0xff, 0xe0]),
+        ),
+        throwsA(
+          predicate((error) => error.toString().contains('Please sign in')),
+        ),
+      );
+      expect(requestCount, 0);
+    },
+  );
+
+  test('surfaces a sanitized server error from animal creation', () async {
+    final client = MockClient(
+      (request) async => http.Response(
+        jsonEncode({'error': 'An unexpected server error occurred.'}),
+        500,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    addTearDown(client.close);
+    final repository = AnimalRepository(
+      client: client,
+      apiBaseUrl: 'http://localhost:5000',
+      authHeaders: () async => {'Authorization': 'Bearer test-auth'},
+    );
+
+    await expectLater(
+      repository.saveAnimal(
+        animal: _animal(),
+        mainImage: await _xFile('cow.jpg', [0xff, 0xd8, 0xff, 0xe0]),
+      ),
+      throwsA(
+        predicate(
+          (error) =>
+              error.toString().contains('An unexpected server error occurred.'),
+        ),
+      ),
+    );
+  });
+
+  test(
+    'sends authenticated moderation requests and surfaces authorization errors',
+    () async {
+      late http.Request sentRequest;
+      final client = MockClient((request) async {
+        sentRequest = request;
+        return http.Response(
+          jsonEncode({'error': 'You do not have permission.'}),
+          403,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      addTearDown(client.close);
+      final repository = AnimalRepository(
+        client: client,
+        apiBaseUrl: 'http://localhost:5000',
+        jsonHeaders:
+            () async => {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer test-token',
+            },
+      );
+
+      await expectLater(
+        repository.moderateAnimal(
+          animalId: 'animal-123',
+          action: 'reject',
+          note: 'Listing details need correction.',
+        ),
+        throwsA(predicate((error) => error.toString().contains('permission'))),
+      );
+
+      expect(sentRequest.method, 'POST');
+      expect(sentRequest.url.path, '/api/animals/animal-123/moderate');
+      expect(sentRequest.headers['authorization'], 'Bearer test-token');
+      expect(jsonDecode(sentRequest.body), {
+        'action': 'reject',
+        'note': 'Listing details need correction.',
+      });
+    },
+  );
+}
+
+AnimalModel _animal() => const AnimalModel(
+  id: '',
+  ownerId: '',
+  animalType: 'Cow',
+  breed: 'Sahiwal',
+  gender: 'Female',
+  age: '3 years',
+  color: 'Brown',
+  weight: '400 kg',
+  health: 'Good',
+  milk: '10 litres',
+  saleType: 'fixed',
+  startPrice: '',
+  bidIncrement: '',
+  auctionDuration: '',
+  auctionStartDateTime: null,
+  auctionEndDateTime: null,
+  fixedPrice: '250000',
+  city: 'Nawabshah',
+  area: '',
+  description: 'Healthy animal',
+  mainImage: '',
+  extraImages: [],
+  videoUrl: '',
+);
+
+Map<String, dynamic> _animalJson({
+  required String id,
+  String status = 'pending',
+}) => {
+  'id': id,
+  'ownerId': 'owner-1',
+  'animalType': 'Cow',
+  'breed': 'Sahiwal',
+  'gender': 'Female',
+  'age': '2 years',
+  'color': 'Brown',
+  'weight': '350 kg',
+  'health': 'Good',
+  'milk': '12 L',
+  'saleType': 'auction',
+  'startPrice': '250000',
+  'bidIncrement': '1000',
+  'auctionDuration': '7',
+  'auctionEndAt': '2026-10-25T00:00:00.000Z',
+  'fixedPrice': '',
+  'city': 'Nawabshah',
+  'area': 'Market',
+  'description': 'Healthy cow',
+  'mainImage': '/uploads/cow.jpg',
+  'extraImages': ['/uploads/side.jpg'],
+  'videoUrl': '',
+  'status': status,
+  'moderationNote': '',
+  'createdAt': '2026-10-18T00:00:00.000Z',
+};
+
+Future<XFile> _xFile(String name, List<int> bytes) async {
+  final directory = await Directory.systemTemp.createTemp('animal-api-test-');
+  addTearDown(() => directory.delete(recursive: true));
+  final file = File('${directory.path}${Platform.pathSeparator}$name');
+  await file.writeAsBytes(Uint8List.fromList(bytes));
+  return XFile(file.path);
+}

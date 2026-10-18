@@ -1,0 +1,311 @@
+import assert from 'node:assert/strict';
+import { after, afterEach, before, test } from 'node:test';
+import { createServer } from 'node:http';
+import { mkdtemp, readdir, rm, unlink } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
+const uploadDirectory = await mkdtemp(path.join(os.tmpdir(), 'mahar-animal-upload-'));
+process.env.UPLOAD_DIRECTORY = uploadDirectory;
+
+const { createApp } = await import('../src/app.js');
+const { createAccessToken } = await import('../src/auth.js');
+
+const sellerId = 'f67c26f5-49e9-4ccf-a82e-a25dc02cd491';
+const animalId = '20971723-b855-4404-99c6-68525a4edab9';
+let server;
+let baseUrl;
+let failAnimalInsert = false;
+let lastAnimalInsertValues;
+let insertedMediaValues = [];
+
+const pool = {
+  async query(sql) {
+    if (sql.includes('FROM animals a') && sql.includes('WHERE a.id = $1')) {
+      return { rows: [animalRow()] };
+    }
+    throw new Error(`Unexpected query in animal upload test: ${sql}`);
+  },
+  async connect() {
+    return {
+      async query(sql, values = []) {
+        if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') {
+          return { rows: [] };
+        }
+        if (sql.includes('INSERT INTO animals')) {
+          if (failAnimalInsert) throw new Error('simulated database failure');
+          lastAnimalInsertValues = values;
+          return { rows: [{ id: animalId }] };
+        }
+        if (sql.includes('INSERT INTO animal_media')) {
+          insertedMediaValues.push(values);
+          return { rows: [] };
+        }
+        throw new Error(`Unexpected transaction query in animal upload test: ${sql}`);
+      },
+      release() {},
+    };
+  },
+};
+
+function animalRow() {
+  return {
+    id: animalId,
+    owner_id: sellerId,
+    animal_type: 'Cow',
+    breed: '',
+    gender: '',
+    age: '',
+    color: '',
+    weight: '',
+    health: '',
+    vaccination_status: '',
+    vaccination_details: '',
+    milk: '',
+    lactation: '',
+    breeding_info: '',
+    sale_type: 'fixed',
+    start_price: null,
+    bid_increment: null,
+    auction_duration: null,
+    auction_end_at: null,
+    fixed_price: '10.00',
+    discount_price: null,
+    city: '',
+    area: '',
+    description: '',
+    status: 'pending',
+    moderation_note: '',
+    reviewed_at: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    main_image: '/uploads/cow.jpg',
+    extra_images: [],
+    video_url: '',
+  };
+}
+
+before(async () => {
+  server = createServer(createApp({ pool }));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+afterEach(async () => {
+  insertedMediaValues = [];
+  lastAnimalInsertValues = undefined;
+  await Promise.all(
+    (await readdir(uploadDirectory)).map((filename) =>
+      unlink(path.join(uploadDirectory, filename)),
+    ),
+  );
+});
+
+after(async () => {
+  await new Promise((resolve, reject) =>
+    server.close((error) => error ? reject(error) : resolve()),
+  );
+  await rm(uploadDirectory, { recursive: true, force: true });
+});
+
+async function upload({ mainImage, extraImages = [], video, fields = {} } = {}) {
+  const form = new FormData();
+  form.set('animalType', 'Cow');
+  form.set('saleType', 'fixed');
+  form.set('fixedPrice', '10');
+  for (const [name, value] of Object.entries(fields)) form.set(name, value);
+  if (mainImage) appendFile(form, 'mainImage', mainImage);
+  for (const image of extraImages) appendFile(form, 'extraImages', image);
+  if (video) appendFile(form, 'video', video);
+  return fetch(`${baseUrl}/api/animals`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${createAccessToken({ id: sellerId, role: 'user' })}` },
+    body: form,
+  });
+}
+
+function appendFile(form, field, file) {
+  form.append(field, new Blob([file.bytes], { type: file.mime }), file.filename);
+}
+
+const jpg = {
+  filename: 'cow.jpg',
+  mime: 'image/jpeg',
+  bytes: Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+};
+const png = {
+  filename: 'cow.png',
+  mime: 'image/png',
+  bytes: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+};
+const webp = {
+  filename: 'cow.webp',
+  mime: 'image/webp',
+  bytes: Buffer.from('RIFF0000WEBP'),
+};
+const mp4 = {
+  filename: 'animal.mp4',
+  mime: 'video/mp4',
+  bytes: Buffer.from([
+    0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70,
+    0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0,
+    0x69, 0x73, 0x6f, 0x6d, 0, 0, 0, 0,
+  ]),
+};
+const quicktime = {
+  filename: 'animal.mov',
+  mime: 'video/quicktime',
+  bytes: Buffer.from([
+    0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70,
+    0x71, 0x74, 0x20, 0x20, 0, 0, 0, 0,
+    0x71, 0x74, 0x20, 0x20,
+  ]),
+};
+const webm = {
+  filename: 'animal.webm',
+  mime: 'video/webm',
+  bytes: Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x93]),
+};
+
+for (const image of [jpg, png, webp]) {
+  test(`accepts a valid ${image.mime} main image`, async () => {
+    const response = await upload({ mainImage: image });
+    assert.equal(response.status, 201);
+  });
+}
+
+for (const video of [mp4, quicktime, webm]) {
+  test(`accepts an optional ${video.mime} video`, async () => {
+    const response = await upload({ mainImage: jpg, video });
+    assert.equal(response.status, 201);
+  });
+}
+
+test('allows a listing without an optional video', async () => {
+  const response = await upload({ mainImage: jpg });
+  assert.equal(response.status, 201);
+  assert.deepEqual(insertedMediaValues.map((values) => values[1]), ['main_image']);
+});
+
+test('stores the main image, extra images, and optional video with their media types', async () => {
+  const response = await upload({
+    mainImage: jpg,
+    extraImages: [png, webp],
+    video: mp4,
+  });
+
+  assert.equal(response.status, 201);
+  assert.deepEqual(
+    insertedMediaValues.map((values) => values[1]),
+    ['main_image', 'image', 'image', 'video'],
+  );
+});
+
+test('accepts the maximum of four extra images and rejects a fifth', async () => {
+  const accepted = await upload({
+    mainImage: jpg,
+    extraImages: [jpg, png, webp, jpg],
+  });
+  assert.equal(accepted.status, 201);
+  assert.equal(insertedMediaValues.length, 5);
+
+  insertedMediaValues = [];
+  const rejected = await upload({
+    mainImage: jpg,
+    extraImages: [jpg, png, webp, jpg, png],
+  });
+  assert.equal(rejected.status, 400);
+  assert.equal(insertedMediaValues.length, 0);
+});
+
+test('stores a valid auction duration and derives its end time', async () => {
+  const before = Date.now();
+  const response = await upload({
+    mainImage: jpg,
+    fields: {
+      saleType: 'auction',
+      startPrice: '100',
+      bidIncrement: '5',
+      auctionDuration: '7',
+    },
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(lastAnimalInsertValues[13], 'auction');
+  assert.equal(lastAnimalInsertValues[14], 100);
+  assert.equal(lastAnimalInsertValues[15], 5);
+  assert.equal(lastAnimalInsertValues[16], 7);
+  assert.ok(lastAnimalInsertValues[17] instanceof Date);
+  assert.ok(lastAnimalInsertValues[17].getTime() >= before + 7 * 24 * 60 * 60 * 1000);
+});
+
+test('rejects invalid auction durations before inserting a listing', async () => {
+  for (const auctionDuration of ['0', '91', '1.5', 'not-a-number']) {
+    lastAnimalInsertValues = undefined;
+    const response = await upload({
+      mainImage: jpg,
+      fields: {
+        saleType: 'auction',
+        startPrice: '100',
+        bidIncrement: '5',
+        auctionDuration,
+      },
+    });
+
+    assert.equal(response.status, 400, `duration ${auctionDuration}`);
+    assert.equal(lastAnimalInsertValues, undefined);
+    assert.match((await response.json()).error, /auctionDuration must be between 1 and 90 days/);
+  }
+});
+
+test('creates a pending listing for the authenticated user, not a posted ownerId', async () => {
+  const response = await upload({
+    mainImage: jpg,
+    fields: { ownerId: 'untrusted-client-owner' },
+  });
+  assert.equal(response.status, 201);
+  assert.equal(lastAnimalInsertValues[0], sellerId);
+  assert.equal(lastAnimalInsertValues[23], 'pending');
+});
+
+test('rejects unauthenticated animal creation', async () => {
+  const form = new FormData();
+  form.set('animalType', 'Cow');
+  const response = await fetch(`${baseUrl}/api/animals`, {
+    method: 'POST',
+    body: form,
+  });
+  assert.equal(response.status, 401);
+});
+
+test('returns a sanitized server error if animal creation fails', async () => {
+  failAnimalInsert = true;
+  try {
+    const response = await upload({ mainImage: jpg });
+    assert.equal(response.status, 500);
+    assert.deepEqual(await response.json(), {
+      error: 'An unexpected server error occurred.',
+    });
+  } finally {
+    failAnimalInsert = false;
+  }
+});
+
+test('rejects unsupported media types', async () => {
+  const response = await upload({
+    mainImage: { filename: 'cow.gif', mime: 'image/gif', bytes: Buffer.from('GIF89a') },
+  });
+  assert.equal(response.status, 400);
+});
+
+test('rejects an image whose extension, declared type, and signature disagree', async () => {
+  const response = await upload({
+    mainImage: { ...jpg, filename: 'cow.png', mime: 'image/png' },
+  });
+  assert.equal(response.status, 400);
+});
+
+test('requires a main image', async () => {
+  const response = await upload({ video: mp4 });
+  assert.equal(response.status, 400);
+});

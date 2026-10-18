@@ -5,29 +5,61 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mahar_dairy_farm/utils/http/api_client.dart';
 
 import '../models/animal_model.dart';
+import '../utils/animal_media.dart';
+
+typedef AnimalAuthHeaderProvider = Future<Map<String, String>> Function();
+typedef AnimalJsonHeaderProvider = Future<Map<String, String>> Function();
+
+class AnimalCreationResult {
+  const AnimalCreationResult({required this.animalId, required this.message});
+
+  final String animalId;
+  final String message;
+}
 
 class AnimalRepository {
-  AnimalRepository._();
+  AnimalRepository({
+    http.Client? client,
+    String? apiBaseUrl,
+    AnimalAuthHeaderProvider? authHeaders,
+    AnimalJsonHeaderProvider? jsonHeaders,
+  }) : _client = client ?? http.Client(),
+       _apiBaseUrl =
+           '${(apiBaseUrl ?? ApiClient.baseUrl).replaceFirst(RegExp(r'/$'), '')}/api',
+       _authHeaders = authHeaders ?? ApiClient.authHeader,
+       _jsonHeaders = jsonHeaders ?? ApiClient.jsonHeaders;
 
-  static final AnimalRepository instance = AnimalRepository._();
+  static final AnimalRepository instance = AnimalRepository();
+
+  final http.Client _client;
+  final String _apiBaseUrl;
+  final AnimalAuthHeaderProvider _authHeaders;
+  final AnimalJsonHeaderProvider _jsonHeaders;
 
   // =========================================================
   // BASE URL
   // =========================================================
 
-  static String get baseUrl => '${ApiClient.baseUrl}/api';
+  String get baseUrl => _apiBaseUrl;
 
   // =========================================================
   // SAVE ANIMAL + UPLOAD MEDIA
   // =========================================================
 
-  Future<String> saveAnimal({
+  Future<AnimalCreationResult> saveAnimal({
     required AnimalModel animal,
     XFile? mainImage,
     List<XFile> extraImages = const [],
     XFile? video,
   }) async {
     try {
+      if (mainImage == null) {
+        throw Exception('A main image is required');
+      }
+      if (extraImages.length > 4) {
+        throw Exception('At most four extra images are allowed');
+      }
+
       final uri = Uri.parse('$baseUrl/animals');
 
       final request = http.MultipartRequest('POST', uri);
@@ -36,9 +68,13 @@ class AnimalRepository {
       // ANIMAL DATA
       // -------------------------------------------------------
 
-      request.headers.addAll(await ApiClient.authHeader());
+      final headers = await _authHeaders();
+      if (headers['Authorization'] == null ||
+          headers['Authorization']!.isEmpty) {
+        throw Exception('Please sign in to submit an animal listing.');
+      }
+      request.headers.addAll(headers);
 
-      request.fields['ownerId'] = animal.ownerId;
       request.fields['animalType'] = animal.animalType;
       request.fields['breed'] = animal.breed;
       request.fields['gender'] = animal.gender;
@@ -63,28 +99,16 @@ class AnimalRepository {
       // -------------------------------------------------------
       // MAIN IMAGE
       // -------------------------------------------------------
-      if (mainImage != null) {
-        final mainImageBytes = await mainImage.readAsBytes();
-        request.files.add(
-          http.MultipartFile.fromBytes(
-            'mainImage',
-            mainImageBytes,
-            filename: 'main_image.jpg', // <-- Yahan tabdeeli ki hai
-          ),
-        );
-      }
+      request.files.add(
+        await AnimalMedia.createMultipartFile('mainImage', mainImage),
+      );
 
       // -------------------------------------------------------
       // EXTRA IMAGES
       // -------------------------------------------------------
-      for (int i = 0; i < extraImages.length; i++) {
-        final extraImageBytes = await extraImages[i].readAsBytes();
+      for (final image in extraImages) {
         request.files.add(
-          http.MultipartFile.fromBytes(
-            'extraImages',
-            extraImageBytes,
-            filename: 'extra_image_$i.jpg', // <-- Yahan tabdeeli ki hai
-          ),
+          await AnimalMedia.createMultipartFile('extraImages', image),
         );
       }
 
@@ -92,28 +116,23 @@ class AnimalRepository {
       // VIDEO
       // -------------------------------------------------------
       if (video != null) {
-        final videoBytes = await video.readAsBytes();
         request.files.add(
-          http.MultipartFile.fromBytes(
-            'video',
-            videoBytes,
-            filename:
-                'animal_video.mp4', // <-- Yahan tabdeeli ki hai (video ke liye .mp4)
-          ),
+          await AnimalMedia.createMultipartFile('video', video),
         );
       }
       // -------------------------------------------------------
       // SEND REQUEST
       // -------------------------------------------------------
 
-      final response = await request.send();
+      final response = await _client.send(request);
 
       final responseBody = await response.stream.bytesToString();
 
       Map<String, dynamic> data = {};
 
       if (responseBody.isNotEmpty) {
-        data = jsonDecode(responseBody);
+        final decoded = jsonDecode(responseBody);
+        if (decoded is Map<String, dynamic>) data = decoded;
       }
 
       // -------------------------------------------------------
@@ -121,13 +140,22 @@ class AnimalRepository {
       // -------------------------------------------------------
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return data['animalId']?.toString() ??
-            data['animal']?['id']?.toString() ??
-            data['id']?.toString() ??
-            '';
+        return AnimalCreationResult(
+          animalId:
+              data['animalId']?.toString() ??
+              data['animal']?['id']?.toString() ??
+              data['id']?.toString() ??
+              '',
+          message:
+              data['message']?.toString() ?? 'Animal listing created successfully.',
+        );
       }
 
-      throw Exception(data['message']?.toString() ?? 'Failed to save animal');
+      throw Exception(
+        data['error']?.toString() ??
+            data['message']?.toString() ??
+            'Failed to save animal',
+      );
     } catch (e) {
       throw Exception(
         'Failed to save animal: ${e.toString().replaceFirst('Exception: ', '')}',
@@ -141,9 +169,9 @@ class AnimalRepository {
 
   Future<AnimalModel> getAnimal(String animalId) async {
     try {
-      final response = await http.get(
+      final response = await _client.get(
         Uri.parse('$baseUrl/animals/$animalId'),
-        headers: await ApiClient.jsonHeaders(),
+        headers: await _jsonHeaders(),
       );
 
       final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
@@ -158,7 +186,9 @@ class AnimalRepository {
         throw Exception('Animal not found');
       }
 
-      throw Exception(data['message'] ?? 'Failed to get animal');
+      throw Exception(
+        data['error'] ?? data['message'] ?? 'Failed to get animal',
+      );
     } catch (e) {
       throw Exception(
         'Failed to get animal: ${e.toString().replaceFirst('Exception: ', '')}',
@@ -171,10 +201,33 @@ class AnimalRepository {
   // =========================================================
 
   Future<List<AnimalModel>> getAllAnimals() async {
+    return fetchAnimals();
+  }
+
+  Future<List<AnimalModel>> fetchAnimals({
+    String? status,
+    String? saleType,
+    String? type,
+    String? search,
+    int limit = 50,
+    int offset = 0,
+    bool publicOnly = true,
+  }) async {
     try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/animals'),
-        headers: await ApiClient.jsonHeaders(),
+      final effectiveStatus = publicOnly ? 'approved' : status;
+      final queryParameters = <String, String>{
+        if (effectiveStatus != null && effectiveStatus.isNotEmpty)
+          'status': effectiveStatus,
+        if (saleType != null && saleType.isNotEmpty) 'saleType': saleType,
+        if (type != null && type.isNotEmpty) 'type': type,
+        if (search != null && search.isNotEmpty) 'search': search,
+        'limit': limit.toString(),
+        'offset': offset.toString(),
+      };
+
+      final response = await _client.get(
+        Uri.parse('$baseUrl/animals').replace(queryParameters: queryParameters),
+        headers: await _jsonHeaders(),
       );
 
       final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
@@ -190,7 +243,9 @@ class AnimalRepository {
             .toList();
       }
 
-      throw Exception(data['message'] ?? 'Failed to get animals');
+      throw Exception(
+        data['error'] ?? data['message'] ?? 'Failed to get animals',
+      );
     } catch (e) {
       throw Exception(
         'Failed to get animals: ${e.toString().replaceFirst('Exception: ', '')}',
@@ -208,9 +263,9 @@ class AnimalRepository {
         throw Exception('Animal ID cannot be empty');
       }
 
-      final response = await http.put(
+      final response = await _client.put(
         Uri.parse('$baseUrl/animals/${animal.id}'),
-        headers: await ApiClient.jsonHeaders(),
+        headers: await _jsonHeaders(),
         body: jsonEncode(animal.toJson()),
       );
 
@@ -224,7 +279,9 @@ class AnimalRepository {
         throw Exception('Animal not found');
       }
 
-      throw Exception(data['message'] ?? 'Failed to update animal');
+      throw Exception(
+        data['error'] ?? data['message'] ?? 'Failed to update animal',
+      );
     } catch (e) {
       throw Exception(
         'Failed to update animal: ${e.toString().replaceFirst('Exception: ', '')}',
@@ -238,9 +295,9 @@ class AnimalRepository {
 
   Future<void> deleteAnimal(String animalId) async {
     try {
-      final response = await http.delete(
+      final response = await _client.delete(
         Uri.parse('$baseUrl/animals/$animalId'),
-        headers: await ApiClient.jsonHeaders(),
+        headers: await _jsonHeaders(),
       );
 
       if (response.statusCode == 200 || response.statusCode == 204) {
@@ -253,7 +310,9 @@ class AnimalRepository {
         throw Exception('Animal not found');
       }
 
-      throw Exception(data['message'] ?? 'Failed to delete animal');
+      throw Exception(
+        data['error'] ?? data['message'] ?? 'Failed to delete animal',
+      );
     } catch (e) {
       throw Exception(
         'Failed to delete animal: ${e.toString().replaceFirst('Exception: ', '')}',
@@ -262,25 +321,46 @@ class AnimalRepository {
   }
 
   Future<List<Map<String, dynamic>>> getBids(String animalId) async {
-    final response = await http.get(
+    final response = await _client.get(
       Uri.parse('$baseUrl/animals/$animalId/bids'),
-      headers: await ApiClient.jsonHeaders(),
+      headers: await _jsonHeaders(),
     );
     final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
     if (response.statusCode == 200) {
       return List<Map<String, dynamic>>.from(data['bids'] ?? []);
     }
-    throw Exception(data['message'] ?? 'Failed to load bids');
+    throw Exception(data['error'] ?? data['message'] ?? 'Failed to load bids');
   }
 
   Future<void> placeBid({required String animalId, required num amount}) async {
-    final response = await http.post(
+    final response = await _client.post(
       Uri.parse('$baseUrl/animals/$animalId/bids'),
-      headers: await ApiClient.jsonHeaders(),
+      headers: await _jsonHeaders(),
       body: jsonEncode({'amount': amount}),
     );
     final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
     if (response.statusCode == 200 || response.statusCode == 201) return;
-    throw Exception(data['message'] ?? 'Failed to place bid');
+    throw Exception(data['error'] ?? data['message'] ?? 'Failed to place bid');
+  }
+
+  Future<void> moderateAnimal({
+    required String animalId,
+    required String action,
+    String note = '',
+  }) async {
+    final headers = await _jsonHeaders();
+    if (headers['Authorization'] == null || headers['Authorization']!.isEmpty) {
+      throw Exception('Please sign in to moderate animal listings.');
+    }
+    final response = await _client.post(
+      Uri.parse('$baseUrl/animals/$animalId/moderate'),
+      headers: headers,
+      body: jsonEncode({'action': action, 'note': note}),
+    );
+    final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+    if (response.statusCode == 200) return;
+    throw Exception(
+      data['error'] ?? data['message'] ?? 'Failed to moderate animal',
+    );
   }
 }

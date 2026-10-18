@@ -21,16 +21,7 @@ class AdminAuctionScreen extends StatelessWidget {
           TNotificationIcon(onPressed: () {}, iconColor: TColors.white),
         ],
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(TSizes.md),
-              child: TSortableAnimals(),
-            ),
-          ],
-        ),
-      ),
+      body: const TSortableAnimals(),
       floatingActionButton: SizedBox(
         width: 230,
         child: ElevatedButton.icon(
