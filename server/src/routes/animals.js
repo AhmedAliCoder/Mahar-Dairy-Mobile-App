@@ -1,7 +1,12 @@
 import { Router } from 'express';
 import { unlink } from 'node:fs/promises';
 import path from 'node:path';
-import { animalUpload, publicMediaPath, uploadedMediaPaths } from '../middleware/animal-upload.js';
+import {
+  animalUpload,
+  publicMediaPath,
+  uploadedMediaPaths,
+  validateUploadedMedia,
+} from '../middleware/animal-upload.js';
 import { config } from '../config.js';
 
 const animalTypes = new Set(['Cow', 'Buffalo', 'Goat', 'Sheep']);
@@ -286,6 +291,12 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
     if (!files.mainImage?.[0]) {
       await removeUploadedFiles(uploadedPaths);
       throw httpError(400, 'A main image is required.');
+    }
+    try {
+      await validateUploadedMedia(files);
+    } catch (error) {
+      await removeUploadedFiles(uploadedPaths);
+      throw error;
     }
     const client = await pool.connect();
     try {

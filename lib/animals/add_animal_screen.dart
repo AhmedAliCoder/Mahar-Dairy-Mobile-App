@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mahar_dairy_farm/animals/controllers/animal_controller.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
@@ -24,12 +23,6 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
   final List<Map<String, TextEditingController>> calfControllers = [];
   final List<String> calfGenders = [];
-
-  DateTime? auctionStartDate;
-  TimeOfDay? auctionStartTime;
-
-  DateTime? auctionEndDate;
-  TimeOfDay? auctionEndTime;
 
   @override
   void initState() {
@@ -76,6 +69,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
     required String label,
     TextInputType keyboardType = TextInputType.text,
     bool requiredField = true,
+    String? Function(String?)? validator,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -83,15 +77,15 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
         controller: controller,
         keyboardType: keyboardType,
         validator:
-            requiredField
+            validator ??
+            (requiredField
                 ? (value) {
                   if (value == null || value.trim().isEmpty) {
                     return '$label required';
                   }
-
                   return null;
                 }
-                : null,
+                : null),
         decoration: InputDecoration(
           labelText: label,
           prefixIcon: const Icon(Icons.pets),
@@ -246,11 +240,6 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
             // Reset auction data if fixed price selected
             if (value == 'fixed') {
-              auctionStartDate = null;
-              auctionStartTime = null;
-              auctionEndDate = null;
-              auctionEndTime = null;
-
               controller.auctionDuration.clear();
             }
           });
@@ -580,317 +569,12 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
   }
 
   // =========================================================
-  // AUCTION START DATE
-  // =========================================================
-
-  Future<void> selectAuctionStartDate() async {
-    final now = DateTime.now();
-
-    final pickedDate = await showDatePicker(
-      context: context,
-      initialDate: auctionStartDate ?? now,
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365)),
-    );
-
-    if (pickedDate != null) {
-      setState(() {
-        auctionStartDate = pickedDate;
-
-        // Reset end date if it is before new start date
-        if (auctionEndDate != null && auctionEndDate!.isBefore(pickedDate)) {
-          auctionEndDate = null;
-          auctionEndTime = null;
-        }
-
-        updateAuctionDuration();
-      });
-    }
-  }
-
-  // =========================================================
-  // AUCTION START TIME
-  // =========================================================
-
-  Future<void> selectAuctionStartTime() async {
-    final pickedTime = await showTimePicker(
-      context: context,
-      initialTime: auctionStartTime ?? TimeOfDay.now(),
-    );
-
-    if (pickedTime != null) {
-      setState(() {
-        auctionStartTime = pickedTime;
-
-        updateAuctionDuration();
-      });
-    }
-  }
-
-  // =========================================================
-  // AUCTION END DATE
-  // =========================================================
-
-  Future<void> selectAuctionEndDate() async {
-    if (auctionStartDate == null) {
-      return;
-    }
-
-    final pickedDate = await showDatePicker(
-      context: context,
-      initialDate: auctionEndDate ?? auctionStartDate!,
-      firstDate: auctionStartDate!,
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
-
-    if (pickedDate != null) {
-      setState(() {
-        auctionEndDate = pickedDate;
-
-        updateAuctionDuration();
-      });
-    }
-  }
-
-  // =========================================================
-  // AUCTION END TIME
-  // =========================================================
-
-  Future<void> selectAuctionEndTime() async {
-    final pickedTime = await showTimePicker(
-      context: context,
-      initialTime: auctionEndTime ?? TimeOfDay.now(),
-    );
-
-    if (pickedTime != null) {
-      setState(() {
-        auctionEndTime = pickedTime;
-
-        updateAuctionDuration();
-      });
-    }
-  }
-
-  // =========================================================
-  // GET START DATETIME
-  // =========================================================
-
-  DateTime? getAuctionStartDateTime() {
-    if (auctionStartDate == null || auctionStartTime == null) {
-      return null;
-    }
-
-    return DateTime(
-      auctionStartDate!.year,
-      auctionStartDate!.month,
-      auctionStartDate!.day,
-      auctionStartTime!.hour,
-      auctionStartTime!.minute,
-    );
-  }
-
-  // =========================================================
-  // GET END DATETIME
-  // =========================================================
-
-  DateTime? getAuctionEndDateTime() {
-    if (auctionEndDate == null || auctionEndTime == null) {
-      return null;
-    }
-
-    return DateTime(
-      auctionEndDate!.year,
-      auctionEndDate!.month,
-      auctionEndDate!.day,
-      auctionEndTime!.hour,
-      auctionEndTime!.minute,
-    );
-  }
-
-  // =========================================================
-  // CALCULATE AUCTION DURATION
-  // =========================================================
-
-  String getAuctionDuration() {
-    final start = getAuctionStartDateTime();
-    final end = getAuctionEndDateTime();
-
-    if (start == null || end == null) {
-      return 'Select start and end date/time';
-    }
-
-    if (!end.isAfter(start)) {
-      return 'End time must be after start time';
-    }
-
-    final difference = end.difference(start);
-
-    final days = difference.inDays;
-
-    final hours = difference.inHours % 24;
-
-    final minutes = difference.inMinutes % 60;
-
-    return '$days Days, '
-        '$hours Hours, '
-        '$minutes Minutes';
-  }
-
-  // =========================================================
-  // UPDATE CONTROLLER DURATION
-  // =========================================================
-
-  void updateAuctionDuration() {
-    final duration = getAuctionDuration();
-
-    if (duration != 'Select start and end date/time' &&
-        !duration.startsWith('End time')) {
-      controller.auctionDuration.text = duration;
-    }
-  }
-
-  // =========================================================
-  // DATE FORMAT
-  // =========================================================
-
-  String formatDate(DateTime? date) {
-    if (date == null) {
-      return 'Select Date';
-    }
-
-    return '${date.day.toString().padLeft(2, '0')}/'
-        '${date.month.toString().padLeft(2, '0')}/'
-        '${date.year}';
-  }
-
-  // =========================================================
-  // AUCTION SCHEDULE
-  // =========================================================
-
-  Widget auctionScheduleWidget() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        sectionTitle('Auction Schedule'),
-
-        // =====================================================
-        // START DATE
-        // =====================================================
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.calendar_month),
-            title: const Text('Auction Start Date'),
-            subtitle: Text(formatDate(auctionStartDate)),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 18),
-            onTap: selectAuctionStartDate,
-          ),
-        ),
-
-        // =====================================================
-        // START TIME
-        // =====================================================
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.access_time),
-            title: const Text('Auction Start Time'),
-            subtitle: Text(
-              auctionStartTime == null
-                  ? 'Select Time'
-                  : auctionStartTime!.format(context),
-            ),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 18),
-            onTap: auctionStartDate == null ? null : selectAuctionStartTime,
-          ),
-        ),
-
-        const SizedBox(height: 8),
-
-        // =====================================================
-        // END DATE
-        // =====================================================
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.event),
-            title: const Text('Auction End Date'),
-            subtitle: Text(formatDate(auctionEndDate)),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 18),
-            onTap: auctionStartDate == null ? null : selectAuctionEndDate,
-          ),
-        ),
-
-        // =====================================================
-        // END TIME
-        // =====================================================
-        Card(
-          child: ListTile(
-            leading: const Icon(Icons.schedule),
-            title: const Text('Auction End Time'),
-            subtitle: Text(
-              auctionEndTime == null
-                  ? 'Select Time'
-                  : auctionEndTime!.format(context),
-            ),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 18),
-            onTap: auctionEndDate == null ? null : selectAuctionEndTime,
-          ),
-        ),
-
-        const SizedBox(height: 12),
-
-        // =====================================================
-        // AUTOMATIC DURATION
-        // =====================================================
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: Colors.grey[100],
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade300),
-          ),
-          child: Row(
-            children: [
-              const Icon(Icons.timer),
-
-              const SizedBox(width: 12),
-
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Auction Duration',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-
-                    const SizedBox(height: 5),
-
-                    Text(getAuctionDuration()),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  // =========================================================
-  // GET CURRENT USER ID
-  // =========================================================
-
-  Future<String?> getCurrentUserId() async {
-    final prefs = await SharedPreferences.getInstance();
-
-    return prefs.getString('userId');
-  }
-
-  // =========================================================
   // SUBMIT
   // =========================================================
 
   Future<void> submitAnimal() async {
+    if (controller.isLoading) return;
+
     // -------------------------------------------------------
     // FORM VALIDATION
     // -------------------------------------------------------
@@ -953,54 +637,6 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
     }
 
     // -------------------------------------------------------
-    // AUCTION VALIDATION
-    // -------------------------------------------------------
-
-    if (controller.saleType == 'auction') {
-      if (auctionStartDate == null || auctionStartTime == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select auction start date and time'),
-          ),
-        );
-
-        return;
-      }
-
-      if (auctionEndDate == null || auctionEndTime == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select auction end date and time'),
-          ),
-        );
-
-        return;
-      }
-
-      final start = getAuctionStartDateTime();
-
-      final end = getAuctionEndDateTime();
-
-      if (start == null || end == null) {
-        return;
-      }
-
-      if (!end.isAfter(start)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Auction end date/time must be after start date/time',
-            ),
-          ),
-        );
-
-        return;
-      }
-
-      updateAuctionDuration();
-    }
-
-    // -------------------------------------------------------
     // MEDIA VALIDATION
     // -------------------------------------------------------
 
@@ -1016,45 +652,14 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
       return;
     }
 
-    // -------------------------------------------------------
-    // GET USER
-    // -------------------------------------------------------
-
-    /*final userId = await getCurrentUserId();
-
-    if (userId == null || userId.isEmpty) {
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('User not logged in. Please login first.'),
-        ),
-      );
-
-      return;
-    }
-*/
-    // -------------------------------------------------------
-    // TEST USER ID
-    // -------------------------------------------------------
-    // Login ki zaroorat nahi hogi.
-    // Backend testing ke liye temporary user ID use ho rahi hai.
-
-    const String userId = 'test-user-001';
-    // -------------------------------------------------------
-    // LOADING
-    // -------------------------------------------------------
-
-    setState(() {
-      controller.isLoading = true;
-    });
-
     try {
       // -----------------------------------------------------
       // SAVE ANIMAL
       // -----------------------------------------------------
 
-      final success = await controller.addAnimal(userId: userId);
+      final submission = controller.addAnimal();
+      if (mounted) setState(() {});
+      final success = await submission;
 
       // -----------------------------------------------------
       // SUCCESS
@@ -1062,7 +667,12 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
       if (success && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Animal Added Successfully')),
+          SnackBar(
+            content: Text(
+              controller.successMessage ??
+                  'Animal listing created successfully.',
+            ),
+          ),
         );
 
         controller.clearFields();
@@ -1075,14 +685,6 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
           numberOfCalves = 0;
 
           clearCalfFields();
-
-          auctionStartDate = null;
-
-          auctionStartTime = null;
-
-          auctionEndDate = null;
-
-          auctionEndTime = null;
         });
       }
     } catch (e) {
@@ -1147,9 +749,30 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
               // =================================================
               sectionTitle('Basic Information'),
 
-              buildTextField(
-                controller: controller.animalType,
-                label: 'Animal Type',
+              DropdownButtonFormField<String>(
+                value:
+                    controller.animalType.text.isEmpty
+                        ? null
+                        : controller.animalType.text,
+                decoration: const InputDecoration(
+                  labelText: 'Animal Type',
+                  border: OutlineInputBorder(),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'Cow', child: Text('Cow')),
+                  DropdownMenuItem(value: 'Buffalo', child: Text('Buffalo')),
+                  DropdownMenuItem(value: 'Goat', child: Text('Goat')),
+                  DropdownMenuItem(value: 'Sheep', child: Text('Sheep')),
+                ],
+                onChanged: (value) {
+                  controller.animalType.text = value ?? '';
+                },
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Please select animal type';
+                  }
+                  return null;
+                },
               ),
 
               buildTextField(controller: controller.breed, label: 'Breed'),
@@ -1279,7 +902,12 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                   keyboardType: TextInputType.number,
                 ),
 
-                auctionScheduleWidget(),
+                buildTextField(
+                  controller: controller.auctionDuration,
+                  label: 'Auction Duration (days)',
+                  keyboardType: TextInputType.number,
+                  validator: AddAnimalController.validateAuctionDuration,
+                ),
               ],
 
               // =================================================

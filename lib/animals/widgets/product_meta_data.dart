@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/common/widgets/cards/attribute_card.dart';
-import 'package:mahar_dairy_farm/common/widgets/image/circular_image.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/user_title_with_verify_icon.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
@@ -8,54 +8,59 @@ import 'package:mahar_dairy_farm/utils/constants/enums.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class TProductMetaData extends StatelessWidget {
-  const TProductMetaData({super.key});
+  const TProductMetaData({super.key, required this.animal});
+
+  final AnimalModel animal;
 
   @override
   Widget build(BuildContext context) {
+    final price =
+        animal.saleType == 'fixed' ? animal.fixedPrice : animal.startPrice;
+    final location = [
+      animal.area,
+      animal.city,
+    ].where((part) => part.isNotEmpty).join(', ');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        /// 🐂 BASIC INFO
         Text(
-          "Premium Sahiwal Cow",
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          '${animal.breed} ${animal.animalType}'.trim(),
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         ),
-        SizedBox(height: 8),
+        const SizedBox(height: 8),
         Text(
-          "Rs. 350,000",
-          style: TextStyle(
+          price.isEmpty ? 'Price unavailable' : 'Rs. $price',
+          style: const TextStyle(
             fontSize: 20,
             fontWeight: FontWeight.bold,
             color: TColors.primaryColor,
           ),
         ),
-        SizedBox(height: 5),
+        const SizedBox(height: 5),
         Row(
           children: [
-            Icon(Icons.location_on),
-            SizedBox(width: 2),
-            Text("Nawabshah, Sindh", style: TextStyle(color: Colors.grey)),
+            const Icon(Icons.location_on),
+            const SizedBox(width: 2),
+            Text(location.isEmpty ? 'Location unavailable' : location),
           ],
         ),
         const SizedBox(height: TSizes.spaceBtwItems / 2),
-        //Seller
         Row(
           children: [
-            CircleImage(imageURL: "assets/cow/cow1.jpg", radius: 15),
+            const Icon(Icons.person_outline, color: TColors.primaryColor),
             const SizedBox(width: TSizes.spaceBtwItems / 2),
-            const UserTitleWithVerifyIcon(
-              title: "Alan Khan Mari",
+            UserTitleWithVerifyIcon(
+              title: 'Seller ID: ${animal.ownerId}',
               textSize: TextSizes.large,
-              isVerified: true,
+              isVerified: false,
             ),
           ],
         ),
         const SizedBox(height: TSizes.spaceBtwItems / 2),
         const Divider(),
-        TSectionHeading(title: "Cattle Detail", showActionButton: false),
+        TSectionHeading(title: "Animal Details", showActionButton: false),
         const SizedBox(height: TSizes.spaceBtwItems / 2),
-
-        /// 📊 HIGHLIGHTS
         GridView.count(
           padding: EdgeInsets.zero,
           crossAxisCount: 2,
@@ -64,24 +69,36 @@ class TProductMetaData extends StatelessWidget {
           childAspectRatio: 2.2,
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
-          children: const [
-            AttributeCard(icon: Icons.pets, title: "Breed", value: "Sahiwal"),
-            AttributeCard(icon: Icons.female, title: "Gender", value: "Female"),
+          children: [
+            AttributeCard(
+              icon: Icons.pets,
+              title: "Breed",
+              value: animal.breed,
+            ),
+            AttributeCard(
+              icon: Icons.wc,
+              title: "Gender",
+              value: animal.gender,
+            ),
             AttributeCard(
               icon: Icons.calendar_today,
               title: "Age",
-              value: "4 Years",
+              value: animal.age,
             ),
-            AttributeCard(icon: Icons.scale, title: "Weight", value: "450 KG"),
+            AttributeCard(
+              icon: Icons.scale,
+              title: "Weight",
+              value: animal.weight,
+            ),
             AttributeCard(
               icon: Icons.local_drink,
               title: "Milk",
-              value: "5.5 ltr/day",
+              value: animal.milk,
             ),
             AttributeCard(
               icon: Icons.color_lens,
               title: "Color",
-              value: "White & Brown",
+              value: animal.color,
             ),
           ],
         ),

@@ -247,7 +247,7 @@ class AnimalModel {
 
     DateTime? parsedAuctionEndDateTime;
 
-    final auctionEndValue = json['auctionEndDateTime'];
+    final auctionEndValue = json['auctionEndDateTime'] ?? json['auctionEndAt'];
 
     if (auctionEndValue != null) {
       if (auctionEndValue is String) {

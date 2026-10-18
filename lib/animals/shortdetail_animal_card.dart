@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/cattle_detail_screen.dart';
+import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/common/styles/shadow.dart';
 import 'package:mahar_dairy_farm/animals/widgets/animal_attribute.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/rounded_container.dart';
@@ -28,23 +29,25 @@ class ShortDetailAnimalCard extends StatefulWidget {
   final String aiPrice;
   final String aiHealth;
   final Duration auctionDuration;
+  final AnimalModel? animal;
 
   const ShortDetailAnimalCard({
     super.key,
-    required this.image,
-    required this.animalType,
-    required this.breed,
-    required this.seller,
-    required this.basePrice,
-    required this.gender,
-    required this.age,
-    required this.weight,
-    required this.milk,
-    required this.location,
-    required this.status,
-    required this.aiPrice,
-    required this.aiHealth,
-    required this.auctionDuration,
+    this.image = '',
+    this.animalType = '',
+    this.breed = '',
+    this.seller = '',
+    this.basePrice = '',
+    this.gender = '',
+    this.age = '',
+    this.weight = '',
+    this.milk = '',
+    this.location = '',
+    this.status = '',
+    this.aiPrice = '',
+    this.aiHealth = '',
+    this.auctionDuration = const Duration(),
+    this.animal,
   });
 
   @override
@@ -104,11 +107,47 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
 
   @override
   Widget build(BuildContext context) {
+    final cardAnimal =
+        widget.animal ??
+        AnimalModel(
+          id: '',
+          ownerId: '',
+          animalType: widget.animalType,
+          breed: widget.breed,
+          gender: widget.gender,
+          age: widget.age,
+          color: '',
+          weight: widget.weight,
+          health: widget.aiHealth,
+          milk: widget.milk,
+          saleType: 'auction',
+          startPrice: widget.basePrice,
+          bidIncrement: '',
+          auctionDuration: widget.auctionDuration.inMinutes.toString(),
+          auctionStartDateTime: null,
+          auctionEndDateTime: null,
+          fixedPrice: widget.basePrice,
+          city: widget.location,
+          area: '',
+          description: '',
+          mainImage: widget.image,
+          extraImages: const [],
+          videoUrl: '',
+          status: widget.status,
+          moderationNote: '',
+          createdAt: null,
+        );
+    final imageUrl =
+        widget.image.isNotEmpty ? widget.image : cardAnimal.mainImage;
+    final isNetworkImage = Uri.tryParse(imageUrl)?.hasScheme ?? false;
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => CattleDetailScreen()),
+          MaterialPageRoute(
+            builder: (context) => CattleDetailScreen(animal: cardAnimal),
+          ),
         );
       },
       child: Container(
@@ -124,7 +163,11 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
             /// IMAGE SECTION + STATUS + TIMER + PROGRESS BAR
             Stack(
               children: [
-                TRoundImage(imageURL: widget.image, applyImageRadius: true),
+                TRoundImage(
+                  imageURL: imageUrl.isEmpty ? 'assets/cow/cow2.jpg' : imageUrl,
+                  isNetworkImage: isNetworkImage,
+                  applyImageRadius: true,
+                ),
 
                 /// STATUS BADGE
                 Positioned(

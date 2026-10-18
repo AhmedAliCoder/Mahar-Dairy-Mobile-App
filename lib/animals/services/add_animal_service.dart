@@ -43,25 +43,25 @@ class AddAnimalService {
   // SAVE COMPLETE ANIMAL
   // =========================================================
 
-  Future<String> saveAnimal({
+  Future<AnimalCreationResult> saveAnimal({
     required AnimalModel animal,
     XFile? mainImage,
     List<XFile>? extraImages,
     XFile? video,
   }) async {
     try {
-      final animalId = await _repository.saveAnimal(
+      final result = await _repository.saveAnimal(
         animal: animal,
         mainImage: mainImage,
         extraImages: extraImages ?? [],
         video: video,
       );
 
-      if (animalId.isEmpty) {
+      if (result.animalId.isEmpty) {
         throw Exception('Animal ID was not returned by server');
       }
 
-      return animalId;
+      return result;
     } catch (e) {
       throw Exception(
         'Failed to save animal: ${e.toString().replaceFirst('Exception: ', '')}',

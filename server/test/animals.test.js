@@ -102,6 +102,40 @@ test('public animal lists are always scoped to approved listings', async () => {
   assert.deepEqual(listQuery.parameters, ['approved']);
 });
 
+test('ordinary users cannot request unpublished listings, while admins can filter to pending', async () => {
+  const sellerToken = createAccessToken({ id: sellerId, role: 'user' });
+  statements.length = 0;
+  const sellerResponse = await request('/api/animals?status=pending', {
+    token: sellerToken,
+  });
+  assert.equal(sellerResponse.status, 200);
+  const sellerListQuery = statements.find(({ sql }) => sql.includes('FROM animals a'));
+  assert.deepEqual(sellerListQuery.parameters, ['approved']);
+
+  const adminToken = createAccessToken({ id: ownerId, role: 'admin' });
+  statements.length = 0;
+  const adminResponse = await request('/api/animals?status=pending', {
+    token: adminToken,
+  });
+  assert.equal(adminResponse.status, 200);
+  const adminListQuery = statements.find(({ sql }) => sql.includes('FROM animals a'));
+  assert.deepEqual(adminListQuery.parameters, ['pending']);
+});
+
+test('an authenticated user can request only their own listings', async () => {
+  statements.length = 0;
+  const sellerToken = createAccessToken({ id: sellerId, role: 'user' });
+  const response = await request('/api/animals?mine=true', {
+    token: sellerToken,
+  });
+  assert.equal(response.status, 200);
+  const ownListingsQuery = statements.find(({ sql }) =>
+    sql.includes('FROM animals a'),
+  );
+  assert.match(ownListingsQuery.sql, /a\.owner_id = \$1/);
+  assert.deepEqual(ownListingsQuery.parameters, [sellerId]);
+});
+
 test('private listings are hidden from other visitors but visible to their seller', async () => {
   const animalId = animalRow('pending').id;
   const anonymous = await request(`/api/animals/${animalId}`);
@@ -117,6 +151,17 @@ test('private listings are hidden from other visitors but visible to their selle
   assert.equal(otherUser.status, 404);
 });
 
+test('admins can view unpublished animal details for moderation', async () => {
+  const adminToken = createAccessToken({ id: ownerId, role: 'admin' });
+  const response = await request(
+    `/api/animals/${animalRow('pending').id}`,
+    { token: adminToken },
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).animal.status, 'pending');
+});
+
 test('only Owner/Admin can moderate listings', async () => {
   const userToken = createAccessToken({ id: sellerId, role: 'user' });
   const response = await request(
@@ -124,4 +169,64 @@ test('only Owner/Admin can moderate listings', async () => {
     { method: 'POST', token: userToken, body: { action: 'approve' } },
   );
   assert.equal(response.status, 403);
+});
+
+test('moderation requires authentication', async () => {
+  const response = await request(
+    `/api/animals/${animalRow('pending').id}/moderate`,
+    { method: 'POST', body: { action: 'approve' } },
+  );
+
+  assert.equal(response.status, 401);
+});
+
+test('moderation rejects unsupported actions without updating a listing', async () => {
+  statements.length = 0;
+  const adminToken = createAccessToken({ id: ownerId, role: 'admin' });
+  const response = await request(
+    `/api/animals/${animalRow('pending').id}/moderate`,
+    { method: 'POST', token: adminToken, body: { action: 'publish' } },
+  );
+
+  assert.equal(response.status, 400);
+  assert.equal(
+    statements.some(({ sql }) => sql.includes('UPDATE animals SET status')),
+    false,
+  );
+});
+
+test('an admin can use the existing moderation endpoint to approve a listing', async () => {
+  statements.length = 0;
+  const adminToken = createAccessToken({ id: ownerId, role: 'admin' });
+  const response = await request(
+    `/api/animals/${animalRow('pending').id}/moderate`,
+    { method: 'POST', token: adminToken, body: { action: 'approve' } },
+  );
+  assert.equal(response.status, 200);
+  const moderationQuery = statements.find(({ sql }) =>
+    sql.includes('UPDATE animals SET status'),
+  );
+  assert.ok(moderationQuery);
+  assert.equal(moderationQuery.parameters[0], 'approved');
+});
+
+test('an admin can reject a listing and persist the moderation note', async () => {
+  statements.length = 0;
+  const adminToken = createAccessToken({ id: ownerId, role: 'admin' });
+  const response = await request(
+    `/api/animals/${animalRow('pending').id}/moderate`,
+    {
+      method: 'POST',
+      token: adminToken,
+      body: { action: 'reject', note: 'Missing animal details.' },
+    },
+  );
+
+  assert.equal(response.status, 200);
+  const moderationQuery = statements.find(({ sql }) =>
+    sql.includes('UPDATE animals SET status'),
+  );
+  assert.ok(moderationQuery);
+  assert.equal(moderationQuery.parameters[0], 'rejected');
+  assert.equal(moderationQuery.parameters[1], 'Missing animal details.');
 });
