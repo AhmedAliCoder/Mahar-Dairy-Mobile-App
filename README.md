@@ -6,7 +6,8 @@ Flutter application with a Node.js/Express API and PostgreSQL database hosted on
 
 1. Create a Neon PostgreSQL project and copy its connection string. Keep it private.
 2. Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` and a long,
-   random `JWT_SECRET`. Keep `.env` out of source control.
+   random `JWT_SECRET`. The example file contains placeholders only. Keep `.env`
+   out of source control.
 3. From `server/`, run `npm ci`, then `npm run migrate` to apply the versioned
    PostgreSQL migrations. The original [`server/db/schema.sql`](server/db/schema.sql)
    remains available for manual/bootstrap inspection.
@@ -23,10 +24,13 @@ into `DATABASE_URL` in `server/.env`; do not put that URL in Flutter or source
 control. Generate a JWT secret locally with:
 
 ```powershell
+Copy-Item server\.env.example server\.env
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 ```
 
-Set the output as `JWT_SECRET`. The API refuses secrets shorter than 32 bytes.
+Set the output as `JWT_SECRET` in `server\.env`. The API refuses secrets shorter
+than 32 bytes. Use `DATABASE_URL` from your PostgreSQL provider; never paste the
+connection URL into Flutter or a committed file.
 For the initial Owner account, set `SEED_OWNER_NAME`, `SEED_OWNER_USERNAME`,
 `SEED_OWNER_EMAIL`, and `SEED_OWNER_PASSWORD` in `server/.env`, then run
 `npm run seed:owner` from `server/`. The command only creates a new Owner; it refuses a
@@ -37,6 +41,12 @@ Public registration always creates a `user`; it never accepts Owner/Admin role
 selection. Owner/Admin access is bootstrapped only by the protected seed
 command. Admin-only user management endpoints validate the role in the signed
 API token.
+
+The canonical API includes account/profile management, animal listings and
+moderation, admin dashboard counts, and transactional auction bidding. Orders,
+payments, chat, notifications, and complaints remain incomplete in the canonical
+API; screens or routes in the deprecated `backend/` directory do not make those
+workflows available through the supported server.
 
 ## Run the Flutter app
 
@@ -51,6 +61,9 @@ flutter run --dart-define=API_BASE_URL=https://your-api-host.example
 For a physical device, pass the development computer's LAN address with
 `--dart-define=API_PHYSICAL_DEVICE_HOST=<PC-IP>`. Do not put Neon credentials,
 SMTP credentials, or the JWT secret in the Flutter app.
+
+Choose **Appearance** from either User or Admin Settings to select Light, Dark,
+or System default. The selection is stored locally and restored on app launch.
 
 ## Firebase account migration
 

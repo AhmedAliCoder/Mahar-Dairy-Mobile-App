@@ -1,6 +1,10 @@
 # Mahar Dairy Farm Project Audit
 
-**Audited:** 2026-10-16
+**Audited:** 2026-10-19
+
+> The current audit supersedes earlier statements below where test counts or
+> canonical API coverage differ. The active API now includes animal listings,
+> moderation, admin dashboard counts, and transactional auction bidding.
 
 ## Executive summary
 
@@ -13,9 +17,10 @@ models; they must not be treated as interchangeable.
 
 The Flutter app and documented API now use a consistent authentication
 contract, including secure token storage and current-user session validation.
-The canonical API does not yet expose the marketplace routes in the Flutter
-animal/auction UI. PostgreSQL connectivity remains unverified because no Neon
-connection is configured in this worktree.
+The canonical API supports animal listings, moderation, and bidding. Orders,
+payments, chat, notifications, and complaints are not yet supported end to end.
+PostgreSQL connectivity remains unverified because no Neon connection is
+configured in this worktree.
 
 ## Current architecture
 
@@ -25,7 +30,7 @@ connection is configured in this worktree.
 - `main.dart` boots a Material app and installs Provider `UserProvider` and
   `AnimalProvider`.
 - Navigation is split into Admin and User shells, with named routes in
-  `myRoutes.dart` and a splash-screen redirect.
+  `my_routes.dart` and a splash-screen redirect.
 - UI is grouped mainly into `admin/`, `user/`, `animals/`, and
   `authentication/`; reusable widgets, themes, constants, and HTTP helpers live
   in `common/` and `utils/`.
@@ -40,23 +45,21 @@ connection is configured in this worktree.
 - **Canonical:** `server/`, an ES-module Express API using
   `pg`, bcrypt, JWT, Nodemailer, Helmet, CORS, and rate limiting. Its API
   includes health/readiness, registration/login, email verification and
-  password-reset flows, current-user/profile operations, and basic admin user
-  listing/deletion. Run it from `server/` with `npm start` (entry point:
-  `src/index.js`).
-- `server/db/migrations/001_initial_schema.sql` defines only `users` and
-  `email_codes`; it is an authentication schema, not the complete marketplace
-  schema. The Node migration runner uses a PostgreSQL advisory lock, runs each
-  migration in a transaction, and rejects changed checksums for applied files.
+  password-reset flows, current-user/profile operations, admin dashboard
+  counts, admin user listing/deletion, animal/media workflows, and auction
+  bids. Run it from `server/` with `npm start` (entry point: `src/index.js`).
+- Versioned migrations define users/email codes, animals/media, and bids. The
+  Node migration runner uses a PostgreSQL advisory lock, runs each migration in
+  a transaction, and rejects changed checksums for applied files.
 - `server/scripts/seed-owner.js` is a protected CLI bootstrap; duplicate email
   or username causes no account change and a non-zero result. Public
   registration always creates a `user`.
 - **Deprecated feature source:** `backend/`, a CommonJS Express implementation
-  with animal/media,
-  bidding, user, order, complaint, and admin routes. Its schema also includes
-  cart, chat, notifications, and password-reset tables. It uses different role
-  assumptions. Its README now warns not to run it: its optional anonymous mode
-  trusts client-supplied ownership, and its schema has conflicting appended
-  SQL. It is an inventory/source for careful porting, not a second supported
+  with animal/media, bidding, user, order, complaint, and admin routes. Its
+  schema also includes cart, chat, notifications, and password-reset tables.
+  Its README warns not to run it because its optional anonymous mode trusts
+  client-supplied ownership and its schema has conflicting appended SQL.
+  It remains an inventory/source for careful porting, not a second supported
   API.
 
 ## Existing screens and feature areas
@@ -73,11 +76,13 @@ connection is configured in this worktree.
   settings screens exist, as do animal details, image slider, bid widgets, and
   add-animal UI.
 - **Animal layer:** `AnimalModel`, add-animal service, media selection, and an
-  HTTP repository exist. The separate legacy API implements animal listing,
-  media upload, and bids; the canonical API does not.
-- **Tests:** one Flutter widget test checks the splash screen. The canonical
-  server has an auth test file. No PostgreSQL integration test or end-to-end
-  workflow test was found.
+  HTTP repository use the canonical listing, media, moderation, and bidding
+  endpoints. Orders/chat/notification UI is not yet connected to supported
+  API endpoints.
+- **Tests:** Flutter unit/widget tests and canonical API tests cover animal
+  validation, authentication, uploads, migrations, dashboard authorization,
+  and auction bids. No PostgreSQL integration test or complete end-to-end
+  workflow test is configured.
 
 ## Authentication and role status
 
@@ -116,27 +121,27 @@ connection is configured in this worktree.
 | Flutter UI and navigation | Partial | Owner shell has Dashboard, Users, Animals, Auctions, Settings; Orders moved to Settings. Other feature screens are not yet verified end to end. |
 | Authentication | Implemented at API/client contract level | bcrypt/JWT server auth and protected Owner role; Flutter uses `/api/auth/*`, secure token storage, server-validated session restore, logout and 401 clearing. Live database-backed verification remains blocked. |
 | Role management | Partial | `admin` is the protected Owner role. Public registration always creates `user`; a User can be buyer/seller without a separate seller role. |
-| PostgreSQL | Partial | Auth-only schema and readiness check exist; marketplace tables are not in canonical migrations. No Neon URL is configured, so no real connection/migration was attempted. |
-| Animal listings/media | Partial | UI/model/repository plus legacy API/schema exist; canonical API has no animal routes. |
-| Approval workflow | Partial | Legacy animal schema/routes include moderation fields; not available in canonical API. |
-| Auctions/bidding | Partial | Legacy schema and transactional bid route exist; canonical API has no auction/bid routes. |
-| Orders/payments | Partial | Screens and legacy order route/schema exist; no canonical order/payment flow or provider. |
-| Chat/notifications/complaints | Partial | UI and legacy tables/routes exist; these are not connected to the canonical API. |
+| PostgreSQL | Partial | Auth, animal/media, and bid schemas are versioned; no Neon URL is configured, so no live migration or connection was verified. |
+| Animal listings/media | Implemented at API contract level | Canonical API has listing, media upload, edit, submit, moderate, and delete routes. |
+| Approval workflow | Implemented at API contract level | Canonical API supports private pending listings and admin moderation. |
+| Auctions/bidding | Partial | Bids have a transactional route and schema; auction settlement and order creation are not implemented. |
+| Admin dashboard | Partial | User and animal listing counts come from the admin API; sales/order metrics are not available yet. |
+| Orders/payments | Missing | Entry points now show an unavailable notice; no canonical order/payment flow or provider exists. |
+| Chat/notifications/complaints | Missing | Chat and notification entry points show an unavailable notice; no canonical routes/tables exist. |
 | AI price/health prediction | Missing | No model, dataset, or inference service found. |
 | Firebase removal | Complete for runtime dependencies | No Firebase packages or code found; migration guidance remains in docs. |
-| Automated verification | Partial | Flutter widget test and four canonical API tests pass; static analysis reports three existing info-level lints. |
+| Automated verification | Partial | Flutter/API tests cover key flows; no live PostgreSQL or full-device build is configured. |
 
-## Build and runtime checks
+## Current build and runtime checks
 
-- `flutter test`: passed (1 widget test, rerun after auth/navigation edits).
-- `flutter analyze`: exited non-zero with three info-level findings:
-  - private type in a public API in `lib/admin/screen/admin_dashboard_screen.dart`;
-  - `print` calls in `lib/admin/screen/admin_dashboard_screen.dart` and
-    `lib/admin/screen/admin_home_screen/admin_home_screen.dart`.
-- After `npm ci`, all four canonical API tests pass, including registration
-  role-spoof rejection, hashed passwords, JWT profile access, admin permission
-  denial, and migration idempotency/checksum coverage. They use a mocked pool,
-  not a real PostgreSQL/Neon instance.
+- `flutter analyze`: passed with no issues.
+- `flutter test`: passed (29 tests), including theme preference persistence.
+- `npm test` in `server/`: passed (46 tests, including dashboard authorization,
+  bidding validation, and media access control); tests use a mocked pool.
+- `npm audit --omit=dev` in `server/`: reported no known production dependency
+  vulnerabilities at audit time.
+- Live PostgreSQL/Neon connection and migrations remain unverified because
+  `server/.env` and `DATABASE_URL` are not configured.
 - `server/.env` is absent and `DATABASE_URL` is unset. To configure manually,
   create a Neon project, copy its PostgreSQL URL into `server/.env`, generate
   a 32-byte JWT secret with the command in the root README, and run
@@ -150,13 +155,9 @@ connection is configured in this worktree.
    feature source is inventoried for safe porting.
 2. **Authentication integration:** test the Flutter secure-storage/session
    flow against a live API/PostgreSQL account once Neon is configured.
-3. **Canonical animal workflow:** migrate only the reviewed animal/media and
-   moderation behavior into `server/`; connect Flutter and verify pending
-   seller listings remain private.
-4. **Auctions and commerce:** implement validated transactional bidding,
-   finalization, inventory-safe orders, and accurately labelled payment
-   behavior; connect UI flows.
-5. **Remaining marketplace workflows:** complaints/evidence, notifications,
+3. **Auctions and commerce:** implement auction finalization, inventory-safe
+   orders, and accurately labelled payment behavior.
+4. **Remaining marketplace workflows:** orders, complaints/evidence, notifications,
    favorites, and role-specific user management.
 6. **AI modules:** only add predictions after obtaining documented data and
    measuring model performance; otherwise expose an honest not-trained state.
@@ -168,7 +169,7 @@ connection is configured in this worktree.
 
 The canonical API uses `server/src/index.js` (`npm start`). Its environment
 checks validate PostgreSQL URL scheme, JWT secret length, server/SMTP ports,
-and boolean SMTP settings. Initial migration covers authentication only; it
-uses advisory locking, per-migration transactions, and checksums. Owner seeding
-uses bcrypt and refuses conflicting accounts. Neon is not operationally
-verified: there is no `server/.env` or `DATABASE_URL`.
+and boolean SMTP settings. Migrations use advisory locking, per-migration
+transactions, and checksums. Owner seeding uses bcrypt and refuses conflicting
+accounts. Neon is not operationally verified: there is no `server/.env` or
+`DATABASE_URL`.

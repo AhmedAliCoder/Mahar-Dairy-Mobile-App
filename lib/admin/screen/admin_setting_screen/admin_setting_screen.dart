@@ -5,24 +5,17 @@ import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
 import 'package:mahar_dairy_farm/common/widgets/profile/profile_screen.dart';
+import 'package:mahar_dairy_farm/common/widgets/theme_mode_setting_tile.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_order_screen/admin_order_screen.dart';
+import 'package:mahar_dairy_farm/animals/add_animal_screen.dart';
 import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
 import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
-class AdminSettingScreen extends StatefulWidget {
+class AdminSettingScreen extends StatelessWidget {
   const AdminSettingScreen({super.key});
-
-  @override
-  State<AdminSettingScreen> createState() => _AdminSettingScreenState();
-}
-
-class _AdminSettingScreenState extends State<AdminSettingScreen> {
-  bool autoBidding = false;
-  bool healthMonitoring = true;
-  bool pricePrediction = true;
 
   @override
   Widget build(BuildContext context) {
@@ -74,30 +67,33 @@ class _AdminSettingScreenState extends State<AdminSettingScreen> {
 
                   TSettingMenuTile(
                     icon: Icons.pets,
-                    title: "My Cattle",
-                    subTitle: "Manage your livestock",
-                    onTap: () {},
+                    title: "Animal Listings",
+                    subTitle: "Open animal management from the dashboard",
                   ),
 
                   TSettingMenuTile(
                     icon: Icons.add,
                     title: "Add Cattle",
                     subTitle: "Upload animal for sale",
-                    onTap: () {},
+                    onTap:
+                        () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AddAnimalScreen(),
+                          ),
+                        ),
                   ),
 
                   TSettingMenuTile(
                     icon: Icons.gavel,
                     title: "Auctions",
-                    subTitle: "Manage active auctions",
-                    onTap: () {},
+                    subTitle: "Auction settlement is not available yet",
                   ),
 
                   TSettingMenuTile(
                     icon: Icons.history,
                     title: "Auction History",
-                    subTitle: "View past auctions",
-                    onTap: () {},
+                    subTitle: "Auction history is not available yet",
                   ),
 
                   TSettingMenuTile(
@@ -124,36 +120,31 @@ class _AdminSettingScreenState extends State<AdminSettingScreen> {
                   TSettingMenuTile(
                     icon: Icons.chat,
                     title: "Chat System",
-                    subTitle: "User & seller chat",
-                    onTap: () {},
+                    subTitle: "Messaging is not available yet",
                   ),
 
                   TSettingMenuTile(
                     icon: Icons.bar_chart,
                     title: "Analytics Dashboard",
-                    subTitle: "Sales performance stats",
-                    onTap: () {},
+                    subTitle: "Sales reporting is not available yet",
                   ),
 
                   TSettingMenuTile(
                     icon: Icons.account_balance_wallet,
                     title: "Earnings",
-                    subTitle: "View income & profit",
-                    onTap: () {},
+                    subTitle: "Payouts are not available yet",
                   ),
 
                   TSettingMenuTile(
                     icon: Icons.star,
                     title: "Ratings & Reviews",
-                    subTitle: "Customer feedback",
-                    onTap: () {},
+                    subTitle: "Ratings and reviews are not available yet",
                   ),
 
                   TSettingMenuTile(
                     icon: Icons.notifications,
                     title: "Notifications",
-                    subTitle: "Alerts & updates",
-                    onTap: () {},
+                    subTitle: "Notifications are not available yet",
                   ),
 
                   const SizedBox(height: TSizes.spaceBtwSection),
@@ -168,36 +159,34 @@ class _AdminSettingScreenState extends State<AdminSettingScreen> {
                   TSettingMenuTile(
                     icon: Icons.person,
                     title: "Profile",
-                    subTitle: "Manage your account",
-                    onTap: () {},
+                    subTitle: "View your account details",
+                    onTap:
+                        () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const ProfileScreen(),
+                          ),
+                        ),
                   ),
 
-                  TSettingMenuTile(
-                    icon: Icons.settings,
-                    title: "App Settings",
-                    subTitle: "Dark mode, sync, preferences",
-                    onTap: () {},
-                  ),
+                  const ThemeModeSettingTile(),
 
                   TSettingMenuTile(
                     icon: Icons.lock,
                     title: "Security",
-                    subTitle: "Password, OTP, verification",
-                    onTap: () {},
+                    subTitle: "Password changes require email recovery",
                   ),
 
                   TSettingMenuTile(
                     icon: Icons.location_on,
                     title: "Location & Delivery",
-                    subTitle: "Set delivery preferences",
-                    onTap: () {},
+                    subTitle: "Delivery preferences are not available yet",
                   ),
 
                   TSettingMenuTile(
                     icon: Icons.help_outline,
                     title: "Help & Support",
-                    subTitle: "FAQs and support center",
-                    onTap: () {},
+                    subTitle: "Support information is not configured yet",
                   ),
                   SizedBox(
                     width: double.infinity,

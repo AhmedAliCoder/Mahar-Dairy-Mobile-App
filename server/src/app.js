@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
+import path from 'node:path';
 import { authenticate, createAccessToken, createEmailCode, hashEmailCode, isEmailCodeValid, optionalAuthenticate, requireRole } from './auth.js';
 import { config } from './config.js';
 import { sendCodeEmail } from './email.js';
@@ -48,15 +49,6 @@ export function createApp({ pool, mailer = sendCodeEmail } = {}) {
   app.use(helmet());
   app.use(cors());
   app.use(express.json({ limit: '32kb' }));
-  app.use('/uploads', express.static(config.uploadDirectory, {
-    dotfiles: 'deny',
-    index: false,
-    maxAge: '7d',
-    setHeaders: (response) => {
-      response.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
-    },
-  }));
-
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
@@ -79,6 +71,43 @@ export function createApp({ pool, mailer = sendCodeEmail } = {}) {
     optionalAuthenticate,
     requireRole,
   }));
+
+  app.get('/uploads/:filename', optionalAuthenticate, async (req, res, next) => {
+    const filename = req.params.filename;
+    if (
+      path.basename(filename) !== filename ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\.(?:jpg|png|webp|mp4|mov|webm)$/i.test(filename)
+    ) {
+      return res.status(404).json({ error: 'Media not found.' });
+    }
+
+    try {
+      const result = await pool.query(
+        `SELECT a.owner_id, a.status
+         FROM animal_media m
+         JOIN animals a ON a.id = m.animal_id
+         WHERE m.file_path = $1`,
+        [`/uploads/${filename}`],
+      );
+      const listing = result.rows[0];
+      const isPublic = ['approved', 'sold', 'closed'].includes(listing?.status);
+      const isOwner = req.auth?.sub === listing?.owner_id;
+      const isAdmin = req.auth?.role === 'admin';
+      if (!listing || (!isPublic && !isOwner && !isAdmin)) {
+        return res.status(404).json({ error: 'Media not found.' });
+      }
+
+      return res.sendFile(filename, {
+        dotfiles: 'deny',
+        maxAge: isPublic ? '7d' : 0,
+        root: config.uploadDirectory,
+      }, (error) => {
+        if (error && !res.headersSent) next(error);
+      });
+    } catch (error) {
+      return next(error);
+    }
+  });
 
   app.post('/api/auth/register', authLimiter, async (req, res, next) => {
     const { fullName, username, email, phoneNumber = '', password } = req.body ?? {};
@@ -323,6 +352,29 @@ export function createApp({ pool, mailer = sendCodeEmail } = {}) {
         return res.status(401).json({ error: 'The account no longer exists.' });
       }
       return res.json({ user: serializeUser(result.rows[0]) });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.get('/api/admin/stats', authenticate, requireRole('admin'), async (_req, res, next) => {
+    try {
+      const result = await pool.query(
+        `SELECT
+           (SELECT COUNT(*) FROM users) AS total_users,
+           (SELECT COUNT(*) FROM animals) AS total_animals,
+           (SELECT COUNT(*) FROM animals WHERE status = 'pending') AS pending_animals,
+           (SELECT COUNT(*) FROM animals WHERE status = 'approved') AS approved_animals`,
+      );
+      const row = result.rows[0];
+      return res.json({
+        users: { total: Number(row.total_users) },
+        animals: {
+          total: Number(row.total_animals),
+          pending: Number(row.pending_animals),
+          approved: Number(row.approved_animals),
+        },
+      });
     } catch (error) {
       return next(error);
     }

@@ -5,11 +5,13 @@ class AnimalBasePriceText extends StatelessWidget {
   const AnimalBasePriceText({
     super.key,
     required this.price,
+    this.label = 'Price: ',
     this.isLarge = false,
     this.lineThrough = false,
   });
 
   final String price;
+  final String label;
   final bool isLarge, lineThrough;
 
   @override
@@ -26,7 +28,7 @@ class AnimalBasePriceText extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        Text("Base Price: ", style: Theme.of(context).textTheme.headlineSmall),
+        Text(label, style: Theme.of(context).textTheme.headlineSmall),
         SizedBox(width: TSizes.md),
         Text(price, style: Theme.of(context).textTheme.bodyMedium),
       ],

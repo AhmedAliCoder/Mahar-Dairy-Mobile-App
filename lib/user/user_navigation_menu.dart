@@ -18,13 +18,17 @@ class UserNavigationMenu extends StatefulWidget {
 class _UserNavigationMenuState extends State<UserNavigationMenu> {
   int selectedIndex = 0;
 
-  final List<Widget> screens = const [
-    UserHomeScreen(),
+  late final List<Widget> screens = [
+    UserHomeScreen(onNavigate: _selectScreen),
     UserOrderScreen(),
     UserAuctionScreen(),
     UserChatScreen(),
     UserSettingsScreen(),
   ];
+
+  void _selectScreen(int index) {
+    setState(() => selectedIndex = index);
+  }
 
   @override
   Widget build(BuildContext context) {

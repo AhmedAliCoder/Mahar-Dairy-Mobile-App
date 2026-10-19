@@ -5,6 +5,7 @@ import 'package:mahar_dairy_farm/animals/shortdetail_animal_card.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/search_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
+import 'package:mahar_dairy_farm/user/screens/notification/notification_screen.dart';
 import 'package:mahar_dairy_farm/common/widgets/layout/listview_layout.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
@@ -39,7 +40,14 @@ class _AdminAnimalScreenState extends State<AdminAnimalScreen> {
       appBar: TAppBar(
         title: "Manage Animal",
         actions: [
-          TNotificationIcon(onPressed: () {}, iconColor: TColors.white),
+          TNotificationIcon(
+            onPressed:
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NotificationScreen()),
+                ),
+            iconColor: TColors.white,
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton(
@@ -114,7 +122,7 @@ class _AdminAnimalScreenState extends State<AdminAnimalScreen> {
                               image: animal.mainImage,
                               breed: animal.breed,
                               animalType: animal.animalType,
-                              seller: animal.ownerId,
+                              seller: 'Seller',
                               basePrice:
                                   animal.fixedPrice.isNotEmpty
                                       ? animal.fixedPrice
@@ -131,8 +139,7 @@ class _AdminAnimalScreenState extends State<AdminAnimalScreen> {
                               aiPrice: '',
                               aiHealth: animal.health,
                               auctionDuration: Duration(
-                                minutes:
-                                    int.tryParse(animal.auctionDuration) ?? 0,
+                                days: int.tryParse(animal.auctionDuration) ?? 0,
                               ),
                             ),
                             if (animal.status == 'pending')

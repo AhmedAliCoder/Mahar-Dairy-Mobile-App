@@ -18,13 +18,17 @@ class AdminNavigationMenu extends StatefulWidget {
 class _AdminNavigationMenuState extends State<AdminNavigationMenu> {
   int selectedIndex = 0;
 
-  final List<Widget> screens = const [
-    AdminHomeScreen(),
+  late final List<Widget> screens = [
+    AdminHomeScreen(onNavigate: _selectScreen),
     AdminUserScreen(),
     AdminAnimalScreen(),
     AdminAuctionScreen(),
     AdminSettingScreen(),
   ];
+
+  void _selectScreen(int index) {
+    setState(() => selectedIndex = index);
+  }
 
   @override
   Widget build(BuildContext context) {

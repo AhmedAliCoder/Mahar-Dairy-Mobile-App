@@ -110,7 +110,7 @@ class _TSortableAnimalsState extends State<TSortableAnimals> {
       image: animal.mainImage,
       animalType: animal.animalType,
       breed: animal.breed,
-      seller: animal.ownerId,
+      seller: 'Seller',
       basePrice: price,
       gender: animal.gender,
       age: animal.age,
@@ -121,7 +121,7 @@ class _TSortableAnimalsState extends State<TSortableAnimals> {
       aiPrice: '',
       aiHealth: animal.health,
       auctionDuration: Duration(
-        minutes: int.tryParse(animal.auctionDuration) ?? 0,
+        days: int.tryParse(animal.auctionDuration) ?? 0,
       ),
     );
   }

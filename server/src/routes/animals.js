@@ -97,7 +97,9 @@ function serializeAnimal(request, row) {
   };
   return {
     id: row.id,
-    ownerId: row.owner_id,
+    ownerId: request.auth?.role === 'admin' || request.auth?.sub === row.owner_id
+      ? row.owner_id
+      : '',
     animalType: row.animal_type,
     breed: row.breed,
     gender: row.gender,
@@ -225,6 +227,118 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
     throw new Error('Animal routes require the database pool and auth middleware.');
   }
   const router = Router();
+
+  router.get('/:id/bids', optionalAuthenticate, asyncRoute(async (request, response) => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(request.params.id)) {
+      throw httpError(404, 'Animal not found.');
+    }
+    const listing = await pool.query(
+      'SELECT owner_id, status FROM animals WHERE id = $1',
+      [request.params.id],
+    );
+    const animal = listing.rows[0];
+    const maySeeBids = animal && (
+      animal.status === 'approved' ||
+      request.auth?.role === 'admin' ||
+      request.auth?.sub === animal.owner_id
+    );
+    if (!maySeeBids) throw httpError(404, 'Animal not found.');
+
+    const { rows } = await pool.query(
+      `SELECT b.id, b.amount, b.created_at, b.bidder_id, u.full_name
+       FROM bids b
+       JOIN users u ON u.id = b.bidder_id
+       WHERE b.animal_id = $1
+       ORDER BY b.amount DESC, b.created_at ASC
+       LIMIT 100`,
+      [request.params.id],
+    );
+    return response.json({
+      bids: rows.map((row) => ({
+        id: row.id,
+        bidderId: request.auth?.role === 'admin' || request.auth?.sub === row.bidder_id
+          ? row.bidder_id
+          : '',
+        bidderName: request.auth?.role === 'admin' || request.auth?.sub === row.bidder_id
+          ? row.full_name
+          : 'Bidder',
+        amount: Number(row.amount),
+        createdAt: row.created_at,
+      })),
+    });
+  }));
+
+  router.post('/:id/bids', authenticate, asyncRoute(async (request, response) => {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(request.params.id)) {
+      throw httpError(404, 'Animal not found.');
+    }
+    const rawAmount = request.body?.amount;
+    const amountText = typeof rawAmount === 'number' ? String(rawAmount) : rawAmount;
+    if (typeof amountText !== 'string' || !/^\d+(?:\.\d{1,2})?$/.test(amountText)) {
+      throw httpError(400, 'A valid bid amount is required.');
+    }
+    const amount = Number(amountText);
+    if (!Number.isFinite(amount) || amount <= 0 || amount >= 1e12) {
+      throw httpError(400, 'A valid bid amount is required.');
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const listingResult = await client.query(
+        'SELECT * FROM animals WHERE id = $1 FOR UPDATE',
+        [request.params.id],
+      );
+      const animal = listingResult.rows[0];
+      if (!animal) throw httpError(404, 'Animal not found.');
+      if (animal.sale_type !== 'auction') throw httpError(400, 'This animal is not for auction.');
+      if (animal.status !== 'approved') throw httpError(400, 'This listing is not live.');
+      if (animal.auction_end_at && new Date(animal.auction_end_at) <= new Date()) {
+        throw httpError(400, 'This auction has ended.');
+      }
+      if (animal.owner_id === request.auth.sub) {
+        throw httpError(403, 'You cannot bid on your own animal.');
+      }
+
+      const topResult = await client.query(
+        'SELECT MAX(amount) AS highest_bid FROM bids WHERE animal_id = $1',
+        [animal.id],
+      );
+      const highestBid = topResult.rows[0].highest_bid;
+      const minimumBid = highestBid === null
+        ? Number(animal.start_price)
+        : Number(highestBid) + Number(animal.bid_increment || 0);
+      if (amount < minimumBid) {
+        throw httpError(400, `Bid must be at least ${minimumBid}.`);
+      }
+
+      const bidResult = await client.query(
+        `INSERT INTO bids (animal_id, bidder_id, amount)
+         VALUES ($1, $2, $3)
+         RETURNING id, amount, created_at`,
+        [animal.id, request.auth.sub, amount],
+      );
+      await client.query('COMMIT');
+      const bid = bidResult.rows[0];
+      return response.status(201).json({
+        message: 'Bid placed.',
+        bid: {
+          id: bid.id,
+          bidderId: request.auth.sub,
+          amount: Number(bid.amount),
+          createdAt: bid.created_at,
+        },
+      });
+    } catch (error) {
+      await client.query('ROLLBACK').catch((rollbackError) => {
+        console.error('Failed to roll back bid:', rollbackError);
+      });
+      if (error.code === '23503') throw httpError(400, 'Bidder does not exist.');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }));
 
   router.get('/', optionalAuthenticate, asyncRoute(async (request, response) => {
     const values = [];

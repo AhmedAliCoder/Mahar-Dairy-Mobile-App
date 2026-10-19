@@ -4,20 +4,20 @@ import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 class TProfileMenu extends StatelessWidget {
   const TProfileMenu({
     super.key,
-    required this.onPressed,
     required this.title,
     required this.value,
-    this.icon = Icons.keyboard_arrow_right,
+    this.onPressed,
+    this.icon,
   });
 
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final String title;
   final String value;
-  final IconData icon;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return InkWell(
       onTap: onPressed,
       child: Padding(
         padding: const EdgeInsets.symmetric(
@@ -41,7 +41,10 @@ class TProfileMenu extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            Expanded(child: Icon(icon, size: 18)),
+            if (icon != null || onPressed != null)
+              Expanded(
+                child: Icon(icon ?? Icons.keyboard_arrow_right, size: 18),
+              ),
           ],
         ),
       ),

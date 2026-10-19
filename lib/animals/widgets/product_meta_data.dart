@@ -51,7 +51,7 @@ class TProductMetaData extends StatelessWidget {
             const Icon(Icons.person_outline, color: TColors.primaryColor),
             const SizedBox(width: TSizes.spaceBtwItems / 2),
             UserTitleWithVerifyIcon(
-              title: 'Seller ID: ${animal.ownerId}',
+              title: 'Seller',
               textSize: TextSizes.large,
               isVerified: false,
             ),

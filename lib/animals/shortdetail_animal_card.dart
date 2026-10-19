@@ -6,7 +6,6 @@ import 'package:mahar_dairy_farm/common/styles/shadow.dart';
 import 'package:mahar_dairy_farm/animals/widgets/animal_attribute.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/rounded_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/image/rec_rounded_image.dart';
-import 'package:mahar_dairy_farm/common/widgets/text/current_bid_price.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/product_price_text.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/animal_type_text.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/user_title_with_verify_icon.dart';
@@ -61,8 +60,24 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
   @override
   void initState() {
     super.initState();
-    remainingTime = widget.auctionDuration;
-    startTimer();
+    remainingTime = _remainingUntilAuctionEnds();
+    if (remainingTime > Duration.zero) startTimer();
+  }
+
+  Duration _remainingUntilAuctionEnds() {
+    final endAt = widget.animal?.auctionEndDateTime;
+    if (endAt == null) return widget.auctionDuration;
+    final remaining = endAt.difference(DateTime.now());
+    return remaining.isNegative ? Duration.zero : remaining;
+  }
+
+  Duration _auctionLength() {
+    final animal = widget.animal;
+    if (animal?.auctionEndDateTime != null && animal?.createdAt != null) {
+      final length = animal!.auctionEndDateTime!.difference(animal.createdAt!);
+      if (length > Duration.zero) return length;
+    }
+    return widget.auctionDuration;
   }
 
   void startTimer() {
@@ -76,6 +91,18 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
         });
       }
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant ShortDetailAnimalCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animal?.id != widget.animal?.id ||
+        oldWidget.animal?.auctionEndDateTime !=
+            widget.animal?.auctionEndDateTime) {
+      countdownTimer?.cancel();
+      remainingTime = _remainingUntilAuctionEnds();
+      if (remainingTime > Duration.zero) startTimer();
+    }
   }
 
   @override
@@ -95,6 +122,7 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
   Color getStatusColor() {
     switch (widget.status.toLowerCase()) {
       case "live":
+      case "approved":
         return Colors.red;
       case "sold":
         return Colors.green;
@@ -107,6 +135,7 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
 
   @override
   Widget build(BuildContext context) {
+    final auctionLength = _auctionLength();
     final cardAnimal =
         widget.animal ??
         AnimalModel(
@@ -123,7 +152,7 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
           saleType: 'auction',
           startPrice: widget.basePrice,
           bidIncrement: '',
-          auctionDuration: widget.auctionDuration.inMinutes.toString(),
+          auctionDuration: widget.auctionDuration.inDays.toString(),
           auctionStartDateTime: null,
           auctionEndDateTime: null,
           fixedPrice: widget.basePrice,
@@ -137,6 +166,10 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
           moderationNote: '',
           createdAt: null,
         );
+    final isLive = widget.status.toLowerCase() == 'live' ||
+        (cardAnimal.saleType == 'auction' &&
+            cardAnimal.status == 'approved' &&
+            cardAnimal.auctionEndDateTime?.isAfter(DateTime.now()) == true);
     final imageUrl =
         widget.image.isNotEmpty ? widget.image : cardAnimal.mainImage;
     final isNetworkImage = Uri.tryParse(imageUrl)?.hasScheme ?? false;
@@ -181,7 +214,7 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                       vertical: TSizes.xs,
                     ),
                     child: Text(
-                      widget.status,
+                      widget.status == 'approved' ? 'Live' : widget.status,
                       style: Theme.of(
                         context,
                       ).textTheme.labelLarge!.copyWith(color: TColors.black),
@@ -190,7 +223,7 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                 ),
 
                 /// AUCTION TIMER
-                if (widget.status.toLowerCase() == 'live')
+                if (isLive)
                   Positioned(
                     top: 10,
                     right: 10,
@@ -212,15 +245,15 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                   ),
 
                 /// PROGRESS BAR
-                if (widget.status.toLowerCase() == 'live')
+                if (isLive && auctionLength > Duration.zero)
                   Positioned(
                     bottom: 0,
                     left: 0,
                     right: 0,
                     child: LinearProgressIndicator(
-                      value:
-                          remainingTime.inSeconds /
-                          widget.auctionDuration.inSeconds,
+                      value: (remainingTime.inSeconds /
+                              auctionLength.inSeconds)
+                          .clamp(0.0, 1.0),
                       backgroundColor: Colors.white24,
                       valueColor: AlwaysStoppedAnimation(TColors.primaryColor),
                       minHeight: 4,
@@ -243,9 +276,9 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   UserTitleWithVerifyIcon(
-                    title: widget.seller,
+                    title: widget.seller.isEmpty ? 'Seller' : widget.seller,
                     textSize: TextSizes.medium,
-                    isVerified: true,
+                    isVerified: false,
                   ),
                   Row(
                     children: [
@@ -259,28 +292,6 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                         widget.location,
                         style: Theme.of(context).textTheme.labelSmall,
                       ),
-                    ],
-                  ),
-                  Divider(color: TColors.black),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    mainAxisAlignment: MainAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.currency_rupee,
-                            size: TSizes.iconSm,
-                            color: TColors.primaryColor,
-                          ),
-                          const SizedBox(width: TSizes.xs),
-                          Text(
-                            "AI Price: ${widget.aiPrice}",
-                            style: Theme.of(context).textTheme.titleMedium,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(width: TSizes.xl * 1.5),
                     ],
                   ),
                   Divider(color: TColors.black),
@@ -328,7 +339,6 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                     ],
                   ),
                   Divider(color: TColors.black),
-                  CurrentBidPriceText(currentBid: "6,00,000"),
                 ],
               ),
             ),
@@ -340,7 +350,12 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(left: TSizes.sm),
-                    child: AnimalBasePriceText(price: widget.basePrice),
+                    child: AnimalBasePriceText(
+                      price: widget.basePrice,
+                      label: cardAnimal.saleType == 'fixed'
+                          ? 'Asking price: '
+                          : 'Starting bid: ',
+                    ),
                   ),
                 ),
                 Container(
