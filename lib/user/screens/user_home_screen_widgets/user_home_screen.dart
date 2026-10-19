@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/providers/animal_provider.dart';
 import 'package:mahar_dairy_farm/animals/shortdetail_animal_card.dart';
-import 'package:mahar_dairy_farm/common/widgets/catogery/rounded_categeries.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/search_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
@@ -16,7 +15,9 @@ import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:provider/provider.dart';
 
 class UserHomeScreen extends StatefulWidget {
-  const UserHomeScreen({super.key});
+  const UserHomeScreen({super.key, required this.onNavigate});
+
+  final ValueChanged<int> onNavigate;
 
   @override
   State<UserHomeScreen> createState() => _UserHomeScreenState();
@@ -24,6 +25,7 @@ class UserHomeScreen extends StatefulWidget {
 
 class _UserHomeScreenState extends State<UserHomeScreen> {
   String? _search;
+  String? _animalType;
 
   @override
   void initState() {
@@ -70,6 +72,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     await context.read<AnimalProvider>().loadAnimals(
       publicOnly: true,
       search: _search,
+      type: _animalType,
     );
   }
 
@@ -81,6 +84,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
             () => context.read<AnimalProvider>().loadAnimals(
               publicOnly: true,
               search: _search,
+              type: _animalType,
               refresh: true,
             ),
         child: SingleChildScrollView(
@@ -128,10 +132,36 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                 child: Column(
                   children: [
                     const TSectionHeading(
-                      title: "All Catogery",
-                      showActionButton: true,
+                      title: "Animal Type",
+                      showActionButton: false,
                     ),
-                    RoundedCategeries(),
+                    DropdownButtonFormField<String?>(
+                      value: _animalType,
+                      decoration: const InputDecoration(
+                        labelText: 'Filter listings',
+                        prefixIcon: Icon(Icons.filter_list),
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('All animals'),
+                        ),
+                        ...['Cow', 'Buffalo', 'Goat', 'Sheep'].map(
+                          (type) => DropdownMenuItem<String?>(
+                            value: type,
+                            child: Text(type),
+                          ),
+                        ),
+                      ],
+                      onChanged: (type) async {
+                        setState(() => _animalType = type);
+                        await context.read<AnimalProvider>().loadAnimals(
+                          publicOnly: true,
+                          search: _search,
+                          type: type,
+                        );
+                      },
+                    ),
                     const SizedBox(height: TSizes.spaceBtwItems),
                     const TSectionHeading(
                       title: "Dashboard",
@@ -145,7 +175,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                       showActionButton: false,
                     ),
                     const SizedBox(height: TSizes.spaceBtwItems),
-                    QuickActionScreen(),
+                    QuickActionScreen(onNavigate: widget.onNavigate),
                     const SizedBox(height: TSizes.spaceBtwItems),
                     const TSectionHeading(title: "Animals"),
                     Consumer<AnimalProvider>(
@@ -163,10 +193,12 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                               children: [
                                 Text(provider.errorMessage!),
                                 TextButton(
-                                  onPressed: () => provider.loadAnimals(
-                                    publicOnly: true,
-                                    search: _search,
-                                  ),
+                                  onPressed:
+                                      () => provider.loadAnimals(
+                                        publicOnly: true,
+                                        search: _search,
+                                        type: _animalType,
+                                      ),
                                   child: const Text('Try again'),
                                 ),
                               ],
@@ -174,10 +206,12 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                           );
                         }
                         if (provider.animals.isEmpty) {
-                          return const Padding(
-                            padding: EdgeInsets.all(TSizes.md),
+                          return Padding(
+                            padding: const EdgeInsets.all(TSizes.md),
                             child: Text(
-                              'No approved animals are available right now.',
+                              _animalType == null
+                                  ? 'No approved animals are available right now.'
+                                  : 'No approved $_animalType listings are available right now.',
                             ),
                           );
                         }
@@ -191,7 +225,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                               image: animal.mainImage,
                               breed: animal.breed,
                               animalType: animal.animalType,
-                              seller: animal.ownerId,
+                              seller: 'Seller',
                               basePrice:
                                   animal.fixedPrice.isNotEmpty
                                       ? animal.fixedPrice
@@ -205,14 +239,10 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                                       ? animal.city
                                       : animal.area,
                               status: animal.status,
-                              aiPrice:
-                                  animal.fixedPrice.isNotEmpty
-                                      ? animal.fixedPrice
-                                      : animal.startPrice,
+                              aiPrice: '',
                               aiHealth: animal.health,
                               auctionDuration: Duration(
-                                minutes:
-                                    int.tryParse(animal.auctionDuration) ?? 5,
+                                days: int.tryParse(animal.auctionDuration) ?? 0,
                               ),
                             );
                           },

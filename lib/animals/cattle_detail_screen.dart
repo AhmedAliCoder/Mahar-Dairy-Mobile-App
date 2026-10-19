@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
+import 'package:mahar_dairy_farm/animals/widgets/bid_list_box.dart';
 import 'package:mahar_dairy_farm/animals/widgets/product_image_slider.dart';
 import 'package:mahar_dairy_farm/animals/widgets/product_meta_data.dart';
-import 'package:mahar_dairy_farm/animals/widgets/rating_and_share.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
@@ -133,8 +133,16 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const TRatingAndShare(),
                   TProductMetaData(animal: animal),
+                  if (animal.saleType == 'auction') ...[
+                    const SizedBox(height: TSizes.spaceBtwItems),
+                    const TSectionHeading(
+                      title: 'Auction bids',
+                      showActionButton: false,
+                    ),
+                    const SizedBox(height: TSizes.spaceBtwItems / 2),
+                    BidListBox(animalId: animal.id),
+                  ],
                   if (animal.videoUrl.isNotEmpty) ...[
                     const SizedBox(height: TSizes.spaceBtwItems),
                     const TSectionHeading(

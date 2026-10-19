@@ -2,12 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/widgets/admin_dashboard.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/widgets/admin_management.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/widgets/admin_quickaction.dart';
-import 'package:mahar_dairy_farm/animals/shortdetail_animal_card.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
 import 'package:mahar_dairy_farm/common/widgets/homeAppBar/home_appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/search_container.dart';
-import 'package:mahar_dairy_farm/common/widgets/layout/listview_layout.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
@@ -15,7 +13,9 @@ import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 // Admin Widgets (you can replace with your actual ones)
 
 class AdminHomeScreen extends StatelessWidget {
-  const AdminHomeScreen({super.key});
+  const AdminHomeScreen({super.key, this.onNavigate});
+
+  final ValueChanged<int>? onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +74,9 @@ class AdminHomeScreen extends StatelessWidget {
 
                   const SizedBox(height: TSizes.spaceBtwItems),
 
-                  const AdminQuickAction(),
+                  AdminQuickAction(
+                    onNavigate: (index) => onNavigate?.call(index),
+                  ),
                   const SizedBox(height: TSizes.spaceBtwItems),
 
                   /// MANAGEMENT SECTION
@@ -93,9 +95,7 @@ class AdminHomeScreen extends StatelessWidget {
                         title: "Users Management",
                         subtitle: "Manage users & sellers",
                         color: Colors.blue,
-                        onTap: () {
-                          print("Users tapped");
-                        },
+                        onTap: () => onNavigate?.call(1),
                       ),
 
                       const SizedBox(height: 10),
@@ -105,7 +105,7 @@ class AdminHomeScreen extends StatelessWidget {
                         title: "Animals Management",
                         subtitle: "Approve & monitor listings",
                         color: Colors.green,
-                        onTap: () {},
+                        onTap: () => onNavigate?.call(2),
                       ),
 
                       const SizedBox(height: 10),
@@ -113,38 +113,12 @@ class AdminHomeScreen extends StatelessWidget {
                       AdminManagement(
                         icon: Icons.shopping_cart,
                         title: "Orders",
-                        subtitle: "Track all transactions",
+                        subtitle: "Unavailable until the order API is implemented",
                         color: Colors.orange,
-                        onTap: () {},
+                        onTap: null,
                       ),
                     ],
                   ),
-                  TSectionHeading(title: "Animals"),
-                  TListViewLayout(
-                    itemCount: 4,
-                    itemBuilder:
-                        (context, index) => const ShortDetailAnimalCard(
-                          image: "assets/cow/cow2.jpg",
-                          breed: 'Cow',
-                          animalType: 'Cow',
-                          seller: "Meer Riaz Khan",
-                          basePrice: '250,000',
-                          gender: "female",
-                          age: '2 Years',
-                          weight: '250kg',
-                          milk: '5 liter',
-                          location: 'Nawabshah, Sindh, Pakistan',
-                          status: 'Live',
-                          aiPrice: '252,000',
-                          aiHealth: 'Good',
-                          auctionDuration: Duration(
-                            hours: 0,
-                            minutes: 5,
-                            seconds: 30,
-                          ),
-                        ),
-                  ),
-
                   const SizedBox(height: TSizes.spaceBtwSection),
                 ],
               ),

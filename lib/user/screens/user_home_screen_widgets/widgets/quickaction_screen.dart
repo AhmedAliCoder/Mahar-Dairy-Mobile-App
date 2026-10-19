@@ -4,13 +4,14 @@ import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class QuickActionScreen extends StatelessWidget {
-  const QuickActionScreen({super.key});
+  const QuickActionScreen({super.key, required this.onNavigate});
+
+  final ValueChanged<int> onNavigate;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        /// Row 1
         Row(
           children: [
             Expanded(
@@ -19,48 +20,22 @@ class QuickActionScreen extends StatelessWidget {
                 title: "Auction",
                 color: TColors.primaryColor,
                 positionIndex: 0, // circle BR
-                onTap: () {},
-              ),
-            ),
-            const SizedBox(width: TSizes.spaceBtwItems),
-            Expanded(
-              child: QuickActionCard(
-                icon: Icons.local_shipping,
-                title: "Orders",
-                color: TColors.primaryColor,
-                positionIndex: 1, // circle BR
-                onTap: () {},
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: TSizes.spaceBtwItems),
-
-        /// Row 2
-        Row(
-          children: [
-            Expanded(
-              child: QuickActionCard(
-                icon: Icons.chat,
-                title: "Chat",
-                color: TColors.primaryColor,
-                positionIndex: 2, // circle BR
-                onTap: () {},
+                onTap: () => onNavigate(2),
               ),
             ),
             const SizedBox(width: TSizes.spaceBtwItems),
             Expanded(
               child: QuickActionCard(
                 icon: Icons.settings,
-                title: "Setting",
+                title: "Settings",
                 color: TColors.primaryColor,
-                positionIndex: 3, // circle BR
-                onTap: () {},
+                positionIndex: 1, // circle BR
+                onTap: () => onNavigate(4),
               ),
             ),
           ],
         ),
+
       ],
     );
   }

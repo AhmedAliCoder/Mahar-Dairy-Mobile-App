@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/add_animal_screen.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
+import 'package:mahar_dairy_farm/user/screens/notification/notification_screen.dart';
 import 'package:mahar_dairy_farm/animals/sortable_animals.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
@@ -18,7 +19,14 @@ class AdminAuctionScreen extends StatelessWidget {
         title: "Auction",
         backgroundColor: TColors.primaryColor,
         actions: [
-          TNotificationIcon(onPressed: () {}, iconColor: TColors.white),
+          TNotificationIcon(
+            onPressed:
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const NotificationScreen()),
+                ),
+            iconColor: TColors.white,
+          ),
         ],
       ),
       body: const TSortableAnimals(),

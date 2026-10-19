@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { createServer } from 'node:http';
 import bcrypt from 'bcryptjs';
+import { createAccessToken } from '../src/auth.js';
 
 const { createApp } = await import('../src/app.js');
 
@@ -12,6 +13,16 @@ const password = 'correct-horse-battery-staple';
 
 const pool = {
   async query(sql, parameters = []) {
+    if (sql.includes('AS total_users')) {
+      return {
+        rows: [{
+          total_users: '4',
+          total_animals: '8',
+          pending_animals: '2',
+          approved_animals: '5',
+        }],
+      };
+    }
     if (sql.includes('INSERT INTO users')) {
       user = {
         id: 'b9f6a6d6-9714-4f7b-9d63-9a8c047fbbe5',
@@ -105,6 +116,20 @@ test('admin user listing rejects an ordinary user token', async () => {
   const { token } = await login.json();
   const response = await request('/api/users', null, token);
   assert.equal(response.status, 403);
+});
+
+test('admin dashboard stats require an admin token and return live listing counts', async () => {
+  const userToken = createAccessToken({ id: user.id, role: 'user' });
+  const forbidden = await request('/api/admin/stats', null, userToken);
+  assert.equal(forbidden.status, 403);
+
+  const adminToken = createAccessToken({ id: user.id, role: 'admin' });
+  const response = await request('/api/admin/stats', null, adminToken);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    users: { total: 4 },
+    animals: { total: 8, pending: 2, approved: 5 },
+  });
 });
 
 test('registration rejects missing or malformed required fields', async () => {

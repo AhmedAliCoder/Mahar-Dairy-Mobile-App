@@ -9,20 +9,16 @@ class NetworkManager {
   static final NetworkManager instance = NetworkManager._privateConstructor();
 
   final Connectivity _connectivity = Connectivity();
-  StreamSubscription<ConnectivityResult>? _connectionSubscription;
+  StreamSubscription<List<ConnectivityResult>>? _connectionSubscription;
 
-  final ValueNotifier<ConnectivityResult> connectionStatus = ValueNotifier(
-    ConnectivityResult.none,
-  );
+  final ValueNotifier<List<ConnectivityResult>> connectionStatus =
+      ValueNotifier([ConnectivityResult.none]);
 
   /// Start listening to connectivity changes
   void init() {
-    _connectionSubscription =
-        _connectivity.onConnectivityChanged.listen(
-              _updateConnectionStatus
-                  as void Function(List<ConnectivityResult> event)?,
-            )
-            as StreamSubscription<ConnectivityResult>?;
+    _connectionSubscription = _connectivity.onConnectivityChanged.listen(
+      _updateConnectionStatus,
+    );
   }
 
   /// Stop listening
@@ -31,10 +27,10 @@ class NetworkManager {
   }
 
   /// Internal update method for connection status
-  void _updateConnectionStatus(ConnectivityResult result) {
+  void _updateConnectionStatus(List<ConnectivityResult> result) {
     connectionStatus.value = result;
 
-    if (result == ConnectivityResult.none) {
+    if (result.contains(ConnectivityResult.none)) {
       // Without context, use your TLoaders with globalKey setup
       //TLoaders.warningSnackBar(title: "No Internet Connection");
     }
@@ -44,7 +40,7 @@ class NetworkManager {
   Future<bool> isConnected() async {
     try {
       final result = await _connectivity.checkConnectivity();
-      return result != ConnectivityResult.none;
+      return result.any((status) => status != ConnectivityResult.none);
     } on PlatformException {
       return false;
     }

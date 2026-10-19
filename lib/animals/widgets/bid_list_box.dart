@@ -1,31 +1,146 @@
 import 'package:flutter/material.dart';
+import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 import 'package:mahar_dairy_farm/animals/widgets/bid_card.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
-class BidListBox extends StatelessWidget {
-  const BidListBox({super.key});
+class BidListBox extends StatefulWidget {
+  const BidListBox({super.key, required this.animalId});
+
+  final String animalId;
+
+  @override
+  State<BidListBox> createState() => _BidListBoxState();
+}
+
+class _BidListBoxState extends State<BidListBox> {
+  final TextEditingController _amountController = TextEditingController();
+  late Future<List<Map<String, dynamic>>> _bids;
+  bool _isSubmitting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bids = AnimalRepository.instance.getBids(widget.animalId);
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _placeBid() async {
+    final input = _amountController.text.trim();
+    final amount =
+        RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(input)
+            ? num.tryParse(input)
+            : null;
+    if (amount == null || amount <= 0 || amount >= 1000000000000) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid bid amount.')),
+      );
+      return;
+    }
+
+    setState(() => _isSubmitting = true);
+    try {
+      await AnimalRepository.instance.placeBid(
+        animalId: widget.animalId,
+        amount: amount,
+      );
+      _amountController.clear();
+      _bids = AnimalRepository.instance.getBids(widget.animalId);
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Your bid was placed.')));
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error.toString().replaceFirst('Exception: ', '')),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 250,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.green.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: TColors.primaryColor),
-      ),
-
-      child: ListView.builder(
-        padding: EdgeInsets.zero,
-        itemCount: 10,
-        itemBuilder: (context, index) {
-          return BidItem(
-            name: "User Name ${index + 1}",
-            amount: "${100000 - ((index + 1) * 5000)}",
-          );
-        },
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _amountController,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                decoration: const InputDecoration(
+                  labelText: 'Your bid',
+                  prefixText: 'Rs. ',
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            ElevatedButton(
+              onPressed: _isSubmitting ? null : _placeBid,
+              child:
+                  _isSubmitting
+                      ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                      : const Text('Place bid'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Container(
+          height: 250,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: Colors.green.shade50,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: TColors.primaryColor),
+          ),
+          child: FutureBuilder<List<Map<String, dynamic>>>(
+            future: _bids,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text(
+                    'Could not load bids: ${snapshot.error}',
+                    textAlign: TextAlign.center,
+                  ),
+                );
+              }
+              if (!snapshot.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.data!.isEmpty) {
+                return const Center(child: Text('No bids yet.'));
+              }
+              return ListView.builder(
+                padding: EdgeInsets.zero,
+                itemCount: snapshot.data!.length,
+                itemBuilder: (context, index) {
+                  final bid = snapshot.data![index];
+                  return BidItem(
+                    name: bid['bidderName']?.toString() ?? 'Bidder',
+                    amount: bid['amount']?.toString() ?? '',
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
