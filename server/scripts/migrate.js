@@ -14,6 +14,23 @@ const migrationLockId = 184972031;
 export async function runMigrations(dbPool = pool, directory = migrationsDirectory) {
   const client = await dbPool.connect();
   try {
+    const state = await client.query(`
+      SELECT
+        to_regclass('public.schema_migrations') IS NOT NULL AS has_migration_history,
+        to_regclass('public.users') IS NOT NULL AS has_users,
+        to_regclass('public.animals') IS NOT NULL AS has_animals,
+        to_regclass('public.bids') IS NOT NULL AS has_bids
+    `);
+    const database = state.rows[0];
+    if (
+      !database.has_migration_history &&
+      (database.has_users || database.has_animals || database.has_bids)
+    ) {
+      throw new Error(
+        'Existing application tables have no migration history. Refusing to run migrations; review and use the explicit legacy upgrade command.',
+      );
+    }
+
     const files = (await readdir(directory))
       .filter((name) => name.endsWith('.sql'))
       .sort();

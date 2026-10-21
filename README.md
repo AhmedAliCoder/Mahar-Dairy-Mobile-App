@@ -11,6 +11,11 @@ Flutter application with a Node.js/Express API and PostgreSQL database hosted on
 3. From `server/`, run `npm ci`, then `npm run migrate` to apply the versioned
    PostgreSQL migrations. The original [`server/db/schema.sql`](server/db/schema.sql)
    remains available for manual/bootstrap inspection.
+   For an existing legacy database without `schema_migrations`, do not run
+   `npm run migrate` directly. Review and back up the database first; the
+   guarded `npm run migrate:legacy -- --confirm-legacy-upgrade` command is only
+   for the inspected legacy schema and must not be run without explicit
+   approval.
 4. For email verification and password-reset email, configure `SMTP_HOST`,
    `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`.
    Set `EMAIL_VERIFICATION_ENABLED=true` to require email verification during
@@ -31,6 +36,11 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 Set the output as `JWT_SECRET` in `server\.env`. The API refuses secrets shorter
 than 32 bytes. Use `DATABASE_URL` from your PostgreSQL provider; never paste the
 connection URL into Flutter or a committed file.
+The API and CLI load `server/.env` regardless of the directory they are started
+from. An operating-system or shell `DATABASE_URL` takes precedence over the
+`.env` value; clear any stale override before running a command. If you rebuild
+the provider URL manually, URL-encode reserved characters in the database
+password; copying the complete connection string from Neon avoids this issue.
 For the initial Owner account, set `SEED_OWNER_NAME`, `SEED_OWNER_USERNAME`,
 `SEED_OWNER_EMAIL`, and `SEED_OWNER_PASSWORD` in `server/.env`, then run
 `npm run seed:owner` from `server/`. The command only creates a new Owner; it refuses a
