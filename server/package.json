@@ -8,6 +8,7 @@
     "dev": "node --watch src/index.js",
     "test": "node --import ./runtime-env.js --test",
     "migrate": "node scripts/migrate.js",
+    "migrate:legacy": "node scripts/migrate-legacy.js",
     "seed:owner": "node scripts/seed-owner.js"
   },
   "engines": {
