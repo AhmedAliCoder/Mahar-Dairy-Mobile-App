@@ -42,7 +42,9 @@ const upload = multer({
     if (!expectedExtension || (extension !== expectedExtension &&
         !(file.fieldname !== 'video' && extension === '.jpeg' &&
           file.mimetype === 'image/jpeg'))) {
-      callback(uploadError(`Unsupported media type or extension for ${file.fieldname}.`));
+      callback(uploadError(file.fieldname === 'video'
+        ? 'Unsupported video type. Videos must be MP4, MOV, or WebM.'
+        : 'Unsupported image type. Images must be JPEG, PNG, or WebP.'));
       return;
     }
     callback(null, true);

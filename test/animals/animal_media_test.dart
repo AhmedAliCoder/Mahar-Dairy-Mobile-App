@@ -7,10 +7,10 @@ import 'package:mahar_dairy_farm/animals/controllers/animal_controller.dart';
 import 'package:mahar_dairy_farm/animals/utils/animal_media.dart';
 
 void main() {
-  test('sets the supported image MIME type from its filename extension', () async {
+  test('sets image type from file contents instead of the filename', () async {
     final file = await AnimalMedia.createMultipartFile(
       'mainImage',
-      await _xFile('cow.PNG', [0x89, 0x50]),
+      await _xFile('cow.PNG', [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     );
 
     expect(file.filename, 'cow.PNG');
@@ -18,24 +18,88 @@ void main() {
     expect(file.contentType.subtype, 'png');
   });
 
-  test('sets the supported video MIME type from its filename extension', () async {
+  test('sets the WebP MIME type from the RIFF image signature', () async {
     final file = await AnimalMedia.createMultipartFile(
-      'video',
-      await _xFile('animal.MOV', [0, 0]),
+      'extraImages',
+      await _xFile('cow', [
+        0x52,
+        0x49,
+        0x46,
+        0x46,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        0x57,
+        0x45,
+        0x42,
+        0x50,
+      ]),
     );
 
-    expect(file.filename, 'animal.MOV');
-    expect(file.contentType.type, 'video');
-    expect(file.contentType.subtype, 'quicktime');
+    expect(file.filename, 'cow.webp');
+    expect(file.contentType.toString(), 'image/webp');
   });
+
+  test(
+    'normalizes a web-selected image with no extension and incorrect MIME',
+    () async {
+      final bytes = Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0]);
+      final file = await AnimalMedia.createMultipartFile(
+        'mainImage',
+        XFile.fromData(
+          bytes,
+          name: 'picked-image',
+          mimeType: 'application/octet-stream',
+        ),
+      );
+
+      expect(file.filename, 'animal_image.jpg');
+      expect(file.contentType.type, 'image');
+      expect(file.contentType.subtype, 'jpeg');
+      expect(await file.finalize().toBytes(), bytes);
+    },
+  );
+
+  test(
+    'normalizes a mismatched image extension to the detected format',
+    () async {
+      final file = await AnimalMedia.createMultipartFile(
+        'extraImages',
+        await _xFile('cow.gif', [0xff, 0xd8, 0xff, 0xe0]),
+      );
+
+      expect(file.filename, 'cow.jpg');
+      expect(file.contentType.toString(), 'image/jpeg');
+    },
+  );
+
+  test(
+    'sets the supported video MIME type from its filename extension',
+    () async {
+      final file = await AnimalMedia.createMultipartFile(
+        'video',
+        await _xFile('animal.MOV', [0, 0]),
+      );
+
+      expect(file.filename, 'animal.MOV');
+      expect(file.contentType.type, 'video');
+      expect(file.contentType.subtype, 'quicktime');
+    },
+  );
 
   test('rejects unsupported media extensions', () async {
     await expectLater(
       AnimalMedia.createMultipartFile(
         'mainImage',
-        XFile('animal.gif'),
+        await _xFile('animal.jpg', [0x47, 0x49, 0x46, 0x38, 0x39, 0x61]),
       ),
-      throwsException,
+      throwsA(
+        predicate(
+          (error) =>
+              error.toString().contains('Choose a JPEG, PNG, or WebP image'),
+        ),
+      ),
     );
   });
 

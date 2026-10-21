@@ -121,7 +121,11 @@ void main() {
 
       final result = await repository.saveAnimal(
         animal: _animal(),
-        mainImage: await _xFile('cow.jpg', [0xff, 0xd8, 0xff, 0xe0]),
+        mainImage: XFile.fromData(
+          Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0]),
+          name: 'picked-image',
+          mimeType: 'application/octet-stream',
+        ),
         extraImages: [
           await _xFile('side.jpg', [0xff, 0xd8, 0xff, 0xe0]),
         ],
@@ -145,6 +149,8 @@ void main() {
       expect(sentRequest.headers['authorization'], startsWith('Bearer '));
       expect(body, contains('name="animalType"'));
       expect(body, contains('name="mainImage"'));
+      expect(body, contains('filename="animal_image.jpg"'));
+      expect(body, contains(String.fromCharCodes([0xff, 0xd8, 0xff, 0xe0])));
       expect(body, contains('name="extraImages"'));
       expect(body, contains('name="video"'));
       expect(body, contains('content-type: image/jpeg'));
