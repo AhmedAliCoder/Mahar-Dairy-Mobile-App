@@ -7,7 +7,13 @@ import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
 import 'package:mahar_dairy_farm/utils/local_storage/token_storage.dart';
 
 class ApiClient {
-  static final http.Client _client = http.Client();
+  static http.Client _client = http.Client();
+
+  @visibleForTesting
+  static http.Client get clientForTesting => _client;
+
+  @visibleForTesting
+  static set clientForTesting(http.Client client) => _client = client;
 
   static Future<Map<String, dynamic>> get(
     String path, {
@@ -68,11 +74,23 @@ class ApiClient {
       response = await http.Response.fromStream(
         await _client.send(request).timeout(const Duration(seconds: 15)),
       );
-    } on TimeoutException {
+    } on TimeoutException catch (error) {
+      if (kDebugMode) {
+        debugPrint(
+          'API request timed out: ${request.method} ${uri.origin}${uri.path} '
+          '(${error.message ?? 'timeout'})',
+        );
+      }
       throw const ApiException(
         'The server took too long to respond. Please try again.',
       );
-    } on http.ClientException {
+    } on http.ClientException catch (error) {
+      if (kDebugMode) {
+        debugPrint(
+          'API request could not reach the server: '
+          '${request.method} ${uri.origin}${uri.path} (${error.message})',
+        );
+      }
       throw const ApiException(
         'Could not reach the server. Check your connection and try again.',
       );

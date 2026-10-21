@@ -108,6 +108,22 @@ test('login returns a token and user profile; profile endpoint authenticates it'
   assert.equal((await profileResponse.json()).user.id, user.id);
 });
 
+test('login supports preflight requests from the local Flutter web origin', async () => {
+  const response = await fetch(`${baseUrl}/api/auth/login`, {
+    method: 'OPTIONS',
+    headers: {
+      origin: 'http://localhost:60970',
+      'access-control-request-method': 'POST',
+      'access-control-request-headers': 'content-type',
+    },
+  });
+
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get('access-control-allow-origin'), '*');
+  assert.match(response.headers.get('access-control-allow-methods'), /POST/);
+  assert.match(response.headers.get('access-control-allow-headers'), /content-type/i);
+});
+
 test('admin user listing rejects an ordinary user token', async () => {
   const login = await request('/api/auth/login', {
     email: 'user@example.com',

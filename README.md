@@ -60,17 +60,25 @@ workflows available through the supported server.
 
 ## Run the Flutter app
 
-The default API address is `http://10.0.2.2:5000`, for an Android emulator
-connecting to a server on the development computer. Override it for another
-device or a deployed HTTPS API:
+Flutter web defaults to `http://localhost:5000` when the browser and API run on
+the same development computer. To set it explicitly, use:
+
+```powershell
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:5000
+```
+
+The Android emulator defaults to `http://10.0.2.2:5000`. For a physical Android
+device, set `API_PHYSICAL_DEVICE_HOST` to the development computer's LAN
+address. `API_BASE_URL` can override the base address on any platform, for
+example for a deployed HTTPS API:
 
 ```powershell
 flutter run --dart-define=API_BASE_URL=https://your-api-host.example
 ```
 
-For a physical device, pass the development computer's LAN address with
-`--dart-define=API_PHYSICAL_DEVICE_HOST=<PC-IP>`. Do not put Neon credentials,
-SMTP credentials, or the JWT secret in the Flutter app.
+The API client appends `/api`, so `API_BASE_URL` should contain only the scheme,
+host, and optional port. Do not put Neon credentials, SMTP credentials, or the
+JWT secret in the Flutter app.
 
 Choose **Appearance** from either User or Admin Settings to select Light, Dark,
 or System default. The selection is stored locally and restored on app launch.
