@@ -24,6 +24,9 @@ const pool = {
     if (sql.includes('FROM animals a') && sql.includes('WHERE a.id = $1')) {
       return { rows: [animalRow()] };
     }
+    if (sql.includes('SELECT a.owner_id, a.status')) {
+      return { rows: [{ owner_id: sellerId, status: 'pending' }] };
+    }
     throw new Error(`Unexpected query in animal upload test: ${sql}`);
   },
   async connect() {
@@ -79,7 +82,8 @@ function animalRow() {
     reviewed_at: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    main_image: '/uploads/cow.jpg',
+    main_image: insertedMediaValues.find((values) => values[1] === 'main_image')?.[2] ||
+      '/uploads/cow.jpg',
     extra_images: [],
     video_url: '',
   };
@@ -201,6 +205,22 @@ test('stores the main image, extra images, and optional video with their media t
   );
 });
 
+test('returns an uploaded image URL that the listing owner can retrieve', async () => {
+  const response = await upload({ mainImage: jpg });
+  assert.equal(response.status, 201);
+
+  const { animal } = await response.json();
+  const imageResponse = await fetch(animal.mainImage, {
+    headers: {
+      authorization: `Bearer ${createAccessToken({ id: sellerId, role: 'user' })}`,
+    },
+  });
+
+  assert.equal(imageResponse.status, 200);
+  assert.match(imageResponse.headers.get('content-type'), /image\/jpeg/);
+  assert.deepEqual(Buffer.from(await imageResponse.arrayBuffer()), jpg.bytes);
+});
+
 test('accepts the maximum of four extra images and rejects a fifth', async () => {
   const accepted = await upload({
     mainImage: jpg,
@@ -296,16 +316,42 @@ test('rejects unsupported media types', async () => {
     mainImage: { filename: 'cow.gif', mime: 'image/gif', bytes: Buffer.from('GIF89a') },
   });
   assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /JPEG, PNG, or WebP/);
 });
 
-test('rejects an image whose extension, declared type, and signature disagree', async () => {
+test('rejects an image with an invalid declared MIME type', async () => {
   const response = await upload({
-    mainImage: { ...jpg, filename: 'cow.png', mime: 'image/png' },
+    mainImage: { ...jpg, mime: 'application/octet-stream' },
   });
   assert.equal(response.status, 400);
 });
 
-test('requires a main image', async () => {
+test('rejects an image whose extension, declared type, and signature disagree', async () => {
+  const response = await upload({
+    mainImage: { ...jpg, mime: 'image/png' },
+  });
+  assert.equal(response.status, 400);
+});
+
+test('rejects a missing main image', async () => {
+  const response = await upload();
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /main image is required/i);
+});
+
+test('requires a main image even when a video is uploaded', async () => {
   const response = await upload({ video: mp4 });
   assert.equal(response.status, 400);
+});
+
+test('rejects files larger than 50 MB', async () => {
+  const response = await upload({
+    mainImage: {
+      filename: 'large.jpg',
+      mime: 'image/jpeg',
+      bytes: Buffer.alloc(50 * 1024 * 1024 + 1),
+    },
+  });
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /50 MB limit/);
 });
