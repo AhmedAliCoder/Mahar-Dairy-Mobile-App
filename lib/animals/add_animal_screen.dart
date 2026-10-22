@@ -285,6 +285,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                 selectedGender = value;
 
                 controller.gender.text = value;
+                controller.milk.clear();
 
                 // Male does not have calves
                 hasCalves = null;
@@ -313,6 +314,28 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  // =========================================================
+  // MILK INFORMATION
+  // =========================================================
+
+  Widget milkInformation() {
+    if (selectedGender != 'Female') {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sectionTitle('Milk Information'),
+        buildTextField(
+          controller: controller.milk,
+          label: 'Milk / Day',
+          keyboardType: TextInputType.number,
+        ),
+      ],
     );
   }
 
@@ -853,13 +876,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
               // =================================================
               // MILK INFORMATION
               // =================================================
-              sectionTitle('Milk Information'),
-
-              buildTextField(
-                controller: controller.milk,
-                label: 'Milk / Day',
-                keyboardType: TextInputType.number,
-              ),
+              milkInformation(),
 
               // =================================================
               // SALE TYPE
