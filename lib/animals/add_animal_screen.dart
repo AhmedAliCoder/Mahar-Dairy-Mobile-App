@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mahar_dairy_farm/animals/controllers/animal_controller.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
+import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class AddAnimalScreen extends StatefulWidget {
   const AddAnimalScreen({super.key});
@@ -797,6 +798,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                   return null;
                 },
               ),
+              SizedBox(height: TSizes.sm),
 
               buildTextField(controller: controller.breed, label: 'Breed'),
 

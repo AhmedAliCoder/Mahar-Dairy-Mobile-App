@@ -64,7 +64,7 @@ class _AdminNavigationMenuState extends State<AdminNavigationMenu> {
             NavigationDestination(
               icon: Icon(Icons.home, color: Colors.white),
               selectedIcon: Icon(Icons.home, color: Colors.green),
-              label: "Dashboard",
+              label: "Home",
             ),
             NavigationDestination(
               icon: Icon(Icons.people, color: Colors.white),

@@ -6,8 +6,13 @@ import 'package:mahar_dairy_farm/animals/widgets/product_image_slider.dart';
 import 'package:mahar_dairy_farm/animals/widgets/product_meta_data.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
+import 'package:mahar_dairy_farm/orders/repositories/order_repository.dart';
+import 'package:mahar_dairy_farm/orders/screens/checkout_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_chat_screen/chat_detail_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_chat_screen/repositories/chat_repository.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 import 'package:readmore/readmore.dart';
 import 'package:video_player/video_player.dart';
 
@@ -85,6 +90,50 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
     super.dispose();
   }
 
+  Future<void> _chatWithSeller() async {
+    if (_animal == null) return;
+    try {
+      final conversation = await ChatRepository.instance.startConversation(
+        animalId: _animal!.id,
+      );
+      if (!mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChatDetailScreen(conversation: conversation),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _settleAuction() async {
+    if (_animal == null) return;
+    try {
+      await OrderRepository.instance.settleAuction(_animal!.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Auction settled into an order!')),
+      );
+      _loadAnimal();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(e.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -114,6 +163,11 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
     }
 
     final animal = _animal!;
+    final isDark = THelperFunctions.isDarkMode(context);
+    final isAuction = animal.saleType == 'auction';
+    final isSold = animal.status == 'sold';
+    final isApproved = animal.status == 'approved';
+
     return Scaffold(
       body: SingleChildScrollView(
         child: Column(
@@ -134,7 +188,32 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   TProductMetaData(animal: animal),
-                  if (animal.saleType == 'auction') ...[
+                  if (isSold) ...[
+                    const SizedBox(height: TSizes.spaceBtwItems),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(TSizes.md),
+                      decoration: BoxDecoration(
+                        color: Colors.red.shade50,
+                        border: Border.all(color: Colors.red.shade300),
+                        borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
+                      ),
+                      child: const Row(
+                        children: [
+                          Icon(Icons.check_circle, color: Colors.red),
+                          SizedBox(width: 8),
+                          Text(
+                            'This animal listing has been SOLD.',
+                            style: TextStyle(
+                              color: Colors.red,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (isAuction && !isSold) ...[
                     const SizedBox(height: TSizes.spaceBtwItems),
                     const TSectionHeading(
                       title: 'Auction bids',
@@ -206,11 +285,70 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                       color: TColors.grey,
                     ),
                   ),
-                  const SizedBox(height: TSizes.spaceBtwItems * 2),
+                  const SizedBox(height: TSizes.spaceBtwItems * 4),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: TSizes.defaultSpace,
+          vertical: TSizes.md,
+        ),
+        decoration: BoxDecoration(
+          color: isDark ? TColors.darkerGrey : Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.08),
+              blurRadius: 10,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          child: Row(
+            children: [
+              // Chat With Seller Button
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.chat_outlined),
+                  label: const Text('Contact Seller'),
+                  onPressed: _chatWithSeller,
+                ),
+              ),
+              const SizedBox(width: TSizes.spaceBtwItems),
+
+              // Action Button (Buy Now or Settle Auction)
+              if (!isAuction && isApproved && !isSold)
+                Expanded(
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.shopping_bag_outlined),
+                    label: const Text('Buy Now'),
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => CheckoutScreen(animal: animal),
+                        ),
+                      );
+                    },
+                  ),
+                )
+              else if (isAuction && isApproved && !isSold)
+                Expanded(
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.amber.shade900,
+                    ),
+                    icon: const Icon(Icons.gavel),
+                    label: const Text('Settle Auction'),
+                    onPressed: _settleAuction,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

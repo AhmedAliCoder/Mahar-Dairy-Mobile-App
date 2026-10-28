@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/widgets/admin_dashboard.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/widgets/admin_management.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/widgets/admin_quickaction.dart';
+import 'package:mahar_dairy_farm/admin/screen/admin_order_screen/admin_order_screen.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
 import 'package:mahar_dairy_farm/common/widgets/homeAppBar/home_appbar.dart';
@@ -9,8 +10,6 @@ import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/search_co
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
-
-// Admin Widgets (you can replace with your actual ones)
 
 class AdminHomeScreen extends StatelessWidget {
   const AdminHomeScreen({super.key, this.onNavigate});
@@ -87,13 +86,12 @@ class AdminHomeScreen extends StatelessWidget {
 
                   const SizedBox(height: TSizes.spaceBtwItems),
 
-                  /// Example Cards (Users, Animals, Orders)
                   Column(
                     children: [
                       AdminManagement(
                         icon: Icons.people,
                         title: "Users Management",
-                        subtitle: "Manage users & sellers",
+                        subtitle: "Manage users & accounts",
                         color: Colors.blue,
                         onTap: () => onNavigate?.call(1),
                       ),
@@ -112,10 +110,15 @@ class AdminHomeScreen extends StatelessWidget {
 
                       AdminManagement(
                         icon: Icons.shopping_cart,
-                        title: "Orders",
-                        subtitle: "Unavailable until the order API is implemented",
+                        title: "Orders Management",
+                        subtitle: "Track & fulfill customer orders",
                         color: Colors.orange,
-                        onTap: null,
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const AdminOrderScreen(),
+                          ),
+                        ),
                       ),
                     ],
                   ),

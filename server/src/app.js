@@ -8,6 +8,10 @@ import { authenticate, createAccessToken, createEmailCode, hashEmailCode, isEmai
 import { config } from './config.js';
 import { sendCodeEmail } from './email.js';
 import { createAnimalRouter } from './routes/animals.js';
+import { createNotificationService } from './notifications.js';
+import { createNotificationRouter } from './routes/notifications.js';
+import { createOrderRouter } from './routes/orders.js';
+import { createChatRouter } from './routes/chats.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const publicUserColumns = `
@@ -39,7 +43,8 @@ function validateCodeRequest({ email, code }) {
     typeof code === 'string' && /^\d{6}$/.test(code);
 }
 
-export function createApp({ pool, mailer = sendCodeEmail } = {}) {
+export function createApp({ pool, mailer = sendCodeEmail, realtime } = {}) {
+  const notificationService = createNotificationService({ pool, realtime });
   if (!pool) {
     throw new Error('A PostgreSQL pool is required.');
   }
@@ -70,6 +75,21 @@ export function createApp({ pool, mailer = sendCodeEmail } = {}) {
     authenticate,
     optionalAuthenticate,
     requireRole,
+  }));
+  app.use('/api/notifications', createNotificationRouter({
+    pool,
+    authenticate,
+  }));
+  app.use('/api/orders', createOrderRouter({
+    pool,
+    authenticate,
+    notificationService,
+  }));
+  app.use('/api/chats', createChatRouter({
+    pool,
+    authenticate,
+    notificationService,
+    realtime,
   }));
 
   app.get('/uploads/:filename', optionalAuthenticate, async (req, res, next) => {

@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:mahar_dairy_farm/user/screens/user_setting_screen_widgets/widgets/setting_menu_tile.dart';
-import 'package:mahar_dairy_farm/user/screens/user_setting_screen_widgets/widgets/user_profile_tile.dart';
+import 'package:mahar_dairy_farm/admin/screen/admin_order_screen/admin_order_screen.dart';
+import 'package:mahar_dairy_farm/animals/add_animal_screen.dart';
+import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
 import 'package:mahar_dairy_farm/common/widgets/profile/profile_screen.dart';
-import 'package:mahar_dairy_farm/common/widgets/theme_mode_setting_tile.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
-import 'package:mahar_dairy_farm/admin/screen/admin_order_screen/admin_order_screen.dart';
-import 'package:mahar_dairy_farm/animals/add_animal_screen.dart';
-import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
+import 'package:mahar_dairy_farm/common/widgets/theme_mode_setting_tile.dart';
 import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
+import 'package:mahar_dairy_farm/user/screens/notification/notification_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_chat_screen/user_chat_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_setting_screen_widgets/widgets/setting_menu_tile.dart';
+import 'package:mahar_dairy_farm/user/screens/user_setting_screen_widgets/widgets/user_profile_tile.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
@@ -30,7 +32,7 @@ class AdminSettingScreen extends StatelessWidget {
                 height: 210,
                 child: Column(
                   children: [
-                    TAppBar(
+                    const TAppBar(
                       backgroundColor: Colors.transparent,
                       title: "Setting",
                     ),
@@ -58,7 +60,7 @@ class AdminSettingScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  //  1. CATTLE & AUCTION
+                  // 1. CATTLE & AUCTION
                   const TSectionHeading(
                     title: "Cattle & Auction",
                     showActionButton: false,
@@ -68,88 +70,69 @@ class AdminSettingScreen extends StatelessWidget {
                   TSettingMenuTile(
                     icon: Icons.pets,
                     title: "Animal Listings",
-                    subTitle: "Open animal management from the dashboard",
+                    subTitle: "Open animal management from the navigation bar",
                   ),
 
                   TSettingMenuTile(
                     icon: Icons.add,
                     title: "Add Cattle",
                     subTitle: "Upload animal for sale",
-                    onTap:
-                        () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const AddAnimalScreen(),
-                          ),
-                        ),
-                  ),
-
-                  TSettingMenuTile(
-                    icon: Icons.gavel,
-                    title: "Auctions",
-                    subTitle: "Auction settlement is not available yet",
-                  ),
-
-                  TSettingMenuTile(
-                    icon: Icons.history,
-                    title: "Auction History",
-                    subTitle: "Auction history is not available yet",
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AddAnimalScreen(),
+                      ),
+                    ),
                   ),
 
                   TSettingMenuTile(
                     icon: Icons.shopping_cart,
-                    title: "Orders ",
-                    subTitle: "Manage customer orders",
-                    onTap:
-                        () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const AdminOrderScreen(),
-                          ),
-                        ),
+                    title: "Orders Management",
+                    subTitle: "Manage and fulfill customer orders",
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const AdminOrderScreen(),
+                      ),
+                    ),
                   ),
 
                   const SizedBox(height: TSizes.spaceBtwSection),
 
-                  // 2. SMART FEATURES & FINANCE
+                  // 2. SMART FEATURES & COMMUNICATION
                   const TSectionHeading(
-                    title: "Features & Finance",
+                    title: "Communication & Alerts",
                     showActionButton: false,
                   ),
                   const SizedBox(height: TSizes.spaceBtwItems),
+
                   TSettingMenuTile(
                     icon: Icons.chat,
                     title: "Chat System",
-                    subTitle: "Messaging is not available yet",
-                  ),
-
-                  TSettingMenuTile(
-                    icon: Icons.bar_chart,
-                    title: "Analytics Dashboard",
-                    subTitle: "Sales reporting is not available yet",
-                  ),
-
-                  TSettingMenuTile(
-                    icon: Icons.account_balance_wallet,
-                    title: "Earnings",
-                    subTitle: "Payouts are not available yet",
-                  ),
-
-                  TSettingMenuTile(
-                    icon: Icons.star,
-                    title: "Ratings & Reviews",
-                    subTitle: "Ratings and reviews are not available yet",
+                    subTitle: "Buyer inquiries & messaging",
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const UserChatScreen(),
+                      ),
+                    ),
                   ),
 
                   TSettingMenuTile(
                     icon: Icons.notifications,
                     title: "Notifications",
-                    subTitle: "Notifications are not available yet",
+                    subTitle: "System alerts & activity updates",
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const NotificationScreen(),
+                      ),
+                    ),
                   ),
 
                   const SizedBox(height: TSizes.spaceBtwSection),
 
-                  //  3. APP SETTINGS & SECURITY
+                  // 3. APP SETTINGS & SECURITY
                   const TSectionHeading(
                     title: "App Settings & Security",
                     showActionButton: false,
@@ -159,35 +142,19 @@ class AdminSettingScreen extends StatelessWidget {
                   TSettingMenuTile(
                     icon: Icons.person,
                     title: "Profile",
-                    subTitle: "View your account details",
-                    onTap:
-                        () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const ProfileScreen(),
-                          ),
-                        ),
+                    subTitle: "View and edit your profile",
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const ProfileScreen(),
+                      ),
+                    ),
                   ),
 
                   const ThemeModeSettingTile(),
 
-                  TSettingMenuTile(
-                    icon: Icons.lock,
-                    title: "Security",
-                    subTitle: "Password changes require email recovery",
-                  ),
+                  const SizedBox(height: TSizes.spaceBtwItems),
 
-                  TSettingMenuTile(
-                    icon: Icons.location_on,
-                    title: "Location & Delivery",
-                    subTitle: "Delivery preferences are not available yet",
-                  ),
-
-                  TSettingMenuTile(
-                    icon: Icons.help_outline,
-                    title: "Help & Support",
-                    subTitle: "Support information is not configured yet",
-                  ),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
