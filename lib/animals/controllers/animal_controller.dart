@@ -227,7 +227,7 @@ class AddAnimalController {
   // CREATE ANIMAL MODEL
   // =========================================================
 
-  AnimalModel createAnimalModel() {
+  AnimalModel createAnimalModel({List<AnimalCalf> calves = const []}) {
     return AnimalModel(
       id: '',
       ownerId: '',
@@ -253,6 +253,7 @@ class AddAnimalController {
       health: health.text.trim(),
 
       milk: milk.text.trim(),
+      calves: calves,
 
       // -----------------------------------------------------
       // SALE TYPE
@@ -301,7 +302,7 @@ class AddAnimalController {
   // ADD ANIMAL
   // =========================================================
 
-  Future<bool> addAnimal() async {
+  Future<bool> addAnimal({List<AnimalCalf> calves = const []}) async {
     try {
       if (isLoading) return false;
 
@@ -333,7 +334,7 @@ class AddAnimalController {
       // CREATE ANIMAL
       // -----------------------------------------------------
 
-      final AnimalModel animal = createAnimalModel();
+      final AnimalModel animal = createAnimalModel(calves: calves);
 
       // -----------------------------------------------------
       // SAVE TO NODE.JS + POSTGRESQL

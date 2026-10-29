@@ -83,6 +83,11 @@ class AnimalRepository {
       request.fields['weight'] = animal.weight;
       request.fields['health'] = animal.health;
       request.fields['milk'] = animal.milk;
+      if (animal.calves.isNotEmpty) {
+        request.fields['calves'] = jsonEncode(
+          animal.calves.map((calf) => calf.toJson()).toList(),
+        );
+      }
       request.fields['lactation'] = '';
 
       request.fields['saleType'] = animal.saleType;

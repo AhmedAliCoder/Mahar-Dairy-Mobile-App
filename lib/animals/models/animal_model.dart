@@ -1,3 +1,37 @@
+import 'dart:convert';
+
+class AnimalCalf {
+  const AnimalCalf({
+    required this.gender,
+    required this.color,
+    required this.age,
+    required this.weight,
+    required this.health,
+  });
+
+  final String gender;
+  final String color;
+  final String age;
+  final String weight;
+  final String health;
+
+  Map<String, dynamic> toJson() => {
+    'gender': gender,
+    'color': color,
+    'age': age,
+    'weight': weight,
+    'health': health,
+  };
+
+  factory AnimalCalf.fromJson(Map<String, dynamic> json) => AnimalCalf(
+    gender: json['gender']?.toString() ?? '',
+    color: json['color']?.toString() ?? '',
+    age: json['age']?.toString() ?? '',
+    weight: json['weight']?.toString() ?? '',
+    health: json['health']?.toString() ?? '',
+  );
+}
+
 class AnimalModel {
   final String id;
   final String ownerId;
@@ -19,6 +53,7 @@ class AnimalModel {
   final String weight;
   final String health;
   final String milk;
+  final List<AnimalCalf> calves;
 
   // =========================================================
   // SALE DETAILS
@@ -80,6 +115,7 @@ class AnimalModel {
     required this.weight,
     required this.health,
     required this.milk,
+    this.calves = const [],
 
     required this.saleType,
 
@@ -169,6 +205,8 @@ class AnimalModel {
       'weight': weight,
       'health': health,
       'milk': milk,
+      if (calves.isNotEmpty)
+        'calves': calves.map((calf) => calf.toJson()).toList(),
 
       // Sale
       'saleType': saleType,
@@ -270,6 +308,32 @@ class AnimalModel {
           extraImagesData.map((image) => image.toString()).toList();
     }
 
+    final calvesData = json['calves'];
+    List<AnimalCalf> parsedCalves = [];
+    if (calvesData is String && calvesData.isNotEmpty) {
+      final decodedCalves = jsonDecode(calvesData);
+      if (decodedCalves is List) {
+        parsedCalves =
+            decodedCalves
+                .whereType<Map>()
+                .map(
+                  (calf) => AnimalCalf.fromJson(
+                    Map<String, dynamic>.from(calf),
+                  ),
+                )
+                .toList();
+      }
+    } else if (calvesData is List) {
+      parsedCalves =
+          calvesData
+              .whereType<Map>()
+              .map(
+                (calf) =>
+                    AnimalCalf.fromJson(Map<String, dynamic>.from(calf)),
+              )
+              .toList();
+    }
+
     // ---------------------------------------------------------
     // Return Model
     // ---------------------------------------------------------
@@ -289,6 +353,7 @@ class AnimalModel {
       weight: json['weight']?.toString() ?? '',
       health: json['health']?.toString() ?? '',
       milk: json['milk']?.toString() ?? '',
+      calves: parsedCalves,
 
       // Sale
       saleType: json['saleType']?.toString() ?? 'auction',
@@ -340,6 +405,7 @@ class AnimalModel {
     String? weight,
     String? health,
     String? milk,
+    List<AnimalCalf>? calves,
 
     String? saleType,
 
@@ -378,6 +444,7 @@ class AnimalModel {
       weight: weight ?? this.weight,
       health: health ?? this.health,
       milk: milk ?? this.milk,
+      calves: calves ?? this.calves,
 
       saleType: saleType ?? this.saleType,
 

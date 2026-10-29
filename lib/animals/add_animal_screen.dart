@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mahar_dairy_farm/animals/controllers/animal_controller.dart';
+import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
@@ -681,7 +682,17 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
       // SAVE ANIMAL
       // -----------------------------------------------------
 
-      final submission = controller.addAnimal();
+      final calves = [
+        for (var i = 0; i < calfControllers.length; i++)
+          AnimalCalf(
+            gender: calfGenders[i],
+            color: calfControllers[i]['color']!.text.trim(),
+            age: calfControllers[i]['age']!.text.trim(),
+            weight: calfControllers[i]['weight']!.text.trim(),
+            health: calfControllers[i]['health']!.text.trim(),
+          ),
+      ];
+      final submission = controller.addAnimal(calves: calves);
       if (mounted) setState(() {});
       final success = await submission;
 
