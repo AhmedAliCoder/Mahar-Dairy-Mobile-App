@@ -152,7 +152,8 @@ class AnimalRepository {
               data['id']?.toString() ??
               '',
           message:
-              data['message']?.toString() ?? 'Animal listing created successfully.',
+              data['message']?.toString() ??
+              'Animal listing created successfully.',
         );
       }
 

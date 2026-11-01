@@ -6,6 +6,7 @@ import helmet from 'helmet';
 import path from 'node:path';
 import { authenticate, createAccessToken, createEmailCode, hashEmailCode, isEmailCodeValid, optionalAuthenticate, requireRole } from './auth.js';
 import { config } from './config.js';
+import { demoAccountsEnabled, isDemoUsername } from './demo-accounts.js';
 import { sendCodeEmail } from './email.js';
 import { createAnimalRouter } from './routes/animals.js';
 import { createNotificationService } from './notifications.js';
@@ -43,7 +44,12 @@ function validateCodeRequest({ email, code }) {
     typeof code === 'string' && /^\d{6}$/.test(code);
 }
 
-export function createApp({ pool, mailer = sendCodeEmail, realtime } = {}) {
+export function createApp({
+  pool,
+  mailer = sendCodeEmail,
+  realtime,
+  enableDemoAccounts,
+} = {}) {
   const notificationService = createNotificationService({ pool, realtime });
   if (!pool) {
     throw new Error('A PostgreSQL pool is required.');
@@ -186,15 +192,25 @@ export function createApp({ pool, mailer = sendCodeEmail, realtime } = {}) {
 
   app.post('/api/auth/login', authLimiter, async (req, res, next) => {
     const { email, password } = req.body ?? {};
-    if (typeof email !== 'string' || !emailPattern.test(email.trim()) || typeof password !== 'string') {
+    const identifier = typeof email === 'string' ? email.trim() : '';
+    const demoLoginAllowed = enableDemoAccounts ?? demoAccountsEnabled();
+    const demoUsernameLogin = demoLoginAllowed && isDemoUsername(identifier);
+    if (
+      !identifier ||
+      typeof password !== 'string' ||
+      (!emailPattern.test(identifier) && !demoUsernameLogin)
+    ) {
       return res.status(400).json({ error: 'A valid email and password are required.' });
     }
 
     try {
       const result = await pool.query(
-        `SELECT ${publicUserColumns}, password_hash
-         FROM users WHERE LOWER(email) = LOWER($1)`,
-        [email.trim()],
+        demoUsernameLogin
+          ? `SELECT ${publicUserColumns}, password_hash
+             FROM users WHERE LOWER(username) = LOWER($1)`
+          : `SELECT ${publicUserColumns}, password_hash
+             FROM users WHERE LOWER(email) = LOWER($1)`,
+        [identifier],
       );
       const user = result.rows[0];
       if (!user || !(await bcrypt.compare(password, user.password_hash))) {

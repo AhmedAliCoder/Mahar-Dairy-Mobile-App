@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mahar_dairy_farm/authentication/demo_accounts.dart';
 import 'package:mahar_dairy_farm/authentication/user/models/user_model.dart';
 import 'package:mahar_dairy_farm/authentication/user/providers/user_provider.dart';
 import 'package:mahar_dairy_farm/data/repositeries/authentication_repositories.dart';
@@ -7,6 +8,22 @@ import 'package:mahar_dairy_farm/utils/roles.dart';
 import 'package:provider/provider.dart';
 
 class LoginController {
+  LoginController({
+    Future<Map<String, dynamic>> Function({
+      required String email,
+      required String password,
+    })?
+    signIn,
+  }) : _signIn =
+           signIn ??
+           AuthenticationRepository.instance.signInWithEmailAndPassword;
+
+  final Future<Map<String, dynamic>> Function({
+    required String email,
+    required String password,
+  })
+  _signIn;
+
   final TextEditingController email = TextEditingController();
   final TextEditingController password = TextEditingController();
 
@@ -36,9 +53,11 @@ class LoginController {
       if (emailText.isEmpty || passwordText.isEmpty) {
         throw Exception('Please fill all fields');
       }
+      if (!DemoAccounts.isAllowedIdentifier(emailText)) {
+        throw Exception('Enter a valid email address');
+      }
 
-      final response = await AuthenticationRepository.instance
-          .signInWithEmailAndPassword(email: emailText, password: passwordText);
+      final response = await _signIn(email: emailText, password: passwordText);
       final rawUser = response['user'];
       if (rawUser is! Map<String, dynamic>) {
         throw const ApiException('The server did not return user details.');

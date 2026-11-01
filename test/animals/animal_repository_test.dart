@@ -120,7 +120,17 @@ void main() {
       );
 
       final result = await repository.saveAnimal(
-        animal: _animal(),
+        animal: _animal().copyWith(
+          calves: const [
+            AnimalCalf(
+              gender: 'Female',
+              color: 'Brown',
+              age: '6 months',
+              weight: '80 kg',
+              health: 'Good',
+            ),
+          ],
+        ),
         mainImage: XFile.fromData(
           Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0]),
           name: 'picked-image',
@@ -148,6 +158,8 @@ void main() {
       expect(sentRequest.url.path, '/api/animals');
       expect(sentRequest.headers['authorization'], startsWith('Bearer '));
       expect(body, contains('name="animalType"'));
+      expect(body, contains('name="calves"'));
+      expect(body, contains('"gender":"Female"'));
       expect(body, contains('name="mainImage"'));
       expect(body, contains('filename="animal_image.jpg"'));
       expect(body, contains(String.fromCharCodes([0xff, 0xd8, 0xff, 0xe0])));

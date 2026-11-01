@@ -311,25 +311,27 @@ class AnimalModel {
     final calvesData = json['calves'];
     List<AnimalCalf> parsedCalves = [];
     if (calvesData is String && calvesData.isNotEmpty) {
-      final decodedCalves = jsonDecode(calvesData);
-      if (decodedCalves is List) {
-        parsedCalves =
-            decodedCalves
-                .whereType<Map>()
-                .map(
-                  (calf) => AnimalCalf.fromJson(
-                    Map<String, dynamic>.from(calf),
-                  ),
-                )
-                .toList();
+      try {
+        final decodedCalves = jsonDecode(calvesData);
+        if (decodedCalves is List) {
+          parsedCalves =
+              decodedCalves
+                  .whereType<Map>()
+                  .map(
+                    (calf) =>
+                        AnimalCalf.fromJson(Map<String, dynamic>.from(calf)),
+                  )
+                  .toList();
+        }
+      } on FormatException {
+        parsedCalves = [];
       }
     } else if (calvesData is List) {
       parsedCalves =
           calvesData
               .whereType<Map>()
               .map(
-                (calf) =>
-                    AnimalCalf.fromJson(Map<String, dynamic>.from(calf)),
+                (calf) => AnimalCalf.fromJson(Map<String, dynamic>.from(calf)),
               )
               .toList();
     }

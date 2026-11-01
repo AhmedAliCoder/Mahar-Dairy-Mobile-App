@@ -65,6 +65,9 @@ function animalRow() {
     vaccination_status: '',
     vaccination_details: '',
     milk: '',
+    calves: lastAnimalInsertValues?.[25]
+      ? JSON.parse(lastAnimalInsertValues[25])
+      : [],
     lactation: '',
     breeding_info: '',
     sale_type: 'fixed',
@@ -257,6 +260,36 @@ test('stores a valid auction duration and derives its end time', async () => {
   assert.equal(lastAnimalInsertValues[16], 7);
   assert.ok(lastAnimalInsertValues[17] instanceof Date);
   assert.ok(lastAnimalInsertValues[17].getTime() >= before + 7 * 24 * 60 * 60 * 1000);
+});
+
+test('stores calf details with the animal listing', async () => {
+  const calves = [
+    {
+      gender: 'Female',
+      color: 'Brown',
+      age: '6 months',
+      weight: '80 kg',
+      health: 'Good',
+    },
+  ];
+  const response = await upload({
+    mainImage: jpg,
+    fields: { calves: JSON.stringify(calves) },
+  });
+
+  assert.equal(response.status, 201);
+  assert.deepEqual(JSON.parse(lastAnimalInsertValues[25]), calves);
+  assert.deepEqual((await response.json()).animal.calves, calves);
+});
+
+test('rejects malformed calf data before inserting a listing', async () => {
+  const response = await upload({
+    mainImage: jpg,
+    fields: { calves: 'not json' },
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(lastAnimalInsertValues, undefined);
 });
 
 test('rejects invalid auction durations before inserting a listing', async () => {

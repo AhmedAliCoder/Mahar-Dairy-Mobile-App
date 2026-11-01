@@ -110,6 +110,7 @@ function serializeAnimal(request, row) {
     vaccinationStatus: row.vaccination_status,
     vaccinationDetails: row.vaccination_details,
     milk: row.milk,
+    calves: row.calves || [],
     lactation: row.lactation,
     breedingInfo: row.breeding_info,
     saleType: row.sale_type,
@@ -193,6 +194,30 @@ function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
   const discountPrice = saleType === 'fixed'
     ? price(body.discountPrice, 'discountPrice', { optional: true })
     : null;
+  let calves = body.calves ?? [];
+  if (typeof calves === 'string') {
+    try {
+      calves = calves ? JSON.parse(calves) : [];
+    } catch {
+      throw httpError(400, 'calves must be valid JSON.');
+    }
+  }
+  if (!Array.isArray(calves) || calves.length > 5) {
+    throw httpError(400, 'calves must contain no more than five entries.');
+  }
+  calves = calves.map((calf) => {
+    if (!calf || typeof calf !== 'object' || Array.isArray(calf) ||
+        !['Male', 'Female'].includes(string(calf.gender))) {
+      throw httpError(400, 'Each calf must include a valid gender.');
+    }
+    return {
+      gender: string(calf.gender),
+      color: string(calf.color),
+      age: string(calf.age),
+      weight: string(calf.weight),
+      health: string(calf.health),
+    };
+  });
 
   if (saleType === 'auction' &&
       (!Number.isInteger(auctionDuration) || auctionDuration < 1 || auctionDuration > 90)) {
@@ -208,6 +233,7 @@ function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
     ...Object.fromEntries(
       Object.keys(textFields).map((key) => [textFields[key], string(body[key])]),
     ),
+    calves,
     saleType,
     startPrice,
     bidIncrement,
@@ -428,10 +454,12 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
           (owner_id, animal_type, breed, gender, age, color, weight, health,
            vaccination_status, vaccination_details, milk, lactation, breeding_info,
            sale_type, start_price, bid_increment, auction_duration, auction_end_at,
-           fixed_price, discount_price, city, area, description, status, reviewed_at, reviewed_by)
+           fixed_price, discount_price, city, area, description, status, reviewed_at, reviewed_by,
+           calves)
          VALUES
           ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
-           $19,$20,$21,$22,$23,$24,CASE WHEN $24 = 'approved' THEN NOW() ELSE NULL END,$25)
+           $19,$20,$21,$22,$23,$24,CASE WHEN $24 = 'approved' THEN NOW() ELSE NULL END,$25,
+           $26)
          RETURNING id`,
         [
           animal.ownerId,
@@ -459,6 +487,7 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
           animal.description,
           animal.status,
           animal.reviewedBy,
+          JSON.stringify(animal.calves),
         ],
       );
       await addMediaQuery(client, rows[0].id, files);

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/authentication/screens/login/login_controller.dart';
 import 'package:mahar_dairy_farm/authentication/screens/forgetPassword/forget_password.dart';
@@ -62,9 +63,13 @@ class _LoginScreenState extends State<LoginScreen> {
               /// EMAIL
               TextField(
                 controller: controller.email,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.email),
-                  label: Text("Email"),
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.email),
+                  label: Text(kDebugMode ? 'Email or username' : 'Email'),
+                  helperText: kDebugMode
+                      ? 'Development: admin/123 (Admin) or user/123 (User)'
+                      : null,
                 ),
               ),
 

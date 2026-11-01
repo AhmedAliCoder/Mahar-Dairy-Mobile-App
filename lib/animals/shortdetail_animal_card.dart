@@ -166,10 +166,12 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
           moderationNote: '',
           createdAt: null,
         );
-    final isLive = widget.status.toLowerCase() == 'live' ||
+    final isLive =
+        widget.status.toLowerCase() == 'live' ||
         (cardAnimal.saleType == 'auction' &&
             cardAnimal.status == 'approved' &&
             cardAnimal.auctionEndDateTime?.isAfter(DateTime.now()) == true);
+    final isFemale = cardAnimal.gender.trim().toLowerCase() == 'female';
     final imageUrl =
         widget.image.isNotEmpty ? widget.image : cardAnimal.mainImage;
     final isNetworkImage = Uri.tryParse(imageUrl)?.hasScheme ?? false;
@@ -251,8 +253,7 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                     left: 0,
                     right: 0,
                     child: LinearProgressIndicator(
-                      value: (remainingTime.inSeconds /
-                              auctionLength.inSeconds)
+                      value: (remainingTime.inSeconds / auctionLength.inSeconds)
                           .clamp(0.0, 1.0),
                       backgroundColor: Colors.white24,
                       valueColor: AlwaysStoppedAnimation(TColors.primaryColor),
@@ -328,16 +329,41 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                           text: widget.weight,
                         ),
                       ),
-                      //const SizedBox(width: TSizes.xl),
-                      Expanded(
-                        child: AnimalAttribute(
-                          icon: Icons.local_drink,
-                          title: "Milk",
-                          text: widget.milk,
+                      if (isFemale)
+                        Expanded(
+                          child: AnimalAttribute(
+                            icon: Icons.local_drink,
+                            title: "Milk",
+                            text: widget.milk,
+                          ),
                         ),
-                      ),
                     ],
                   ),
+                  if (cardAnimal.calves.isNotEmpty) ...[
+                    Divider(color: TColors.black),
+                    Text(
+                      'Calves',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: TSizes.xs),
+                    ...List.generate(cardAnimal.calves.length, (index) {
+                      final calf = cardAnimal.calves[index];
+                      final details = [
+                        if (calf.gender.isNotEmpty) calf.gender,
+                        if (calf.color.isNotEmpty) 'Color ${calf.color}',
+                        if (calf.age.isNotEmpty) 'Age ${calf.age}',
+                        if (calf.weight.isNotEmpty) 'Weight ${calf.weight}',
+                        if (calf.health.isNotEmpty) 'Health ${calf.health}',
+                      ];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: TSizes.xs),
+                        child: Text(
+                          'Calf ${index + 1}: ${details.join(', ')}',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      );
+                    }),
+                  ],
                   Divider(color: TColors.black),
                 ],
               ),
@@ -352,9 +378,10 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                     padding: const EdgeInsets.only(left: TSizes.sm),
                     child: AnimalBasePriceText(
                       price: widget.basePrice,
-                      label: cardAnimal.saleType == 'fixed'
-                          ? 'Asking price: '
-                          : 'Starting bid: ',
+                      label:
+                          cardAnimal.saleType == 'fixed'
+                              ? 'Asking price: '
+                              : 'Starting bid: ',
                     ),
                   ),
                 ),

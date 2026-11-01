@@ -90,18 +90,50 @@ class TProductMetaData extends StatelessWidget {
               title: "Weight",
               value: animal.weight,
             ),
-            AttributeCard(
-              icon: Icons.local_drink,
-              title: "Milk",
-              value: animal.milk,
-            ),
+            if (animal.gender.trim().toLowerCase() == 'female')
+              AttributeCard(
+                icon: Icons.local_drink,
+                title: "Milk",
+                value: animal.milk,
+              ),
             AttributeCard(
               icon: Icons.color_lens,
               title: "Color",
               value: animal.color,
             ),
+            if (animal.calves.isNotEmpty)
+              AttributeCard(
+                icon: Icons.pets,
+                title: "Calves",
+                value: animal.calves
+                    .map((calf) => calf.gender)
+                    .where((gender) => gender.isNotEmpty)
+                    .fold(
+                      '${animal.calves.length}',
+                      (summary, gender) => '$summary, $gender',
+                    ),
+              ),
           ],
         ),
+        if (animal.calves.isNotEmpty) ...[
+          const SizedBox(height: TSizes.spaceBtwItems / 2),
+          Text('Calf details', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: TSizes.xs),
+          ...List.generate(animal.calves.length, (index) {
+            final calf = animal.calves[index];
+            final details = [
+              if (calf.gender.isNotEmpty) calf.gender,
+              if (calf.color.isNotEmpty) 'Color ${calf.color}',
+              if (calf.age.isNotEmpty) 'Age ${calf.age}',
+              if (calf.weight.isNotEmpty) 'Weight ${calf.weight}',
+              if (calf.health.isNotEmpty) 'Health ${calf.health}',
+            ];
+            return Padding(
+              padding: const EdgeInsets.only(bottom: TSizes.xs),
+              child: Text('Calf ${index + 1}: ${details.join(', ')}'),
+            );
+          }),
+        ],
       ],
     );
   }

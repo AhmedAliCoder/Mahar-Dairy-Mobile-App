@@ -139,6 +139,39 @@ void main() {
     expect(animal.extraImages, isEmpty);
   });
 
+  test('parses and serializes calf details', () {
+    final animal = AnimalModel.fromJson({
+      'calves': [
+        {
+          'gender': 'Female',
+          'color': 'Brown',
+          'age': '6 months',
+          'weight': '80 kg',
+          'health': 'Good',
+        },
+      ],
+    });
+
+    expect(animal.calves, hasLength(1));
+    expect(animal.calves.single.gender, 'Female');
+    expect(animal.calves.single.color, 'Brown');
+    expect(animal.toJson()['calves'], [
+      {
+        'gender': 'Female',
+        'color': 'Brown',
+        'age': '6 months',
+        'weight': '80 kg',
+        'health': 'Good',
+      },
+    ]);
+  });
+
+  test('ignores malformed optional calf JSON', () {
+    final animal = AnimalModel.fromJson({'calves': 'invalid json'});
+
+    expect(animal.calves, isEmpty);
+  });
+
   test(
     'empty model supplies blank required fields and default auction type',
     () {

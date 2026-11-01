@@ -15,6 +15,9 @@ class AppRoles {
 
   static bool isAdmin(String? role) => normalize(role) == admin;
 
+  /// Buyer accounts are stored as `user` and shown as User in the app.
+  static String label(String? role) => isAdmin(role) ? 'Admin' : 'User';
+
   static Widget homeFor(String? role) {
     return isAdmin(role)
         ? const AdminNavigationMenu()

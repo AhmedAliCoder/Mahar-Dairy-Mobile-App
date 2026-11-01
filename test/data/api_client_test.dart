@@ -51,6 +51,35 @@ void main() {
     },
   );
 
+  test('login forwards a demo username through the existing auth endpoint', () async {
+    late http.Request sentRequest;
+    useClient(
+      MockClient((request) async {
+        sentRequest = request;
+        return http.Response(
+          jsonEncode({
+            'token': 'demo-token',
+            'user': {'id': 'user-1', 'username': 'user', 'role': 'user'},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final response = await ApiClient.post('auth/login', {
+      'email': 'user',
+      'password': '123',
+    });
+
+    expect(sentRequest.url.path, '/api/auth/login');
+    expect(jsonDecode(sentRequest.body), {
+      'email': 'user',
+      'password': '123',
+    });
+    expect((response['user'] as Map<String, dynamic>)['role'], 'user');
+  });
+
   test(
     'login surfaces a JSON authentication error with its HTTP status',
     () async {

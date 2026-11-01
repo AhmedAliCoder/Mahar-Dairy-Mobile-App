@@ -46,6 +46,7 @@ CREATE TABLE IF NOT EXISTS animals (
     milk TEXT NOT NULL DEFAULT '',
     lactation TEXT NOT NULL DEFAULT '',
     breeding_info TEXT NOT NULL DEFAULT '',
+    calves JSONB NOT NULL DEFAULT '[]'::jsonb,
     sale_type TEXT NOT NULL CHECK (sale_type IN ('auction', 'fixed')),
     start_price NUMERIC(14, 2) CHECK (start_price > 0),
     bid_increment NUMERIC(14, 2) CHECK (bid_increment >= 0),

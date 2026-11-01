@@ -1,0 +1,2 @@
+ALTER TABLE animals
+    ADD COLUMN IF NOT EXISTS calves JSONB NOT NULL DEFAULT '[]'::jsonb;
