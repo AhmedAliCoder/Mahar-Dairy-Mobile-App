@@ -22,6 +22,20 @@ void main() {
     expect(find.text('Please upload main image'), findsNothing);
   });
 
+  testWidgets('auction increment rules are visible and not editable', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: AddAnimalScreen()));
+
+    final note = find.text('Note: Automatic Auction Increment');
+    await tester.ensureVisible(note);
+    await tester.pumpAndSettle();
+
+    expect(note, findsOneWidget);
+    expect(find.text('PKR 0–49,999: PKR 2,000 increment.'), findsOneWidget);
+    expect(find.text('Bid Increment'), findsNothing);
+  });
+
   testWidgets('milk field is hidden for male animals and visible for females', (
     tester,
   ) async {

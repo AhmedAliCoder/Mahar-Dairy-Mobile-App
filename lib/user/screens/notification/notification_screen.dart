@@ -109,7 +109,15 @@ class _NotificationScreenState extends State<NotificationScreen> {
     try {
       await NotificationRepository.instance.deleteNotification(item.id);
       _loadNotifications();
-    } catch (_) {}
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   IconData _iconForType(String type) {

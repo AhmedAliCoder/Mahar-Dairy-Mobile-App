@@ -118,11 +118,11 @@ class AnimalModel {
 
     required this.weight,
     required this.health,
-    required this.vaccinationStatus,
-    required this.vaccinationDetails,
+    this.vaccinationStatus = '',
+    this.vaccinationDetails = '',
     required this.milk,
-    required this.lactation,
-    required this.breedingInfo,
+    this.lactation = '',
+    this.breedingInfo = '',
     this.calves = const [],
 
     required this.saleType,

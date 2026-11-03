@@ -25,6 +25,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   List<ChatMessageModel> _messages = [];
   bool _isLoading = true;
   bool _isSending = false;
+  String? _loadError;
   Timer? _pollingTimer;
 
   @override
@@ -55,13 +56,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       setState(() {
         _messages = list;
         _isLoading = false;
+        _loadError = null;
       });
       if (shouldScroll) {
         WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
       }
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      if (!silent) setState(() => _isLoading = false);
+      setState(() {
+        _isLoading = false;
+        _loadError = error.toString().replaceFirst('Exception: ', '');
+      });
     }
   }
 
@@ -79,7 +84,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     final text = _messageController.text.trim();
     if (text.isEmpty || _isSending) return;
 
-    _messageController.clear();
     setState(() => _isSending = true);
 
     try {
@@ -89,7 +93,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       );
       if (!mounted) return;
       setState(() {
+        _messageController.clear();
         _messages.add(newMsg);
+        _loadError = null;
       });
       WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
     } catch (e) {
@@ -103,6 +109,73 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     } finally {
       if (mounted) setState(() => _isSending = false);
     }
+  }
+
+  Widget _buildMessagesView() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_messages.isEmpty) {
+      return Center(
+        child:
+            _loadError == null
+                ? Text(
+                  'No messages yet. Say hello!',
+                  style: TextStyle(color: Colors.grey.shade500),
+                )
+                : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Could not load messages: $_loadError',
+                      textAlign: TextAlign.center,
+                    ),
+                    TextButton(
+                      onPressed: _loadMessages,
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                ),
+      );
+    }
+
+    return Column(
+      children: [
+        if (_loadError != null)
+          MaterialBanner(
+            content: Text('Could not refresh messages: $_loadError'),
+            actions: [
+              TextButton(onPressed: _loadMessages, child: const Text('Retry')),
+            ],
+          ),
+        Expanded(
+          child: ListView.builder(
+            controller: _scrollController,
+            padding: const EdgeInsets.all(TSizes.defaultSpace),
+            itemCount: _messages.length,
+            itemBuilder: (context, index) {
+              final msg = _messages[index];
+              final isMe = msg.senderId != widget.conversation.otherUserId;
+              final timeStr =
+                  msg.createdAt != null
+                      ? DateFormat('MMM d, yyyy hh:mm a').format(msg.createdAt!)
+                      : '';
+
+              return ChatBubble(
+                message: msg.body,
+                isMe: isMe,
+                time: timeStr,
+                senderLabel:
+                    msg.senderName.isEmpty
+                        ? ''
+                        : '${msg.senderName} · ${msg.senderRole}',
+              );
+            },
+          ),
+        ),
+      ],
+    );
   }
 
   @override
@@ -169,42 +242,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             ),
 
           // Messages View
-          Expanded(
-            child:
-                _isLoading
-                    ? const Center(child: CircularProgressIndicator())
-                    : _messages.isEmpty
-                    ? Center(
-                      child: Text(
-                        'No messages yet. Say hello!',
-                        style: TextStyle(color: Colors.grey.shade500),
-                      ),
-                    )
-                    : ListView.builder(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.all(TSizes.defaultSpace),
-                      itemCount: _messages.length,
-                      itemBuilder: (context, index) {
-                        final msg = _messages[index];
-                        final isMe =
-                            msg.senderId != widget.conversation.otherUserId;
-                        final timeStr =
-                            msg.createdAt != null
-                                ? DateFormat('hh:mm a').format(msg.createdAt!)
-                                : '';
-
-                        return ChatBubble(
-                          message: msg.body,
-                          isMe: isMe,
-                          time: timeStr,
-                          senderLabel:
-                              msg.senderName.isEmpty
-                                  ? ''
-                                  : '${msg.senderName} · ${msg.senderRole}',
-                        );
-                      },
-                    ),
-          ),
+          Expanded(child: _buildMessagesView()),
 
           // Message Input Field
           Container(

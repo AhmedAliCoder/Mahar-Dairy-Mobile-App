@@ -69,10 +69,47 @@ winner selection/order creation, and idempotency keys are not implemented.
 Public bid history masks bidder identity; an admin or the bidder may see their
 own bidder identity.
 
+For an auction with bids, the minimum next bid adds PKR 2,000 below PKR 50,000,
+PKR 5,000 from PKR 50,000, PKR 10,000 from PKR 200,000, or PKR 20,000 from
+PKR 500,000. For the first bid, the starting price is the minimum.
+
+## Admin purchase offers
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | `/api/purchase-offers` | Admin | Offer the seller's listed asking price for a pending animal |
+| GET | `/api/purchase-offers/:id` | Admin or offer seller | Read offer and animal details |
+| POST | `/api/purchase-offers/:id/respond` | Offer seller | Accept or reject `{ "action": "accept" }` / `{ "action": "reject" }` |
+| POST | `/api/purchase-offers/:id/confirm` | Admin | Confirm an accepted offer and record the purchase |
+
+Offer acceptance does not complete the purchase or represent payment.
+Confirmation records the transaction and marks the animal sold. Pending offers
+prevent conflicting active offers; row locks and database constraints protect
+the listing and transaction state.
+
+## Chat and notifications
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/api/chats` | Yes | List authorized conversations and unread counts |
+| POST | `/api/chats` | Yes | Get or create a conversation by animal or user |
+| GET | `/api/chats/:id/messages` | Conversation member | Read messages and mark incoming messages read |
+| POST | `/api/chats/:id/messages` | Conversation member | Send a text message |
+| GET | `/api/notifications` | Yes | Read recipient notifications and unread count |
+| GET | `/api/notifications/unread-count` | Yes | Read unread notification count |
+| PATCH | `/api/notifications/read-all` | Yes | Mark recipient notifications read |
+| PATCH | `/api/notifications/:id/read` | Yes | Mark one recipient notification read |
+| DELETE | `/api/notifications/:id` | Yes | Delete one recipient notification |
+
+Animal-specific conversations are unique for the animal and participant pair.
+Flutter polls chat messages; no separate paid real-time service is required.
+Notifications are persisted and link to their related animal, offer, or
+conversation.
+
 ## Operational limitations
 
-- No order, payment, payout, complaint, chat, notification, or prediction
-  endpoints are currently registered in the canonical API.
+- Payment, payout, complaint, prediction, and auction-finalization workflows are
+  not implemented in the canonical API.
 - Media URLs reference local API-server disk storage; configure durable storage
   and a public base URL before production.
 - Access tokens last seven days by default; server-side logout/revocation and
