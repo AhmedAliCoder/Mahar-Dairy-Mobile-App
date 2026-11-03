@@ -65,8 +65,8 @@ function animalRow() {
     vaccination_status: '',
     vaccination_details: '',
     milk: '',
-    calves: lastAnimalInsertValues?.[25]
-      ? JSON.parse(lastAnimalInsertValues[25])
+    calves: lastAnimalInsertValues?.[24]
+      ? JSON.parse(lastAnimalInsertValues[24])
       : [],
     lactation: '',
     breeding_info: '',
@@ -241,7 +241,7 @@ test('accepts the maximum of four extra images and rejects a fifth', async () =>
   assert.equal(insertedMediaValues.length, 0);
 });
 
-test('stores a valid auction duration and derives its end time', async () => {
+test('stores auction duration and ignores client-supplied bid increments', async () => {
   const before = Date.now();
   const response = await upload({
     mainImage: jpg,
@@ -256,10 +256,9 @@ test('stores a valid auction duration and derives its end time', async () => {
   assert.equal(response.status, 201);
   assert.equal(lastAnimalInsertValues[13], 'auction');
   assert.equal(lastAnimalInsertValues[14], 100);
-  assert.equal(lastAnimalInsertValues[15], 5);
-  assert.equal(lastAnimalInsertValues[16], 7);
-  assert.ok(lastAnimalInsertValues[17] instanceof Date);
-  assert.ok(lastAnimalInsertValues[17].getTime() >= before + 7 * 24 * 60 * 60 * 1000);
+  assert.equal(lastAnimalInsertValues[15], 7);
+  assert.ok(lastAnimalInsertValues[16] instanceof Date);
+  assert.ok(lastAnimalInsertValues[16].getTime() >= before + 7 * 24 * 60 * 60 * 1000);
 });
 
 test('stores calf details with the animal listing', async () => {
@@ -278,7 +277,7 @@ test('stores calf details with the animal listing', async () => {
   });
 
   assert.equal(response.status, 201);
-  assert.deepEqual(JSON.parse(lastAnimalInsertValues[25]), calves);
+  assert.deepEqual(JSON.parse(lastAnimalInsertValues[24]), calves);
   assert.deepEqual((await response.json()).animal.calves, calves);
 });
 
@@ -318,7 +317,7 @@ test('creates a pending listing for the authenticated user, not a posted ownerId
   });
   assert.equal(response.status, 201);
   assert.equal(lastAnimalInsertValues[0], sellerId);
-  assert.equal(lastAnimalInsertValues[23], 'pending');
+  assert.equal(lastAnimalInsertValues[22], 'pending');
 });
 
 test('rejects unauthenticated animal creation', async () => {

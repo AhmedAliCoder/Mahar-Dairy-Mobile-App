@@ -52,7 +52,11 @@ class AnimalModel {
 
   final String weight;
   final String health;
+  final String vaccinationStatus;
+  final String vaccinationDetails;
   final String milk;
+  final String lactation;
+  final String breedingInfo;
   final List<AnimalCalf> calves;
 
   // =========================================================
@@ -114,7 +118,11 @@ class AnimalModel {
 
     required this.weight,
     required this.health,
+    required this.vaccinationStatus,
+    required this.vaccinationDetails,
     required this.milk,
+    required this.lactation,
+    required this.breedingInfo,
     this.calves = const [],
 
     required this.saleType,
@@ -159,7 +167,11 @@ class AnimalModel {
 
       weight: '',
       health: '',
+      vaccinationStatus: '',
+      vaccinationDetails: '',
       milk: '',
+      lactation: '',
+      breedingInfo: '',
 
       saleType: 'auction',
 
@@ -204,7 +216,11 @@ class AnimalModel {
       // Physical / Health
       'weight': weight,
       'health': health,
+      'vaccinationStatus': vaccinationStatus,
+      'vaccinationDetails': vaccinationDetails,
       'milk': milk,
+      'lactation': lactation,
+      'breedingInfo': breedingInfo,
       if (calves.isNotEmpty)
         'calves': calves.map((calf) => calf.toJson()).toList(),
 
@@ -354,7 +370,11 @@ class AnimalModel {
       // Physical / Health
       weight: json['weight']?.toString() ?? '',
       health: json['health']?.toString() ?? '',
+      vaccinationStatus: json['vaccinationStatus']?.toString() ?? '',
+      vaccinationDetails: json['vaccinationDetails']?.toString() ?? '',
       milk: json['milk']?.toString() ?? '',
+      lactation: json['lactation']?.toString() ?? '',
+      breedingInfo: json['breedingInfo']?.toString() ?? '',
       calves: parsedCalves,
 
       // Sale
@@ -406,7 +426,11 @@ class AnimalModel {
 
     String? weight,
     String? health,
+    String? vaccinationStatus,
+    String? vaccinationDetails,
     String? milk,
+    String? lactation,
+    String? breedingInfo,
     List<AnimalCalf>? calves,
 
     String? saleType,
@@ -445,7 +469,11 @@ class AnimalModel {
 
       weight: weight ?? this.weight,
       health: health ?? this.health,
+      vaccinationStatus: vaccinationStatus ?? this.vaccinationStatus,
+      vaccinationDetails: vaccinationDetails ?? this.vaccinationDetails,
       milk: milk ?? this.milk,
+      lactation: lactation ?? this.lactation,
+      breedingInfo: breedingInfo ?? this.breedingInfo,
       calves: calves ?? this.calves,
 
       saleType: saleType ?? this.saleType,

@@ -4,6 +4,7 @@ import 'package:mahar_dairy_farm/animals/cattle_detail_screen.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/common/styles/shadow.dart';
 import 'package:mahar_dairy_farm/animals/widgets/animal_attribute.dart';
+import 'package:mahar_dairy_farm/animals/widgets/auction_countdown.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/rounded_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/image/rec_rounded_image.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/product_price_text.dart';
@@ -66,7 +67,11 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
 
   Duration _remainingUntilAuctionEnds() {
     final endAt = widget.animal?.auctionEndDateTime;
-    if (endAt == null) return widget.auctionDuration;
+    if (endAt == null) {
+      return widget.animal?.status == 'closed'
+          ? Duration.zero
+          : widget.auctionDuration;
+    }
     final remaining = endAt.difference(DateTime.now());
     return remaining.isNegative ? Duration.zero : remaining;
   }
@@ -109,14 +114,6 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
   void dispose() {
     countdownTimer?.cancel();
     super.dispose();
-  }
-
-  String formatTime(Duration duration) {
-    String twoDigits(int n) => n.toString().padLeft(2, '0');
-    final hours = twoDigits(duration.inHours);
-    final minutes = twoDigits(duration.inMinutes.remainder(60));
-    final seconds = twoDigits(duration.inSeconds.remainder(60));
-    return "$hours:$minutes:$seconds";
   }
 
   Color getStatusColor() {
@@ -166,11 +163,15 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
           moderationNote: '',
           createdAt: null,
         );
+    final isAuctionEnded =
+        cardAnimal.saleType == 'auction' &&
+        (cardAnimal.status == 'closed' ||
+            (cardAnimal.status == 'approved' &&
+                remainingTime <= Duration.zero));
     final isLive =
         widget.status.toLowerCase() == 'live' ||
         (cardAnimal.saleType == 'auction' &&
-            cardAnimal.status == 'approved' &&
-            cardAnimal.auctionEndDateTime?.isAfter(DateTime.now()) == true);
+            (cardAnimal.status == 'approved' || isAuctionEnded));
     final isFemale = cardAnimal.gender.trim().toLowerCase() == 'female';
     final imageUrl =
         widget.image.isNotEmpty ? widget.image : cardAnimal.mainImage;
@@ -216,7 +217,11 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                       vertical: TSizes.xs,
                     ),
                     child: Text(
-                      widget.status == 'approved' ? 'Live' : widget.status,
+                      isAuctionEnded
+                          ? 'Auction Ended'
+                          : widget.status == 'approved'
+                          ? 'Live'
+                          : widget.status,
                       style: Theme.of(
                         context,
                       ).textTheme.labelLarge!.copyWith(color: TColors.black),
@@ -237,7 +242,7 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                         vertical: TSizes.xs,
                       ),
                       child: Text(
-                        formatTime(remainingTime),
+                        formatAuctionRemaining(remainingTime),
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,

@@ -120,7 +120,6 @@ void main() {
     controller.health.dispose();
     controller.milk.dispose();
     controller.startPrice.dispose();
-    controller.bidIncrement.dispose();
     controller.auctionDuration.dispose();
     controller.fixedPrice.dispose();
     controller.city.dispose();

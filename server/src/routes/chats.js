@@ -29,6 +29,7 @@ function serializeConversation(request, row) {
     lastMessageAt: row.last_message_at || row.updated_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    unreadCount: Number(row.unread_count || 0),
   };
 }
 
@@ -37,6 +38,8 @@ function serializeMessage(row) {
     id: row.id,
     conversationId: row.conversation_id,
     senderId: row.sender_id,
+    senderName: row.sender_name || '',
+    senderRole: row.sender_role || '',
     body: row.body,
     createdAt: row.created_at,
     readAt: row.read_at,
@@ -60,6 +63,13 @@ const selectConversations = `
   JOIN users ua ON ua.id = c.user_a
   JOIN users ub ON ub.id = c.user_b
   LEFT JOIN animals a ON a.id = c.animal_id
+  LEFT JOIN LATERAL (
+    SELECT COUNT(*)::INT AS unread_count
+    FROM messages m
+    WHERE m.conversation_id = c.id
+      AND m.sender_id <> $1
+      AND m.read_at IS NULL
+  ) unread ON TRUE
 `;
 
 export function createChatRouter({ pool, authenticate, notificationService, realtime }) {
@@ -95,11 +105,16 @@ export function createChatRouter({ pool, authenticate, notificationService, real
     if (animalId) {
       if (!isUuid(animalId)) throw httpError(400, 'Invalid animalId.');
       const { rows } = await pool.query(
-        'SELECT id, owner_id FROM animals WHERE id = $1',
+        'SELECT id, owner_id, status FROM animals WHERE id = $1',
         [animalId],
       );
       const animal = rows[0];
       if (!animal) throw httpError(404, 'Animal not found.');
+      if (animal.status !== 'approved' &&
+          request.auth.role !== 'admin' &&
+          animal.owner_id !== me) {
+        throw httpError(404, 'Animal not found.');
+      }
       if (animal.owner_id === me) {
         throw httpError(400, 'You cannot start a chat about your own listing.');
       }
@@ -136,16 +151,31 @@ export function createChatRouter({ pool, authenticate, notificationService, real
         `
         INSERT INTO conversations (user_a, user_b, animal_id)
         VALUES ($1, $2, $3)
+        ON CONFLICT DO NOTHING
         RETURNING id
         `,
         [me, otherId, effectiveAnimalId],
       );
-      conversationId = inserted.rows[0].id;
+      conversationId = inserted.rows[0]?.id;
+      if (!conversationId) {
+        const duplicate = await pool.query(
+          `
+          SELECT id FROM conversations
+          WHERE LEAST(user_a, user_b) = LEAST($1::uuid, $2::uuid)
+            AND GREATEST(user_a, user_b) = GREATEST($1::uuid, $2::uuid)
+            AND COALESCE(animal_id, '00000000-0000-0000-0000-000000000000')
+                = COALESCE($3::uuid, '00000000-0000-0000-0000-000000000000')
+          LIMIT 1
+          `,
+          [me, otherId, effectiveAnimalId],
+        );
+        conversationId = duplicate.rows[0]?.id;
+      }
     }
 
     const { rows } = await pool.query(
-      `${selectConversations} WHERE c.id = $1`,
-      [conversationId],
+      `${selectConversations} WHERE c.id = $2`,
+      [me, conversationId],
     );
 
     return response.status(201).json({
@@ -158,11 +188,17 @@ export function createChatRouter({ pool, authenticate, notificationService, real
     const me = request.auth.sub;
 
     const convResult = await pool.query(
-      'SELECT user_a, user_b FROM conversations WHERE id = $1',
+      `SELECT c.user_a, c.user_b, c.animal_id, a.owner_id, a.status
+       FROM conversations c LEFT JOIN animals a ON a.id = c.animal_id
+       WHERE c.id = $1`,
       [request.params.id],
     );
     const conv = convResult.rows[0];
     if (!conv || (conv.user_a !== me && conv.user_b !== me)) {
+      throw httpError(404, 'Conversation not found.');
+    }
+    if (conv.animal_id && conv.status !== 'approved' &&
+        request.auth.role !== 'admin' && conv.owner_id !== me) {
       throw httpError(404, 'Conversation not found.');
     }
 
@@ -174,7 +210,9 @@ export function createChatRouter({ pool, authenticate, notificationService, real
     );
 
     const { rows } = await pool.query(
-      `SELECT * FROM messages WHERE conversation_id = $1 ORDER BY created_at ASC LIMIT 300`,
+      `SELECT m.*, u.full_name AS sender_name, u.role AS sender_role
+       FROM messages m JOIN users u ON u.id = m.sender_id
+       WHERE m.conversation_id = $1 ORDER BY m.created_at ASC LIMIT 300`,
       [request.params.id],
     );
 
@@ -191,11 +229,17 @@ export function createChatRouter({ pool, authenticate, notificationService, real
 
     const me = request.auth.sub;
     const convResult = await pool.query(
-      'SELECT user_a, user_b FROM conversations WHERE id = $1',
+      `SELECT c.user_a, c.user_b, c.animal_id, a.owner_id, a.status
+       FROM conversations c LEFT JOIN animals a ON a.id = c.animal_id
+       WHERE c.id = $1`,
       [request.params.id],
     );
     const conv = convResult.rows[0];
     if (!conv || (conv.user_a !== me && conv.user_b !== me)) {
+      throw httpError(404, 'Conversation not found.');
+    }
+    if (conv.animal_id && conv.status !== 'approved' &&
+        request.auth.role !== 'admin' && conv.owner_id !== me) {
       throw httpError(404, 'Conversation not found.');
     }
 
@@ -205,7 +249,13 @@ export function createChatRouter({ pool, authenticate, notificationService, real
        RETURNING *`,
       [request.params.id, me, body],
     );
-    const message = rows[0];
+    const messageResult = await pool.query(
+      `SELECT m.*, u.full_name AS sender_name, u.role AS sender_role
+       FROM messages m JOIN users u ON u.id = m.sender_id
+       WHERE m.id = $1`,
+      [rows[0].id],
+    );
+    const message = messageResult.rows[0];
 
     await pool.query(
       `UPDATE conversations
@@ -231,6 +281,8 @@ export function createChatRouter({ pool, authenticate, notificationService, real
         type: 'chat',
         relatedType: 'conversation',
         relatedId: request.params.id,
+        dedupeKey: `chat_message:${message.id}`,
+        required: true,
       });
     }
 
