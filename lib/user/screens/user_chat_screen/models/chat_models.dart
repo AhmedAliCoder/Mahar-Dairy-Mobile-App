@@ -11,6 +11,7 @@ class ConversationModel {
   final DateTime? lastMessageAt;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final int unreadCount;
 
   const ConversationModel({
     required this.id,
@@ -25,6 +26,7 @@ class ConversationModel {
     this.lastMessageAt,
     this.createdAt,
     this.updatedAt,
+    this.unreadCount = 0,
   });
 
   factory ConversationModel.fromJson(Map<String, dynamic> json) {
@@ -50,6 +52,7 @@ class ConversationModel {
           json['updatedAt'] != null
               ? DateTime.tryParse(json['updatedAt'].toString())
               : null,
+      unreadCount: (json['unreadCount'] as num?)?.toInt() ?? 0,
     );
   }
 }
@@ -59,6 +62,8 @@ class ChatMessageModel {
   final String conversationId;
   final String senderId;
   final String body;
+  final String senderName;
+  final String senderRole;
   final DateTime? createdAt;
   final DateTime? readAt;
 
@@ -67,6 +72,8 @@ class ChatMessageModel {
     required this.conversationId,
     required this.senderId,
     required this.body,
+    this.senderName = '',
+    this.senderRole = '',
     this.createdAt,
     this.readAt,
   });
@@ -77,6 +84,8 @@ class ChatMessageModel {
       conversationId: json['conversationId']?.toString() ?? '',
       senderId: json['senderId']?.toString() ?? '',
       body: json['body']?.toString() ?? '',
+      senderName: json['senderName']?.toString() ?? '',
+      senderRole: json['senderRole']?.toString() ?? '',
       createdAt:
           json['createdAt'] != null
               ? DateTime.tryParse(json['createdAt'].toString())

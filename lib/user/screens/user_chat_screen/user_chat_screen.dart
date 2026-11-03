@@ -55,9 +55,14 @@ class _UserChatScreenState extends State<UserChatScreen> {
                   borderRadius: BorderRadius.circular(12),
                   borderSide: BorderSide.none,
                 ),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
               ),
-              onChanged: (val) => setState(() => _searchQuery = val.trim().toLowerCase()),
+              onChanged:
+                  (val) =>
+                      setState(() => _searchQuery = val.trim().toLowerCase()),
             ),
           ),
 
@@ -79,7 +84,11 @@ class _UserChatScreenState extends State<UserChatScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.chat_bubble_outline, size: 48, color: Colors.red),
+                            const Icon(
+                              Icons.chat_bubble_outline,
+                              size: 48,
+                              color: Colors.red,
+                            ),
                             const SizedBox(height: TSizes.spaceBtwItems),
                             Text(
                               'Failed to load messages: ${snapshot.error}',
@@ -97,14 +106,23 @@ class _UserChatScreenState extends State<UserChatScreen> {
                   }
 
                   final all = snapshot.data ?? [];
-                  final list = _searchQuery.isEmpty
-                      ? all
-                      : all
-                          .where((c) =>
-                              c.otherName.toLowerCase().contains(_searchQuery) ||
-                              c.breed.toLowerCase().contains(_searchQuery) ||
-                              c.lastMessage.toLowerCase().contains(_searchQuery))
-                          .toList();
+                  final list =
+                      _searchQuery.isEmpty
+                          ? all
+                          : all
+                              .where(
+                                (c) =>
+                                    c.otherName.toLowerCase().contains(
+                                      _searchQuery,
+                                    ) ||
+                                    c.breed.toLowerCase().contains(
+                                      _searchQuery,
+                                    ) ||
+                                    c.lastMessage.toLowerCase().contains(
+                                      _searchQuery,
+                                    ),
+                              )
+                              .toList();
 
                   if (list.isEmpty) {
                     return Center(
@@ -128,9 +146,8 @@ class _UserChatScreenState extends State<UserChatScreen> {
                             const SizedBox(height: TSizes.sm),
                             Text(
                               'Tap "Chat with Seller" on any animal listing to start inquiries.',
-                              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: Colors.grey,
-                              ),
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: Colors.grey),
                               textAlign: TextAlign.center,
                             ),
                           ],
@@ -140,20 +157,28 @@ class _UserChatScreenState extends State<UserChatScreen> {
                   }
 
                   return ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: TSizes.defaultSpace),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: TSizes.defaultSpace,
+                    ),
                     itemCount: list.length,
                     separatorBuilder: (_, __) => const Divider(height: 1),
                     itemBuilder: (context, index) {
                       final item = list[index];
-                      final timeStr = item.lastMessageAt != null
-                          ? DateFormat('dd MMM').format(item.lastMessageAt!)
-                          : '';
+                      final timeStr =
+                          item.lastMessageAt != null
+                              ? DateFormat('dd MMM').format(item.lastMessageAt!)
+                              : '';
 
                       return ListTile(
-                        contentPadding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 6,
+                          horizontal: 4,
+                        ),
                         leading: CircleAvatar(
                           radius: 24,
-                          backgroundColor: TColors.primaryColor.withOpacity(0.15),
+                          backgroundColor: TColors.primaryColor.withOpacity(
+                            0.15,
+                          ),
                           child: Text(
                             item.otherName.isNotEmpty
                                 ? item.otherName[0].toUpperCase()
@@ -171,13 +196,43 @@ class _UserChatScreenState extends State<UserChatScreen> {
                             Expanded(
                               child: Text(
                                 item.otherName,
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            Text(
-                              timeStr,
-                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (item.unreadCount > 0) ...[
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: TColors.primaryColor,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      '${item.unreadCount}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Text(
+                                  timeStr,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
@@ -192,14 +247,20 @@ class _UserChatScreenState extends State<UserChatScreen> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                                color:
+                                    isDark
+                                        ? Colors.grey.shade400
+                                        : Colors.grey.shade600,
                                 fontSize: 13,
                               ),
                             ),
                             if (item.breed.isNotEmpty) ...[
                               const SizedBox(height: 4),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: TColors.primaryColor.withOpacity(0.08),
                                   borderRadius: BorderRadius.circular(4),
@@ -220,7 +281,8 @@ class _UserChatScreenState extends State<UserChatScreen> {
                           await Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => ChatDetailScreen(conversation: item),
+                              builder:
+                                  (_) => ChatDetailScreen(conversation: item),
                             ),
                           );
                           _loadConversations();

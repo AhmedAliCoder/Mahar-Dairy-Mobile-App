@@ -8,6 +8,7 @@ import {
   validateUploadedMedia,
 } from '../middleware/animal-upload.js';
 import { config } from '../config.js';
+import { minimumNextBid, requiredBidIncrement } from '../auction.js';
 
 const animalTypes = new Set(['Cow', 'Buffalo', 'Goat', 'Sheep']);
 const saleTypes = new Set(['auction', 'fixed']);
@@ -32,7 +33,6 @@ const editableFields = new Set([
   'saleType',
   ...Object.keys(textFields),
   'startPrice',
-  'bidIncrement',
   'auctionDuration',
   'fixedPrice',
   'discountPrice',
@@ -115,7 +115,7 @@ function serializeAnimal(request, row) {
     breedingInfo: row.breeding_info,
     saleType: row.sale_type,
     startPrice: row.start_price === null ? '' : String(row.start_price),
-    bidIncrement: row.bid_increment === null ? '' : String(row.bid_increment),
+    bidIncrement: '',
     auctionDuration: row.auction_duration === null ? '' : String(row.auction_duration),
     auctionEndAt: row.auction_end_at,
     fixedPrice: row.fixed_price === null ? '' : String(row.fixed_price),
@@ -182,9 +182,6 @@ function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
   const startPrice = saleType === 'auction'
     ? price(body.startPrice, 'startPrice')
     : null;
-  const bidIncrement = saleType === 'auction'
-    ? price(body.bidIncrement ?? '0', 'bidIncrement', { allowZero: true })
-    : null;
   const auctionDuration = saleType === 'auction'
     ? Number(body.auctionDuration)
     : null;
@@ -236,7 +233,6 @@ function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
     calves,
     saleType,
     startPrice,
-    bidIncrement,
     auctionDuration,
     auctionEndAt: saleType === 'auction'
       ? new Date(Date.now() + auctionDuration * 24 * 60 * 60 * 1000)
@@ -248,7 +244,13 @@ function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
   };
 }
 
-export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, requireRole }) {
+export function createAnimalRouter({
+  pool,
+  authenticate,
+  optionalAuthenticate,
+  requireRole,
+  notificationService,
+}) {
   if (!pool || !authenticate || !optionalAuthenticate || !requireRole) {
     throw new Error('Animal routes require the database pool and auth middleware.');
   }
@@ -259,7 +261,7 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
       throw httpError(404, 'Animal not found.');
     }
     const listing = await pool.query(
-      'SELECT owner_id, status FROM animals WHERE id = $1',
+      'SELECT owner_id, status, sale_type, start_price, auction_end_at FROM animals WHERE id = $1',
       [request.params.id],
     );
     const animal = listing.rows[0];
@@ -279,6 +281,10 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
        LIMIT 100`,
       [request.params.id],
     );
+    const highestBid = rows[0] ? Number(rows[0].amount) : Number(animal.start_price);
+    const minimumBid = rows.length
+      ? minimumNextBid(highestBid)
+      : minimumNextBid(Number(animal.start_price), false);
     return response.json({
       bids: rows.map((row) => ({
         id: row.id,
@@ -291,6 +297,10 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
         amount: Number(row.amount),
         createdAt: row.created_at,
       })),
+      highestBid,
+      minimumBid,
+      requiredIncrement: requiredBidIncrement(highestBid),
+      auctionEndAt: animal.auction_end_at,
     });
   }));
 
@@ -331,11 +341,15 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
         [animal.id],
       );
       const highestBid = topResult.rows[0].highest_bid;
-      const minimumBid = highestBid === null
+      const currentBid = highestBid === null
         ? Number(animal.start_price)
-        : Number(highestBid) + Number(animal.bid_increment || 0);
+        : Number(highestBid);
+      const minimumBid = minimumNextBid(currentBid, highestBid !== null);
       if (amount < minimumBid) {
-        throw httpError(400, `Bid must be at least ${minimumBid}.`);
+        throw httpError(
+          400,
+          `Your bid must be at least PKR ${minimumBid.toLocaleString('en-US')}.`,
+        );
       }
 
       const bidResult = await client.query(
@@ -453,13 +467,13 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
         `INSERT INTO animals
           (owner_id, animal_type, breed, gender, age, color, weight, health,
            vaccination_status, vaccination_details, milk, lactation, breeding_info,
-           sale_type, start_price, bid_increment, auction_duration, auction_end_at,
+           sale_type, start_price, auction_duration, auction_end_at,
            fixed_price, discount_price, city, area, description, status, reviewed_at, reviewed_by,
            calves)
          VALUES
-          ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,
-           $19,$20,$21,$22,$23,$24,CASE WHEN $24 = 'approved' THEN NOW() ELSE NULL END,$25,
-           $26)
+          ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
+           $18,$19,$20,$21,$22,$23,CASE WHEN $23 = 'approved' THEN NOW() ELSE NULL END,$24,
+           $25)
          RETURNING id`,
         [
           animal.ownerId,
@@ -477,7 +491,6 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
           animal.breeding_info,
           animal.saleType,
           animal.startPrice,
-          animal.bidIncrement,
           animal.auctionDuration,
           animal.auctionEndAt,
           animal.fixedPrice,
@@ -547,7 +560,6 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
           ? 'sale_type'
           : textFields[field] || ({
             startPrice: 'start_price',
-            bidIncrement: 'bid_increment',
             auctionDuration: 'auction_duration',
             fixedPrice: 'fixed_price',
             discountPrice: 'discount_price',
@@ -566,8 +578,7 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
         }
       } else {
         value = price(body[field], field, {
-          optional: field === 'discountPrice' || field === 'bidIncrement',
-          allowZero: field === 'bidIncrement',
+          optional: field === 'discountPrice',
         });
       }
       values.push(value);
@@ -606,16 +617,61 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
 
   router.post('/:id/moderate', authenticate, requireRole('admin'), asyncRoute(async (request, response) => {
     const action = string(request.body.action).toLowerCase();
-    const status = { approve: 'approved', reject: 'rejected', suspend: 'suspended' }[action];
-    if (!status) throw httpError(400, 'action must be approve, reject, or suspend.');
-    const updated = await pool.query(
-      `UPDATE animals SET status = $1, moderation_note = $2,
-         reviewed_at = NOW(), reviewed_by = $3, updated_at = NOW()
-       WHERE id = $4 RETURNING id`,
-      [status, string(request.body.note), request.auth.sub, request.params.id],
-    );
-    if (!updated.rows[0]) throw httpError(404, 'Animal not found.');
+    const status = {
+      approve: 'approved',
+      reject: 'rejected',
+      dismiss: 'rejected',
+      suspend: 'suspended',
+    }[action];
+    if (!status) throw httpError(400, 'action must be approve, dismiss, reject, or suspend.');
+    const client = await pool.connect();
+    let ownerId;
+    try {
+      await client.query('BEGIN');
+      const current = await client.query(
+        'SELECT owner_id, status FROM animals WHERE id = $1 FOR UPDATE',
+        [request.params.id],
+      );
+      if (!current.rows[0]) throw httpError(404, 'Animal not found.');
+      if (current.rows[0].status === 'sold') {
+        throw httpError(409, 'A purchased animal cannot be moderated.');
+      }
+      ownerId = current.rows[0].owner_id;
+      const updated = await client.query(
+        `UPDATE animals SET status = $1, moderation_note = $2,
+           reviewed_at = NOW(), reviewed_by = $3, updated_at = NOW()
+         WHERE id = $4 RETURNING id`,
+        [status, string(request.body.note), request.auth.sub, request.params.id],
+      );
+      await client.query(
+        `UPDATE purchase_offers SET status = 'cancelled', updated_at = NOW()
+         WHERE animal_id = $1 AND status IN ('pending', 'accepted')`,
+        [request.params.id],
+      );
+      await client.query('COMMIT');
+      if (!updated.rows[0]) throw httpError(404, 'Animal not found.');
+    } catch (error) {
+      await client.query('ROLLBACK').catch((rollbackError) => {
+        console.error('Failed to roll back animal moderation:', rollbackError);
+      });
+      throw error;
+    } finally {
+      client.release();
+    }
     const result = await pool.query(`${selectAnimal} WHERE a.id = $1`, [request.params.id]);
+    if (notificationService) {
+      await notificationService.notify(ownerId, {
+        title: status === 'approved' ? 'Animal approved' : 'Animal submission dismissed',
+        body: status === 'approved'
+          ? 'Your animal listing has been approved for the marketplace.'
+          : 'Your animal submission was dismissed by the Admin.',
+        type: status === 'approved' ? 'animal_approved' : 'animal_dismissed',
+        relatedType: 'animal',
+        relatedId: request.params.id,
+        dedupeKey: `animal_moderation:${request.params.id}:${status}`,
+        required: true,
+      });
+    }
     return response.json({ animal: serializeAnimal(request, result.rows[0]) });
   }));
 

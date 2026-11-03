@@ -61,8 +61,6 @@ class AddAnimalController {
 
   final TextEditingController startPrice = TextEditingController();
 
-  final TextEditingController bidIncrement = TextEditingController();
-
   final TextEditingController auctionDuration = TextEditingController();
 
   // =========================================================
@@ -117,7 +115,6 @@ class AddAnimalController {
     // clear auction-related fields.
     if (value == 'fixed') {
       startPrice.clear();
-      bidIncrement.clear();
       auctionDuration.clear();
     }
 
@@ -265,7 +262,7 @@ class AddAnimalController {
       // -----------------------------------------------------
       startPrice: startPrice.text.trim(),
 
-      bidIncrement: bidIncrement.text.trim(),
+      bidIncrement: '',
 
       auctionDuration: auctionDuration.text.trim(),
 
@@ -375,7 +372,6 @@ class AddAnimalController {
 
     // Auction
     startPrice.clear();
-    bidIncrement.clear();
     auctionDuration.clear();
 
     // Fixed
@@ -419,7 +415,6 @@ class AddAnimalController {
 
     // Auction
     startPrice.dispose();
-    bidIncrement.dispose();
     auctionDuration.dispose();
 
     // Fixed

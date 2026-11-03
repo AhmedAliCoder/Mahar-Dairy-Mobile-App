@@ -92,7 +92,6 @@ class AnimalRepository {
 
       request.fields['saleType'] = animal.saleType;
       request.fields['startPrice'] = animal.startPrice;
-      request.fields['bidIncrement'] = animal.bidIncrement;
       request.fields['auctionDuration'] = animal.auctionDuration;
       request.fields['fixedPrice'] = animal.fixedPrice;
       request.fields['discountPrice'] = '';
@@ -335,6 +334,16 @@ class AnimalRepository {
     if (response.statusCode == 200) {
       return List<Map<String, dynamic>>.from(data['bids'] ?? []);
     }
+    throw Exception(data['error'] ?? data['message'] ?? 'Failed to load bids');
+  }
+
+  Future<Map<String, dynamic>> getBidSnapshot(String animalId) async {
+    final response = await _client.get(
+      Uri.parse('$baseUrl/animals/$animalId/bids'),
+      headers: await _jsonHeaders(),
+    );
+    final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+    if (response.statusCode == 200) return Map<String, dynamic>.from(data);
     throw Exception(data['error'] ?? data['message'] ?? 'Failed to load bids');
   }
 

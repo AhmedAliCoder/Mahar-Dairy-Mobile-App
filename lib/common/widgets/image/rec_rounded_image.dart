@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mahar_dairy_farm/animals/widgets/animal_network_image.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 
 class TRoundImage extends StatelessWidget {
@@ -36,13 +37,10 @@ class TRoundImage extends StatelessWidget {
         child: SizedBox(
           height: height,
           width: width,
-          child: Image(
-            fit: fit,
-            image:
-                isNetworkImage
-                    ? NetworkImage(imageURL)
-                    : AssetImage(imageURL) as ImageProvider,
-          ),
+          child:
+              isNetworkImage
+                  ? AnimalNetworkImage(url: imageURL, fit: fit)
+                  : Image(image: AssetImage(imageURL), fit: fit),
         ),
       ),
     );

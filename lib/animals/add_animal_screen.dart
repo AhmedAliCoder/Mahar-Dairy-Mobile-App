@@ -927,16 +927,41 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                 ),
 
                 buildTextField(
-                  controller: controller.bidIncrement,
-                  label: 'Bid Increment',
-                  keyboardType: TextInputType.number,
-                ),
-
-                buildTextField(
                   controller: controller.auctionDuration,
                   label: 'Auction Duration (days)',
                   keyboardType: TextInputType.number,
                   validator: AddAnimalController.validateAuctionDuration,
+                ),
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFE8F5E9),
+                    border: Border.all(color: const Color(0xFF198754)),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Note: Automatic Auction Increment',
+                        style: TextStyle(
+                          color: Color(0xFF14532D),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 6),
+                      Text('PKR 0–49,999: PKR 2,000 increment.'),
+                      Text('PKR 50,000–199,999: PKR 5,000 increment.'),
+                      Text('PKR 200,000–499,999: PKR 10,000 increment.'),
+                      Text('PKR 500,000 and above: PKR 20,000 increment.'),
+                      SizedBox(height: 6),
+                      Text(
+                        'The increment is based on the current bid price and cannot be changed or overridden.',
+                      ),
+                    ],
+                  ),
                 ),
               ],
 

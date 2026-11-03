@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pool } from '../src/db.js';
-import { migrationsDirectory } from './migrate.js';
+import { migrationsDirectory, runMigrations } from './migrate.js';
 
 const legacyMigrationName = '004_legacy_schema_compatibility.sql';
 
@@ -133,8 +133,9 @@ export async function runLegacyMigration(
     const files = (await readdir(directory))
       .filter((name) => name.endsWith('.sql'))
       .sort();
-    if (files.at(-1) !== legacyMigrationName) {
-      throw new Error('Legacy upgrade migration must be the latest versioned migration.');
+    const legacyMigrationIndex = files.indexOf(legacyMigrationName);
+    if (legacyMigrationIndex < 0) {
+      throw new Error('Legacy upgrade migration is missing.');
     }
 
     const migrationPath = path.join(directory, legacyMigrationName);
@@ -148,7 +149,7 @@ export async function runLegacyMigration(
         applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `);
-    for (const name of files) {
+    for (const name of files.slice(0, legacyMigrationIndex + 1)) {
       const sql = await readFile(path.join(directory, name));
       const checksum = createHash('sha256').update(sql).digest('hex');
       await client.query(
@@ -164,6 +165,7 @@ export async function runLegacyMigration(
   } finally {
     client.release();
   }
+  await runMigrations(dbPool, directory);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -59,13 +59,41 @@ const pool = {
       }
       return { rows: [] };
     }
-    if (sql.includes('UPDATE animals SET status')) {
-      return { rows: [{ id: parameters.at(-1) }] };
+    if (sql.includes('INSERT INTO notifications')) {
+      return {
+        rows: [{
+          id: '60c9b212-4540-4bfc-aa64-91218b26694d',
+          user_id: parameters[0],
+          title: parameters[1],
+          body: parameters[2],
+          type: parameters[3],
+          related_entity_type: parameters[4],
+          related_entity_id: parameters[5],
+          is_read: false,
+          created_at: new Date().toISOString(),
+        }],
+      };
     }
     throw new Error(`Unexpected query in animal route test: ${sql}`);
   },
   async connect() {
-    throw new Error('Unexpected database transaction in animal route test.');
+    return {
+      async query(sql, parameters = []) {
+        statements.push({ sql, parameters });
+        if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [] };
+        if (sql.includes('SELECT owner_id, status FROM animals WHERE id = $1 FOR UPDATE')) {
+          return { rows: [animalRow('pending')] };
+        }
+        if (sql.includes('UPDATE animals SET status')) {
+          return { rows: [{ id: parameters.at(-1) }] };
+        }
+        if (sql.includes('UPDATE purchase_offers SET status')) {
+          return { rows: [] };
+        }
+        throw new Error(`Unexpected moderation transaction query: ${sql}`);
+      },
+      release() {},
+    };
   },
 };
 
