@@ -1,12 +1,22 @@
 {
     "version": "0.2.0",
     "configurations": [
-        
-
         {
-            "name": "Flutter",
+            "name": "Mahar Dairy - Android USB (set LAN IP)",
             "request": "launch",
-            "type": "dart"
+            "type": "dart",
+            "toolArgs": [
+                "--dart-define=API_BASE_URL=http://192.168.1.100:5000"
+            ]
+        },
+        {
+            "name": "Mahar Dairy - Flutter Web",
+            "request": "launch",
+            "type": "dart",
+            "deviceId": "chrome",
+            "toolArgs": [
+                "--dart-define=API_BASE_URL=http://localhost:5000"
+            ]
         }
     ]
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
+import 'package:mahar_dairy_farm/animals/widgets/animal_ai_prediction_panel.dart';
 import 'package:mahar_dairy_farm/common/widgets/cards/attribute_card.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/user_title_with_verify_icon.dart';
@@ -20,7 +21,6 @@ class TProductMetaData extends StatelessWidget {
       animal.area,
       animal.city,
     ].where((part) => part.isNotEmpty).join(', ');
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -37,6 +37,14 @@ class TProductMetaData extends StatelessWidget {
             color: TColors.primaryColor,
           ),
         ),
+        if (animal.aiPredictionStatus.isNotEmpty) ...[
+          const SizedBox(height: TSizes.sm),
+          AnimalAiPredictionPanel(
+            price: animal.aiPrice,
+            health: animal.aiHealth,
+            status: animal.aiPredictionStatus,
+          ),
+        ],
         const SizedBox(height: 5),
         Row(
           children: [

@@ -7,6 +7,7 @@ import 'customTheme/outlinedbutton.dart';
 import 'customTheme/textfieldtheme.dart';
 import 'customTheme/ttexttheme.dart';
 import 'package:flutter/material.dart';
+import '../constants/colors.dart';
 
 class TAppTheme {
   TAppTheme._();
@@ -15,8 +16,8 @@ class TAppTheme {
     useMaterial3: true,
     fontFamily: 'Poppins',
     brightness: Brightness.light,
-    primaryColor: Colors.green,
-    scaffoldBackgroundColor: Colors.white,
+    primaryColor: TColors.primaryColor,
+    scaffoldBackgroundColor: TColors.appBackground,
     textTheme: TTextTheme.lightTextTheme,
     chipTheme: TChipTheme.lightChipThemeData,
     appBarTheme: TAppBarTheme.lightAppBarTheme,
@@ -30,7 +31,7 @@ class TAppTheme {
     useMaterial3: true,
     fontFamily: 'Poppins',
     brightness: Brightness.dark,
-    primaryColor: Colors.green,
+    primaryColor: TColors.primaryColor,
     scaffoldBackgroundColor: Colors.black,
     textTheme: TTextTheme.darkTextTheme,
     chipTheme: TChipTheme.darkChipThemeData,

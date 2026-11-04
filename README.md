@@ -83,17 +83,84 @@ flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:5000
 ```
 
 The Android emulator defaults to `http://10.0.2.2:5000`. For a physical Android
-device, set `API_PHYSICAL_DEVICE_HOST` to the development computer's LAN
-address. `API_BASE_URL` can override the base address on any platform, for
-example for a deployed HTTPS API:
+device, use the development computer's Wi-Fi/LAN IPv4 address, not `localhost`,
+`127.0.0.1`, or the emulator-only `10.0.2.2` address. Find the computer's
+address with `ipconfig` (the IPv4 address on the same Wi-Fi network as the
+phone). The backend and phone must be on the same network. Set the API base
+address at build/run time; the client appends `/api`:
 
 ```powershell
+flutter run -d <device-id> --dart-define=API_BASE_URL=http://192.168.1.100:5000
+```
+
+Replace `192.168.1.100` with the computer's current LAN address. The
+`API_PHYSICAL_DEVICE_HOST` define is also supported for a non-web build if you
+prefer to retain the default port. `API_BASE_URL` takes precedence and works
+consistently for web, emulator, physical device, and production:
+
+```powershell
+# Android emulator
+flutter run -d <emulator-id> --dart-define=API_BASE_URL=http://10.0.2.2:5000
+
+# Flutter web on the same computer as the API
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:5000
+
+# Production (use HTTPS)
 flutter run --dart-define=API_BASE_URL=https://your-api-host.example
 ```
 
-The API client appends `/api`, so `API_BASE_URL` should contain only the scheme,
-host, and optional port. Do not put Neon credentials, SMTP credentials, or the
-JWT secret in the Flutter app.
+Do not include `/api` in `API_BASE_URL` and do not put Neon credentials, SMTP
+credentials, or the JWT secret in the Flutter app. Android cleartext HTTP is
+enabled in the debug manifest only; release builds must use HTTPS.
+
+### Run and debug on a physical Android phone over USB
+
+1. Install Android Studio/Android SDK and the device manufacturer's Windows USB
+   driver if Windows does not recognize the phone. On the phone, enable
+   Developer options and USB debugging, connect a USB data cable, then accept
+   the computer authorization prompt (unlock the phone if needed).
+2. From the project root, run `flutter doctor` and `flutter doctor
+   --android-licenses`; accept the Android SDK licenses. Confirm the phone is
+   listed by `flutter devices`.
+3. Start the API from `server\` with `npm start`. It listens on port 5000 by
+   default. Keep the computer and phone on the same private Wi-Fi network.
+4. If Windows Firewall blocks access, add a narrowly scoped inbound rule from
+   an elevated PowerShell window on a trusted Private network:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "Mahar Dairy API (Private LAN)" `
+     -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow `
+     -Profile Private -RemoteAddress LocalSubnet
+   ```
+
+   Remove that rule when no longer needed with
+   `Remove-NetFirewallRule -DisplayName "Mahar Dairy API (Private LAN)"`.
+   Do not expose the development API port to Public networks or the internet.
+5. From the project root, install/resolve dependencies and run the app with the
+   computer's current LAN address:
+
+   ```powershell
+   flutter pub get
+   flutter devices
+   flutter run -d <device-id> --dart-define=API_BASE_URL=http://192.168.1.100:5000
+   ```
+
+   Replace the example address and device id with the values for your setup.
+   The integrated Node API invokes the Python model, so the Flutter app does
+   not need a separate AI service URL.
+6. In VS Code, select the USB phone from the device selector in the status bar,
+   open Run and Debug, and press F5. Flutter's hot reload and hot restart are
+   available while the debug session is active. For a reliable physical-device
+   launch, add the same `--dart-define=API_BASE_URL=...` to your selected Dart
+   launch configuration's `toolArgs`, updating the LAN address when it changes.
+
+The Android project uses application id `com.mahar.dairy`, minimum SDK 23
+(Android 6.0), compile SDK 36, and the Flutter-configured target SDK (35 with
+the current Flutter 3.29 toolchain). It uses Android Gradle Plugin 8.10.1,
+Gradle 8.11.1, and NDK 27.0.12077973 to meet the AndroidX/plugin requirements.
+Install that NDK revision from Android Studio's SDK Manager if it is missing or
+incomplete. `INTERNET` is declared in the main manifest, and HTTP cleartext is
+allowed only by the debug manifest.
 
 Choose **Appearance** from either User or Admin Settings to select Light, Dark,
 or System default. The selection is stored locally and restored on app launch.
@@ -112,6 +179,14 @@ the `user` role.
 
 ```powershell
 Push-Location server; npm test; Pop-Location
+flutter doctor
+flutter devices
+flutter pub get
 flutter test
 flutter analyze
+flutter build apk --debug
 ```
+
+`flutter devices` must show the USB phone before `flutter run -d <device-id>`
+can install or launch on physical hardware. Use the resulting APK at
+`build\app\outputs\flutter-apk\app-debug.apk` for a manual install if needed.

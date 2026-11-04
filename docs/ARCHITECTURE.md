@@ -26,7 +26,11 @@ use `AnimalRepository` and `AnimalProvider`. Tokens are stored with
 `flutter_secure_storage`. API URL selection is in
 `lib/utils/constants/api_constants.dart`: Android emulator default
 `http://10.0.2.2:5000`, web `http://localhost:5000`, and build-time overrides
-through `API_BASE_URL` or `API_PHYSICAL_DEVICE_HOST`.
+through `API_BASE_URL` or `API_PHYSICAL_DEVICE_HOST`. Physical Android devices
+must use the development computer's LAN IP (for example
+`--dart-define=API_BASE_URL=http://192.168.1.100:5000`); see the USB debugging
+instructions in the root README. Debug Android permits HTTP for local
+development, while release builds do not enable cleartext traffic.
 
 ## Backend
 

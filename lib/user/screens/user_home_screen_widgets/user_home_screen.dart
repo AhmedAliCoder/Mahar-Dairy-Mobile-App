@@ -239,8 +239,8 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                                       ? animal.city
                                       : animal.area,
                               status: animal.status,
-                              aiPrice: '',
-                              aiHealth: animal.health,
+                              aiPrice: animal.aiPrice,
+                              aiHealth: animal.aiHealth,
                               auctionDuration: Duration(
                                 days: int.tryParse(animal.auctionDuration) ?? 0,
                               ),

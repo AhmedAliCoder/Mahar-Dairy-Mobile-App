@@ -1,6 +1,9 @@
 import { Router } from 'express';
+import { existsSync } from 'node:fs';
 import { unlink } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import {
   animalUpload,
   publicMediaPath,
@@ -9,6 +12,11 @@ import {
 } from '../middleware/animal-upload.js';
 import { config } from '../config.js';
 import { minimumNextBid, requiredBidIncrement } from '../auction.js';
+
+const modelScriptPath = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../../../ai model/predict_price.py',
+);
 
 const animalTypes = new Set(['Cow', 'Buffalo', 'Goat', 'Sheep']);
 const saleTypes = new Set(['auction', 'fixed']);
@@ -40,6 +48,9 @@ const editableFields = new Set([
 
 const selectAnimal = `
   SELECT a.*,
+    a.ai_price,
+    a.ai_health,
+    a.ai_prediction_status,
     COALESCE((
       SELECT m.file_path FROM animal_media m
       WHERE m.animal_id = a.id AND m.media_type = 'main_image'
@@ -131,6 +142,9 @@ function serializeAnimal(request, row) {
     reviewedAt: row.reviewed_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    aiPrice: row.ai_price ?? null,
+    aiHealth: row.ai_health ?? null,
+    aiPredictionStatus: row.ai_prediction_status ?? null,
   };
 }
 
@@ -168,6 +182,13 @@ async function removeUploadedFiles(files) {
       console.error('Failed to clean up an animal media upload:', result.reason);
     }
   }
+}
+
+function normalizeNumber(value, fallback = 0) {
+  if (value === null || value === undefined || value === '') return fallback;
+  const text = String(value).replace(/[^0-9.\-]/g, '');
+  const parsed = Number.parseFloat(text);
+  return Number.isFinite(parsed) ? parsed : fallback;
 }
 
 function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
@@ -242,6 +263,74 @@ function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
     status,
     reviewedBy,
   };
+}
+
+function buildAiPredictionPayload(animal) {
+  const animalType = typeof animal.animalType === 'string' ? animal.animalType.trim() : '';
+  const breed = typeof animal.breed === 'string' ? animal.breed.trim() : '';
+  const city = typeof animal.city === 'string' ? animal.city.trim() : '';
+  const location = city || (typeof animal.area === 'string' ? animal.area.trim() : '');
+  const ageYears = normalizeNumber(animal.age, 0);
+  const weightKg = normalizeNumber(animal.weight, 0);
+
+  return {
+    animalType,
+    breed,
+    ageYears,
+    weightKg,
+    location,
+    health: typeof animal.health === 'string' ? animal.health.trim() : '',
+  };
+}
+
+function invokeAiPrediction(animal) {
+  if (!existsSync(modelScriptPath)) {
+    return { predictedHealth: animal.health || 'Unknown', estimatedPricePKR: null, status: 'unavailable' };
+  }
+
+  const payload = JSON.stringify(buildAiPredictionPayload(animal));
+  const pythonCandidates = [
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../ai model/venv/Scripts/python.exe'),
+    process.env.PYTHON_BIN,
+    'python',
+    'python3',
+  ].filter(Boolean);
+
+  let lastResult;
+  for (const pythonBinary of pythonCandidates) {
+    const result = spawnSync(pythonBinary, [modelScriptPath, payload], {
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 15000,
+    });
+    lastResult = result;
+    if (!result.error && result.status === 0) {
+      try {
+        const parsed = JSON.parse(result.stdout || '{}');
+        if (parsed.error) {
+          console.warn('AI prediction returned error:', parsed.error);
+          return { predictedHealth: animal.health || 'Unknown', estimatedPricePKR: null, status: 'unavailable' };
+        }
+
+        const estimatedPrice = parsed.estimated_price_pkr == null ? null : Number(parsed.estimated_price_pkr);
+        return {
+          predictedHealth: parsed.predicted_health || animal.health || 'Unknown',
+          estimatedPricePKR: Number.isFinite(estimatedPrice) ? estimatedPrice : null,
+          status: Number.isFinite(estimatedPrice) ? 'ready' : 'unavailable',
+        };
+      } catch (error) {
+        console.error('Failed to parse AI prediction result:', error);
+        return { predictedHealth: animal.health || 'Unknown', estimatedPricePKR: null, status: 'unavailable' };
+      }
+    }
+  }
+
+  if (lastResult?.error) {
+    console.error('AI prediction failed:', lastResult.error);
+  } else if (lastResult) {
+    console.error('AI prediction script error:', lastResult.stderr || lastResult.stdout || 'Unknown error');
+  }
+  return { predictedHealth: animal.health || 'Unknown', estimatedPricePKR: null, status: 'unavailable' };
 }
 
 export function createAnimalRouter({
@@ -503,6 +592,24 @@ export function createAnimalRouter({
           JSON.stringify(animal.calves),
         ],
       );
+      const aiPrediction = invokeAiPrediction({
+        animalType: animal.animalType,
+        breed: animal.breed,
+        age: animal.age,
+        weight: animal.weight,
+        city: animal.city,
+        area: animal.area,
+        health: animal.health,
+      });
+      await client.query(
+        `UPDATE animals
+         SET ai_health = $2,
+             ai_price = $3,
+             ai_prediction_status = $4,
+             updated_at = NOW()
+         WHERE id = $1`,
+        [rows[0].id, aiPrediction.predictedHealth, aiPrediction.estimatedPricePKR, aiPrediction.status],
+      );
       await addMediaQuery(client, rows[0].id, files);
       await client.query('COMMIT');
       const created = await pool.query(`${selectAnimal} WHERE a.id = $1`, [rows[0].id]);
@@ -595,6 +702,25 @@ export function createAnimalRouter({
       values,
     );
     if (!updated.rows[0]) throw httpError(404, 'Animal not found.');
+    const updatedAnimal = await pool.query('SELECT * FROM animals WHERE id = $1', [request.params.id]);
+    const aiPrediction = invokeAiPrediction({
+      animalType: updatedAnimal.rows[0]?.animal_type,
+      breed: updatedAnimal.rows[0]?.breed,
+      age: updatedAnimal.rows[0]?.age,
+      weight: updatedAnimal.rows[0]?.weight,
+      city: updatedAnimal.rows[0]?.city,
+      area: updatedAnimal.rows[0]?.area,
+      health: updatedAnimal.rows[0]?.health,
+    });
+    await pool.query(
+      `UPDATE animals
+       SET ai_health = $2,
+           ai_price = $3,
+           ai_prediction_status = $4,
+           updated_at = NOW()
+       WHERE id = $1`,
+      [request.params.id, aiPrediction.predictedHealth, aiPrediction.estimatedPricePKR, aiPrediction.status],
+    );
     const result = await pool.query(`${selectAnimal} WHERE a.id = $1`, [request.params.id]);
     return response.json({ animal: serializeAnimal(request, result.rows[0]) });
   }));

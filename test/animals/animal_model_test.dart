@@ -36,6 +36,9 @@ void main() {
         'videoUrl': '/uploads/animal.mp4',
         'status': 'approved',
         'moderationNote': '',
+        'aiPrice': '875000',
+        'aiHealth': 'Healthy',
+        'aiPredictionStatus': 'ready',
         'createdAt': createdAt.toIso8601String(),
       });
 
@@ -69,6 +72,9 @@ void main() {
         'videoUrl': '/uploads/animal.mp4',
         'status': 'approved',
         'moderationNote': '',
+        'aiPrice': '875000',
+        'aiHealth': 'Healthy',
+        'aiPredictionStatus': 'ready',
         'createdAt': createdAt.toIso8601String(),
       });
     },
@@ -116,6 +122,9 @@ void main() {
         'videoUrl': '/uploads/animal.mp4',
         'status': 'approved',
         'moderationNote': '',
+        'aiPrice': '',
+        'aiHealth': '',
+        'aiPredictionStatus': '',
         'createdAt': createdAt.toIso8601String(),
       });
     },

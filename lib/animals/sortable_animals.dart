@@ -118,8 +118,8 @@ class _TSortableAnimalsState extends State<TSortableAnimals> {
       milk: animal.milk,
       location: animal.city.isNotEmpty ? animal.city : animal.area,
       status: animal.status,
-      aiPrice: '',
-      aiHealth: animal.health,
+      aiPrice: animal.aiPrice,
+      aiHealth: animal.aiHealth,
       auctionDuration: Duration(
         days: int.tryParse(animal.auctionDuration) ?? 0,
       ),

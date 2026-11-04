@@ -101,6 +101,14 @@ class AnimalModel {
   final String moderationNote;
 
   // =========================================================
+  // AI PREDICTION
+  // =========================================================
+
+  final String aiPrice;
+  final String aiHealth;
+  final String aiPredictionStatus;
+
+  // =========================================================
   // CREATED AT
   // =========================================================
 
@@ -146,6 +154,9 @@ class AnimalModel {
     required this.videoUrl,
     this.status = 'pending',
     this.moderationNote = '',
+    this.aiPrice = '',
+    this.aiHealth = '',
+    this.aiPredictionStatus = '',
 
     this.createdAt,
   });
@@ -192,6 +203,9 @@ class AnimalModel {
       mainImage: '',
       extraImages: [],
       videoUrl: '',
+      aiPrice: '',
+      aiHealth: '',
+      aiPredictionStatus: '',
 
       createdAt: null,
     );
@@ -252,6 +266,9 @@ class AnimalModel {
       'videoUrl': videoUrl,
       'status': status,
       'moderationNote': moderationNote,
+      'aiPrice': aiPrice,
+      'aiHealth': aiHealth,
+      'aiPredictionStatus': aiPredictionStatus,
 
       // Created
       'createdAt': createdAt?.toIso8601String(),
@@ -404,6 +421,9 @@ class AnimalModel {
       videoUrl: json['videoUrl']?.toString() ?? '',
       status: json['status']?.toString() ?? 'pending',
       moderationNote: json['moderationNote']?.toString() ?? '',
+      aiPrice: json['aiPrice']?.toString() ?? json['estimatedPricePKR']?.toString() ?? '',
+      aiHealth: json['aiHealth']?.toString() ?? json['predictedHealth']?.toString() ?? '',
+      aiPredictionStatus: json['aiPredictionStatus']?.toString() ?? json['predictionStatus']?.toString() ?? '',
 
       // Created
       createdAt: parsedCreatedAt,
@@ -454,6 +474,9 @@ class AnimalModel {
     String? videoUrl,
     String? status,
     String? moderationNote,
+    String? aiPrice,
+    String? aiHealth,
+    String? aiPredictionStatus,
 
     DateTime? createdAt,
   }) {
@@ -498,6 +521,9 @@ class AnimalModel {
       videoUrl: videoUrl ?? this.videoUrl,
       status: status ?? this.status,
       moderationNote: moderationNote ?? this.moderationNote,
+      aiPrice: aiPrice ?? this.aiPrice,
+      aiHealth: aiHealth ?? this.aiHealth,
+      aiPredictionStatus: aiPredictionStatus ?? this.aiPredictionStatus,
 
       createdAt: createdAt ?? this.createdAt,
     );

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/cattle_detail_screen.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
+import 'package:mahar_dairy_farm/animals/widgets/animal_ai_prediction_panel.dart';
 import 'package:mahar_dairy_farm/common/styles/shadow.dart';
 import 'package:mahar_dairy_farm/animals/widgets/animal_attribute.dart';
 import 'package:mahar_dairy_farm/animals/widgets/auction_countdown.dart';
@@ -177,6 +178,14 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
         (cardAnimal.saleType == 'auction' &&
             (cardAnimal.status == 'approved' || isAuctionEnded));
     final isFemale = cardAnimal.gender.trim().toLowerCase() == 'female';
+    final aiPrice =
+        cardAnimal.aiPrice.isNotEmpty ? cardAnimal.aiPrice : widget.aiPrice;
+    final aiHealth =
+        cardAnimal.aiHealth.isNotEmpty ? cardAnimal.aiHealth : widget.aiHealth;
+    final aiPredictionStatus =
+        cardAnimal.aiPredictionStatus.isNotEmpty
+            ? cardAnimal.aiPredictionStatus
+            : (aiPrice.isNotEmpty || aiHealth.isNotEmpty ? 'ready' : '');
     final imageUrl =
         widget.image.isNotEmpty ? widget.image : cardAnimal.mainImage;
     final isNetworkImage = Uri.tryParse(imageUrl)?.hasScheme ?? false;
@@ -304,6 +313,14 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                       ),
                     ],
                   ),
+                  if (aiPredictionStatus.isNotEmpty) ...[
+                    const SizedBox(height: TSizes.xs),
+                    AnimalAiPredictionPanel(
+                      price: aiPrice,
+                      health: aiHealth,
+                      status: aiPredictionStatus,
+                    ),
+                  ],
                   Divider(color: TColors.black),
                   Row(
                     spacing: 10,
