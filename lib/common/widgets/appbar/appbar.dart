@@ -43,6 +43,8 @@ class TAppBar extends StatelessWidget implements PreferredSizeWidget {
               : null,
       title: Text(
         title ?? "",
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: Theme.of(
           context,
         ).textTheme.headlineMedium?.copyWith(color: TColors.white),

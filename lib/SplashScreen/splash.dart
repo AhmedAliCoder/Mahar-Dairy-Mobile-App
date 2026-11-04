@@ -51,38 +51,74 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        color: Colors.white,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            SpinKitPouringHourGlass(color: TColors.primaryColor, size: 80),
-            const SizedBox(height: 150),
-            Center(
-              child: Image.asset("assets/Logo.png", width: 150, height: 150),
-            ),
-            const SizedBox(height: 10),
-            const Text(
-              "Welcome to Mahar Dairy Farm",
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: 20),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.red),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final logoSize = (constraints.maxWidth * 0.38).clamp(96.0, 150.0);
+            final spinnerSize = (constraints.maxWidth * 0.2).clamp(48.0, 80.0);
+            final verticalGap = (constraints.maxHeight * 0.12).clamp(
+              16.0,
+              80.0,
+            );
+
+            return Container(
+              width: double.infinity,
+              color: Colors.white,
+              child: SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 16,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            SpinKitPouringHourGlass(
+                              color: TColors.primaryColor,
+                              size: spinnerSize,
+                            ),
+                            SizedBox(height: verticalGap),
+                            Image.asset(
+                              "assets/Logo.png",
+                              width: logoSize,
+                              height: logoSize,
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              "Welcome to Mahar Dairy Farm",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            if (_error != null) ...[
+                              const SizedBox(height: 20),
+                              Text(
+                                _error!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.red),
+                              ),
+                              TextButton(
+                                onPressed: _isRetrying ? null : _checkUserData,
+                                child: const Text('Retry'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              TextButton(
-                onPressed: _isRetrying ? null : _checkUserData,
-                child: const Text('Retry'),
-              ),
-            ],
-          ],
+            );
+          },
         ),
       ),
     );

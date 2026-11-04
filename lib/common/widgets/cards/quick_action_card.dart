@@ -96,9 +96,15 @@ class QuickActionCard extends StatelessWidget {
                       children: [
                         Icon(icon, color: color, size: 24), // Icon show
                         const SizedBox(width: 6),
-                        Text(
-                          title,
-                          style: textTheme.titleMedium?.copyWith(color: color),
+                        Flexible(
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleMedium?.copyWith(
+                              color: color,
+                            ),
+                          ),
                         ),
                       ],
                     ),

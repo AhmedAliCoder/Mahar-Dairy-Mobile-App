@@ -43,7 +43,7 @@ class AttributeCard extends StatelessWidget {
                 ),
                 Text(
                   value,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.titleMedium?.copyWith(
                     color: TColors.black,

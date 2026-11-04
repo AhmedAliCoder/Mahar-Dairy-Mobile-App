@@ -183,185 +183,177 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
               onImageSelected:
                   (image) => setState(() => _selectedImage = image),
             ),
-            Padding(
-              padding: const EdgeInsets.only(
-                left: TSizes.defaultSpace,
-                bottom: TSizes.defaultSpace,
-                right: TSizes.defaultSpace,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TProductMetaData(animal: animal),
-                  if (isSold) ...[
-                    const SizedBox(height: TSizes.spaceBtwItems),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(TSizes.md),
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade50,
-                        border: Border.all(color: Colors.red.shade300),
-                        borderRadius: BorderRadius.circular(
-                          TSizes.cardRadiusMd,
-                        ),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.check_circle, color: Colors.red),
-                          SizedBox(width: 8),
-                          Text(
-                            'This animal listing has been SOLD.',
-                            style: TextStyle(
-                              color: Colors.red,
-                              fontWeight: FontWeight.bold,
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Padding(
+                  padding: const EdgeInsets.only(
+                    left: TSizes.defaultSpace,
+                    bottom: TSizes.defaultSpace,
+                    right: TSizes.defaultSpace,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      TProductMetaData(animal: animal),
+                      if (isSold) ...[
+                        const SizedBox(height: TSizes.spaceBtwItems),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(TSizes.md),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade50,
+                            border: Border.all(color: Colors.red.shade300),
+                            borderRadius: BorderRadius.circular(
+                              TSizes.cardRadiusMd,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  if (isAuctionEnded && !isSold && !isApproved) ...[
-                    const SizedBox(height: TSizes.spaceBtwItems),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(TSizes.md),
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade100,
-                        border: Border.all(color: Colors.grey.shade400),
-                        borderRadius: BorderRadius.circular(
-                          TSizes.cardRadiusMd,
-                        ),
-                      ),
-                      child: const Text(
-                        'Auction Ended',
-                        style: TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                  ],
-                  if (isAuction && isApproved && !isSold) ...[
-                    const SizedBox(height: TSizes.spaceBtwItems),
-                    if (animal.auctionEndDateTime != null)
-                      Row(
-                        children: [
-                          const Icon(Icons.timer_outlined),
-                          const SizedBox(width: 8),
-                          const Text('Remaining: '),
-                          AuctionCountdown(endAt: animal.auctionEndDateTime),
-                        ],
-                      ),
-                    const SizedBox(height: TSizes.spaceBtwItems / 2),
-                    const TSectionHeading(
-                      title: 'Auction bids',
-                      showActionButton: false,
-                    ),
-                    const SizedBox(height: TSizes.spaceBtwItems / 2),
-                    BidListBox(
-                      animalId: animal.id,
-                      auctionEndAt: animal.auctionEndDateTime,
-                    ),
-                  ],
-                  if (animal.videoUrl.isNotEmpty) ...[
-                    const SizedBox(height: TSizes.spaceBtwItems),
-                    const TSectionHeading(
-                      title: 'Video',
-                      showActionButton: false,
-                    ),
-                    const SizedBox(height: TSizes.spaceBtwItems / 2),
-                    if (_videoFailed)
-                      const Text('The listing video could not be loaded.')
-                    else if (_videoController?.value.isInitialized == true)
-                      AspectRatio(
-                        aspectRatio: _videoController!.value.aspectRatio,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            VideoPlayer(_videoController!),
-                            IconButton(
-                              icon: Icon(
-                                _videoController!.value.isPlaying
-                                    ? Icons.pause_circle
-                                    : Icons.play_circle,
-                                size: 50,
-                                color: Colors.white,
+                          child: const Row(
+                            children: [
+                              Icon(Icons.check_circle, color: Colors.red),
+                              SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'This animal listing has been SOLD.',
+                                  style: TextStyle(
+                                    color: Colors.red,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ),
-                              onPressed: () {
-                                setState(() {
-                                  _videoController!.value.isPlaying
-                                      ? _videoController!.pause()
-                                      : _videoController!.play();
-                                });
-                              },
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      )
-                    else
-                      const Center(child: CircularProgressIndicator()),
-                  ],
-                  const SizedBox(height: TSizes.spaceBtwItems),
-                  const TSectionHeading(
-                    title: 'Description',
-                    showActionButton: false,
+                      ],
+                      if (isAuctionEnded && !isSold && !isApproved) ...[
+                        const SizedBox(height: TSizes.spaceBtwItems),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(TSizes.md),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            border: Border.all(color: Colors.grey.shade400),
+                            borderRadius: BorderRadius.circular(
+                              TSizes.cardRadiusMd,
+                            ),
+                          ),
+                          child: const Text(
+                            'Auction Ended',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                      if (isAuction && isApproved && !isSold) ...[
+                        const SizedBox(height: TSizes.spaceBtwItems),
+                        if (animal.auctionEndDateTime != null)
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 8,
+                            children: [
+                              const Icon(Icons.timer_outlined),
+                              const Text('Remaining:'),
+                              AuctionCountdown(
+                                endAt: animal.auctionEndDateTime,
+                              ),
+                            ],
+                          ),
+                        const SizedBox(height: TSizes.spaceBtwItems / 2),
+                        const TSectionHeading(
+                          title: 'Auction bids',
+                          showActionButton: false,
+                        ),
+                        const SizedBox(height: TSizes.spaceBtwItems / 2),
+                        BidListBox(
+                          animalId: animal.id,
+                          auctionEndAt: animal.auctionEndDateTime,
+                        ),
+                      ],
+                      if (animal.videoUrl.isNotEmpty) ...[
+                        const SizedBox(height: TSizes.spaceBtwItems),
+                        const TSectionHeading(
+                          title: 'Video',
+                          showActionButton: false,
+                        ),
+                        const SizedBox(height: TSizes.spaceBtwItems / 2),
+                        if (_videoFailed)
+                          const Text('The listing video could not be loaded.')
+                        else if (_videoController?.value.isInitialized == true)
+                          AspectRatio(
+                            aspectRatio: _videoController!.value.aspectRatio,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                VideoPlayer(_videoController!),
+                                IconButton(
+                                  icon: Icon(
+                                    _videoController!.value.isPlaying
+                                        ? Icons.pause_circle
+                                        : Icons.play_circle,
+                                    size: 50,
+                                    color: Colors.white,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _videoController!.value.isPlaying
+                                          ? _videoController!.pause()
+                                          : _videoController!.play();
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          const Center(child: CircularProgressIndicator()),
+                      ],
+                      const SizedBox(height: TSizes.spaceBtwItems),
+                      const TSectionHeading(
+                        title: 'Description',
+                        showActionButton: false,
+                      ),
+                      const SizedBox(height: TSizes.spaceBtwItems / 2),
+                      ReadMoreText(
+                        animal.description.isEmpty
+                            ? 'No description was provided.'
+                            : animal.description,
+                        trimLines: 2,
+                        trimMode: TrimMode.Line,
+                        trimCollapsedText: 'See More',
+                        trimExpandedText: 'Less',
+                        moreStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: TColors.primaryColor,
+                        ),
+                        lessStyle: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: TColors.grey,
+                        ),
+                      ),
+                      const SizedBox(height: TSizes.spaceBtwItems * 4),
+                    ],
                   ),
-                  const SizedBox(height: TSizes.spaceBtwItems / 2),
-                  ReadMoreText(
-                    animal.description.isEmpty
-                        ? 'No description was provided.'
-                        : animal.description,
-                    trimLines: 2,
-                    trimMode: TrimMode.Line,
-                    trimCollapsedText: 'See More',
-                    trimExpandedText: 'Less',
-                    moreStyle: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: TColors.primaryColor,
-                    ),
-                    lessStyle: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: TColors.grey,
-                    ),
-                  ),
-                  const SizedBox(height: TSizes.spaceBtwItems * 4),
-                ],
+                ),
               ),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: TSizes.defaultSpace,
-          vertical: TSizes.md,
-        ),
-        decoration: BoxDecoration(
-          color: isDark ? TColors.darkerGrey : Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.08),
-              blurRadius: 10,
-              offset: const Offset(0, -4),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          child: Row(
-            children: [
-              // Chat With Seller Button
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.chat_outlined),
-                  label: const Text('Contact Seller'),
-                  onPressed: _chatWithSeller,
-                ),
-              ),
-              const SizedBox(width: TSizes.spaceBtwItems),
-
-              // Action Button (Buy Now or Settle Auction)
-              if (!isAuction && isApproved && !isSold)
-                Expanded(
-                  child: ElevatedButton.icon(
+      bottomNavigationBar: LayoutBuilder(
+        builder: (context, constraints) {
+          final hasAction =
+              (!isAuction && isApproved && !isSold) ||
+              (isAuction && isApproved && !isSold);
+          final compact = constraints.maxWidth < 380 && hasAction;
+          final contactButton = OutlinedButton.icon(
+            icon: const Icon(Icons.chat_outlined),
+            label: const Text('Contact Seller'),
+            onPressed: _chatWithSeller,
+          );
+          final actionButton =
+              !isAuction && isApproved && !isSold
+                  ? ElevatedButton.icon(
                     icon: const Icon(Icons.shopping_bag_outlined),
                     label: const Text('Buy Now'),
                     onPressed: () {
@@ -372,22 +364,59 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                         ),
                       );
                     },
-                  ),
-                )
-              else if (isAuction && isApproved && !isSold)
-                Expanded(
-                  child: ElevatedButton.icon(
+                  )
+                  : isAuction && isApproved && !isSold
+                  ? ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.amber.shade900,
                     ),
                     icon: const Icon(Icons.gavel),
                     label: const Text('Settle Auction'),
                     onPressed: _settleAuction,
-                  ),
+                  )
+                  : null;
+
+          return Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: TSizes.defaultSpace,
+              vertical: TSizes.md,
+            ),
+            decoration: BoxDecoration(
+              color: isDark ? TColors.darkerGrey : Colors.white,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, -4),
                 ),
-            ],
-          ),
-        ),
+              ],
+            ),
+            child: SafeArea(
+              child:
+                  compact
+                      ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: double.infinity,
+                            child: contactButton,
+                          ),
+                          const SizedBox(height: TSizes.sm),
+                          SizedBox(width: double.infinity, child: actionButton),
+                        ],
+                      )
+                      : Row(
+                        children: [
+                          Expanded(child: contactButton),
+                          if (actionButton != null) ...[
+                            const SizedBox(width: TSizes.spaceBtwItems),
+                            Expanded(child: actionButton),
+                          ],
+                        ],
+                      ),
+            ),
+          );
+        },
       ),
     );
   }

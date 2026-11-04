@@ -750,287 +750,309 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
         showBackArrow: true,
       ),
 
-      body: Form(
-        key: controller.formKey,
+      body: SafeArea(
+        top: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: Form(
+              key: controller.formKey,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // =================================================
+                    // MEDIA
+                    // =================================================
+                    sectionTitle('Main Image'),
 
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+                    mainImageWidget(),
 
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+                    const SizedBox(height: 20),
 
-            children: [
-              // =================================================
-              // MEDIA
-              // =================================================
-              sectionTitle('Main Image'),
+                    sectionTitle('Extra Images'),
 
-              mainImageWidget(),
+                    extraImagesWidget(),
 
-              const SizedBox(height: 20),
+                    const SizedBox(height: 20),
 
-              sectionTitle('Extra Images'),
+                    sectionTitle('Video'),
 
-              extraImagesWidget(),
+                    videoWidget(),
 
-              const SizedBox(height: 20),
+                    // =================================================
+                    // BASIC INFORMATION
+                    // =================================================
+                    sectionTitle('Basic Information'),
 
-              sectionTitle('Video'),
+                    DropdownButtonFormField<String>(
+                      value:
+                          controller.animalType.text.isEmpty
+                              ? null
+                              : controller.animalType.text,
+                      decoration: const InputDecoration(
+                        labelText: 'Animal Type',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(value: 'Cow', child: Text('Cow')),
+                        DropdownMenuItem(
+                          value: 'Buffalo',
+                          child: Text('Buffalo'),
+                        ),
+                        DropdownMenuItem(value: 'Goat', child: Text('Goat')),
+                        DropdownMenuItem(value: 'Sheep', child: Text('Sheep')),
+                      ],
+                      onChanged: (value) {
+                        controller.animalType.text = value ?? '';
+                      },
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please select animal type';
+                        }
+                        return null;
+                      },
+                    ),
+                    SizedBox(height: TSizes.sm),
 
-              videoWidget(),
+                    buildTextField(
+                      controller: controller.breed,
+                      label: 'Breed',
+                    ),
 
-              // =================================================
-              // BASIC INFORMATION
-              // =================================================
-              sectionTitle('Basic Information'),
+                    // =================================================
+                    // GENDER
+                    // =================================================
+                    sectionTitle('Gender'),
 
-              DropdownButtonFormField<String>(
-                value:
-                    controller.animalType.text.isEmpty
-                        ? null
-                        : controller.animalType.text,
-                decoration: const InputDecoration(
-                  labelText: 'Animal Type',
-                  border: OutlineInputBorder(),
-                ),
-                items: const [
-                  DropdownMenuItem(value: 'Cow', child: Text('Cow')),
-                  DropdownMenuItem(value: 'Buffalo', child: Text('Buffalo')),
-                  DropdownMenuItem(value: 'Goat', child: Text('Goat')),
-                  DropdownMenuItem(value: 'Sheep', child: Text('Sheep')),
-                ],
-                onChanged: (value) {
-                  controller.animalType.text = value ?? '';
-                },
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please select animal type';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: TSizes.sm),
+                    genderSelection(),
 
-              buildTextField(controller: controller.breed, label: 'Breed'),
+                    const SizedBox(height: 5),
 
-              // =================================================
-              // GENDER
-              // =================================================
-              sectionTitle('Gender'),
+                    // =================================================
+                    // AGE
+                    // =================================================
+                    buildTextField(
+                      controller: controller.age,
+                      label: 'Age',
+                      keyboardType: TextInputType.number,
+                    ),
 
-              genderSelection(),
+                    // =================================================
+                    // COLOR
+                    // =================================================
+                    buildTextField(
+                      controller: controller.color,
+                      label: 'Color',
+                    ),
 
-              const SizedBox(height: 5),
+                    // =================================================
+                    // CALVES
+                    // =================================================
+                    calvesSelection(),
 
-              // =================================================
-              // AGE
-              // =================================================
-              buildTextField(
-                controller: controller.age,
-                label: 'Age',
-                keyboardType: TextInputType.number,
-              ),
+                    // =================================================
+                    // PHYSICAL INFORMATION
+                    // =================================================
+                    sectionTitle('Physical Information'),
 
-              // =================================================
-              // COLOR
-              // =================================================
-              buildTextField(controller: controller.color, label: 'Color'),
+                    buildTextField(
+                      controller: controller.weight,
+                      label: 'Weight',
+                      keyboardType: TextInputType.number,
+                    ),
 
-              // =================================================
-              // CALVES
-              // =================================================
-              calvesSelection(),
+                    // =================================================
+                    // Health INFORMATION
+                    // =================================================
+                    DropdownButtonFormField<String>(
+                      value:
+                          controller.health.text.isEmpty
+                              ? null
+                              : controller.health.text,
+                      decoration: const InputDecoration(
+                        labelText: 'Health',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: 'Excellent',
+                          child: Text('Excellent'),
+                        ),
+                        DropdownMenuItem(value: 'Good', child: Text('Good')),
+                        DropdownMenuItem(
+                          value: 'Average',
+                          child: Text('Average'),
+                        ),
+                        DropdownMenuItem(value: 'Weak', child: Text('Weak')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          controller.health.text = value;
+                        }
+                      },
+                      validator: (value) {
+                        if (value == null || value.isEmpty) {
+                          return 'Please select health';
+                        }
+                        return null;
+                      },
+                    ),
 
-              // =================================================
-              // PHYSICAL INFORMATION
-              // =================================================
-              sectionTitle('Physical Information'),
+                    // =================================================
+                    // MILK INFORMATION
+                    // =================================================
+                    milkInformation(),
 
-              buildTextField(
-                controller: controller.weight,
-                label: 'Weight',
-                keyboardType: TextInputType.number,
-              ),
+                    // =================================================
+                    // SALE TYPE
+                    // =================================================
+                    sectionTitle('Sale Type'),
 
-              // =================================================
-              // Health INFORMATION
-              // =================================================
-              DropdownButtonFormField<String>(
-                value:
-                    controller.health.text.isEmpty
-                        ? null
-                        : controller.health.text,
-                decoration: const InputDecoration(
-                  labelText: 'Health',
-                  border: OutlineInputBorder(),
-                ),
-                items: const [
-                  DropdownMenuItem(
-                    value: 'Excellent',
-                    child: Text('Excellent'),
-                  ),
-                  DropdownMenuItem(value: 'Good', child: Text('Good')),
-                  DropdownMenuItem(value: 'Average', child: Text('Average')),
-                  DropdownMenuItem(value: 'Weak', child: Text('Weak')),
-                ],
-                onChanged: (value) {
-                  if (value != null) {
-                    controller.health.text = value;
-                  }
-                },
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please select health';
-                  }
-                  return null;
-                },
-              ),
+                    Row(
+                      children: [
+                        saleTypeCard(
+                          title: 'Auction',
+                          icon: Icons.gavel,
+                          value: 'auction',
+                        ),
 
-              // =================================================
-              // MILK INFORMATION
-              // =================================================
-              milkInformation(),
+                        const SizedBox(width: 10),
 
-              // =================================================
-              // SALE TYPE
-              // =================================================
-              sectionTitle('Sale Type'),
+                        saleTypeCard(
+                          title: 'Fixed Price',
+                          icon: Icons.sell,
+                          value: 'fixed',
+                        ),
+                      ],
+                    ),
 
-              Row(
-                children: [
-                  saleTypeCard(
-                    title: 'Auction',
-                    icon: Icons.gavel,
-                    value: 'auction',
-                  ),
+                    const SizedBox(height: 15),
 
-                  const SizedBox(width: 10),
+                    // =================================================
+                    // AUCTION
+                    // =================================================
+                    if (controller.saleType == 'auction') ...[
+                      buildTextField(
+                        controller: controller.startPrice,
+                        label: 'Start Price',
+                        keyboardType: TextInputType.number,
+                      ),
 
-                  saleTypeCard(
-                    title: 'Fixed Price',
-                    icon: Icons.sell,
-                    value: 'fixed',
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 15),
-
-              // =================================================
-              // AUCTION
-              // =================================================
-              if (controller.saleType == 'auction') ...[
-                buildTextField(
-                  controller: controller.startPrice,
-                  label: 'Start Price',
-                  keyboardType: TextInputType.number,
-                ),
-
-                buildTextField(
-                  controller: controller.auctionDuration,
-                  label: 'Auction Duration (days)',
-                  keyboardType: TextInputType.number,
-                  validator: AddAnimalController.validateAuctionDuration,
-                ),
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8F5E9),
-                    border: Border.all(color: const Color(0xFF198754)),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Note: Automatic Auction Increment',
-                        style: TextStyle(
-                          color: Color(0xFF14532D),
-                          fontWeight: FontWeight.bold,
+                      buildTextField(
+                        controller: controller.auctionDuration,
+                        label: 'Auction Duration (days)',
+                        keyboardType: TextInputType.number,
+                        validator: AddAnimalController.validateAuctionDuration,
+                      ),
+                      Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8F5E9),
+                          border: Border.all(color: const Color(0xFF198754)),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Note: Automatic Auction Increment',
+                              style: TextStyle(
+                                color: Color(0xFF14532D),
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 6),
+                            Text('PKR 0–49,999: PKR 2,000 increment.'),
+                            Text('PKR 50,000–199,999: PKR 5,000 increment.'),
+                            Text('PKR 200,000–499,999: PKR 10,000 increment.'),
+                            Text(
+                              'PKR 500,000 and above: PKR 20,000 increment.',
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'The increment is based on the current bid price and cannot be changed or overridden.',
+                            ),
+                          ],
                         ),
                       ),
-                      SizedBox(height: 6),
-                      Text('PKR 0–49,999: PKR 2,000 increment.'),
-                      Text('PKR 50,000–199,999: PKR 5,000 increment.'),
-                      Text('PKR 200,000–499,999: PKR 10,000 increment.'),
-                      Text('PKR 500,000 and above: PKR 20,000 increment.'),
-                      SizedBox(height: 6),
-                      Text(
-                        'The increment is based on the current bid price and cannot be changed or overridden.',
+                    ],
+
+                    // =================================================
+                    // FIXED PRICE
+                    // =================================================
+                    if (controller.saleType == 'fixed') ...[
+                      buildTextField(
+                        controller: controller.fixedPrice,
+                        label: 'Fixed Price',
+                        keyboardType: TextInputType.number,
                       ),
                     ],
-                  ),
-                ),
-              ],
 
-              // =================================================
-              // FIXED PRICE
-              // =================================================
-              if (controller.saleType == 'fixed') ...[
-                buildTextField(
-                  controller: controller.fixedPrice,
-                  label: 'Fixed Price',
-                  keyboardType: TextInputType.number,
-                ),
-              ],
+                    // =================================================
+                    // LOCATION
+                    // =================================================
+                    sectionTitle('Location'),
 
-              // =================================================
-              // LOCATION
-              // =================================================
-              sectionTitle('Location'),
+                    buildTextField(
+                      controller: controller.city,
+                      label: 'Address',
+                    ),
 
-              buildTextField(controller: controller.city, label: 'Address'),
+                    // =================================================
+                    // DESCRIPTION
+                    // =================================================
+                    sectionTitle('Description'),
 
-              // =================================================
-              // DESCRIPTION
-              // =================================================
-              sectionTitle('Description'),
+                    TextFormField(
+                      controller: controller.description,
+                      maxLines: 5,
 
-              TextFormField(
-                controller: controller.description,
-                maxLines: 5,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Description required';
+                        }
 
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Description required';
-                  }
+                        return null;
+                      },
 
-                  return null;
-                },
+                      decoration: const InputDecoration(
+                        labelText: 'Description',
+                        alignLabelWithHint: true,
+                      ),
+                    ),
 
-                decoration: const InputDecoration(
-                  labelText: 'Description',
-                  alignLabelWithHint: true,
-                ),
-              ),
+                    const SizedBox(height: 25),
 
-              const SizedBox(height: 25),
+                    // =================================================
+                    // ADD BUTTON
+                    // =================================================
+                    SizedBox(
+                      width: double.infinity,
 
-              // =================================================
-              // ADD BUTTON
-              // =================================================
-              SizedBox(
-                width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: controller.isLoading ? null : submitAnimal,
 
-                child: ElevatedButton(
-                  onPressed: controller.isLoading ? null : submitAnimal,
-
-                  child:
-                      controller.isLoading
-                          ? const SizedBox(
-                            height: 22,
-                            width: 22,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.white,
-                            ),
-                          )
-                          : const Text('Add Animal'),
+                        child:
+                            controller.isLoading
+                                ? const SizedBox(
+                                  height: 22,
+                                  width: 22,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                                : const Text('Add Animal'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
+            ),
           ),
         ),
       ),

@@ -26,6 +26,7 @@ class TProductMetaData extends StatelessWidget {
       children: [
         Text(
           '${animal.breed} ${animal.animalType}'.trim(),
+          softWrap: true,
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
@@ -50,7 +51,12 @@ class TProductMetaData extends StatelessWidget {
           children: [
             const Icon(Icons.location_on),
             const SizedBox(width: 2),
-            Text(location.isEmpty ? 'Location unavailable' : location),
+            Expanded(
+              child: Text(
+                location.isEmpty ? 'Location unavailable' : location,
+                softWrap: true,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: TSizes.spaceBtwItems / 2),
@@ -74,7 +80,7 @@ class TProductMetaData extends StatelessWidget {
           crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 2.2,
+          childAspectRatio: 1.8,
           mainAxisSpacing: 10,
           crossAxisSpacing: 10,
           children: [

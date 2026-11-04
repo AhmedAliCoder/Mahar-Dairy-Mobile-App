@@ -34,191 +34,198 @@ class _SignUpScreenState extends State<SignUpScreen> {
     return Scaffold(
       appBar: AppBar(),
       body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(TSizes.defaultSpace),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Text(
-                "Sign Up",
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: TSizes.spaceBtwSection * 2),
+        padding: const EdgeInsets.all(TSizes.defaultSpace),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  "Sign Up",
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: TSizes.spaceBtwSection * 2),
 
-              /// ================= FORM =================
-              Form(
-                key: controller.signUpFormKey,
-                child: Column(
-                  children: [
-                    /// Full Name
-                    TextFormField(
-                      controller: controller.fullName,
-                      validator:
-                          (value) =>
-                              TValidator.validateEmptyText("Full Name", value),
-                      decoration: const InputDecoration(
-                        labelText: "Full Name",
-                        prefixIcon: Icon(Icons.person),
+                /// ================= FORM =================
+                Form(
+                  key: controller.signUpFormKey,
+                  child: Column(
+                    children: [
+                      /// Full Name
+                      TextFormField(
+                        controller: controller.fullName,
+                        validator:
+                            (value) => TValidator.validateEmptyText(
+                              "Full Name",
+                              value,
+                            ),
+                        decoration: const InputDecoration(
+                          labelText: "Full Name",
+                          prefixIcon: Icon(Icons.person),
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: TSizes.spaceBtwInputField),
+                      const SizedBox(height: TSizes.spaceBtwInputField),
 
-                    /// Username
-                    TextFormField(
-                      controller: controller.username,
-                      validator:
-                          (value) =>
-                              TValidator.validateEmptyText("Username", value),
-                      decoration: const InputDecoration(
-                        labelText: "User Name",
-                        prefixIcon: Icon(Icons.person),
+                      /// Username
+                      TextFormField(
+                        controller: controller.username,
+                        validator:
+                            (value) =>
+                                TValidator.validateEmptyText("Username", value),
+                        decoration: const InputDecoration(
+                          labelText: "User Name",
+                          prefixIcon: Icon(Icons.person),
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: TSizes.spaceBtwInputField),
+                      const SizedBox(height: TSizes.spaceBtwInputField),
 
-                    /// Email
-                    TextFormField(
-                      controller: controller.email,
-                      keyboardType: TextInputType.emailAddress,
-                      validator: (value) => TValidator.validateEmail(value!),
-                      decoration: const InputDecoration(
-                        labelText: "Email",
-                        prefixIcon: Icon(Icons.email),
+                      /// Email
+                      TextFormField(
+                        controller: controller.email,
+                        keyboardType: TextInputType.emailAddress,
+                        validator: (value) => TValidator.validateEmail(value!),
+                        decoration: const InputDecoration(
+                          labelText: "Email",
+                          prefixIcon: Icon(Icons.email),
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: TSizes.spaceBtwInputField),
+                      const SizedBox(height: TSizes.spaceBtwInputField),
 
-                    /// Phone
-                    TextFormField(
-                      controller: controller.phone,
-                      keyboardType: TextInputType.phone,
-                      validator:
-                          (value) => TValidator.validatePhoneNumber(value),
-                      decoration: const InputDecoration(
-                        labelText: "Phone No",
-                        prefixIcon: Icon(Icons.phone),
+                      /// Phone
+                      TextFormField(
+                        controller: controller.phone,
+                        keyboardType: TextInputType.phone,
+                        validator:
+                            (value) => TValidator.validatePhoneNumber(value),
+                        decoration: const InputDecoration(
+                          labelText: "Phone No",
+                          prefixIcon: Icon(Icons.phone),
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: TSizes.spaceBtwInputField),
+                      const SizedBox(height: TSizes.spaceBtwInputField),
 
-                    /// Password
-                    TextFormField(
-                      controller: controller.password,
-                      obscureText: controller.obscurePassword,
-                      validator: (value) => TValidator.validatePassword(value),
-                      decoration: InputDecoration(
-                        labelText: "Password",
-                        prefixIcon: const Icon(Icons.lock),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            controller.obscurePassword
-                                ? Icons.visibility
-                                : Icons.visibility_off,
+                      /// Password
+                      TextFormField(
+                        controller: controller.password,
+                        obscureText: controller.obscurePassword,
+                        validator:
+                            (value) => TValidator.validatePassword(value),
+                        decoration: InputDecoration(
+                          labelText: "Password",
+                          prefixIcon: const Icon(Icons.lock),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              controller.obscurePassword
+                                  ? Icons.visibility
+                                  : Icons.visibility_off,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                controller.togglePasswordVisibility();
+                              });
+                            },
                           ),
-                          onPressed: () {
-                            setState(() {
-                              controller.togglePasswordVisibility();
-                            });
-                          },
                         ),
                       ),
-                    ),
 
-                    const SizedBox(height: TSizes.spaceBtwInputField),
+                      const SizedBox(height: TSizes.spaceBtwInputField),
 
-                    /// Terms & Conditions
-                    Row(
-                      children: [
-                        Checkbox(
-                          value: controller.isChecked,
-                          onChanged: (value) {
-                            setState(() {
-                              controller.toggleCheckbox(value);
-                            });
-                          },
-                        ),
-                        Expanded(
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: "I agree to",
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                TextSpan(
-                                  text: "Privacy Policy",
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.bodyMedium?.apply(
-                                    color:
-                                        dark
-                                            ? TColors.white
-                                            : TColors.primaryColor,
-                                    decoration: TextDecoration.underline,
+                      /// Terms & Conditions
+                      Row(
+                        children: [
+                          Checkbox(
+                            value: controller.isChecked,
+                            onChanged: (value) {
+                              setState(() {
+                                controller.toggleCheckbox(value);
+                              });
+                            },
+                          ),
+                          Expanded(
+                            child: Text.rich(
+                              TextSpan(
+                                children: [
+                                  TextSpan(
+                                    text: "I agree to",
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall,
                                   ),
-                                ),
-                                TextSpan(
-                                  text: "and",
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                TextSpan(
-                                  text: "terms of use",
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.bodyMedium?.apply(
-                                    color:
-                                        dark
-                                            ? TColors.white
-                                            : TColors.primaryColor,
-                                    decoration: TextDecoration.underline,
+                                  TextSpan(
+                                    text: "Privacy Policy",
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodyMedium?.apply(
+                                      color:
+                                          dark
+                                              ? TColors.white
+                                              : TColors.primaryColor,
+                                      decoration: TextDecoration.underline,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                  TextSpan(
+                                    text: "and",
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                  TextSpan(
+                                    text: "terms of use",
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodyMedium?.apply(
+                                      color:
+                                          dark
+                                              ? TColors.white
+                                              : TColors.primaryColor,
+                                      decoration: TextDecoration.underline,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
-
-                    const SizedBox(height: TSizes.spaceBtwItems),
-
-                    /// Sign Up Button
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: () async {
-                          // First, check checkbox & form validation
-                          if (!controller.validateForm()) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                backgroundColor: Colors.deepOrange,
-                                content: Text(
-                                  'Fill the all fields and Accept Terms',
-                                ),
-                              ),
-                            );
-                            return;
-                          }
-
-                          setState(() {});
-                          await controller.signup(context);
-                          if (mounted) setState(() {});
-                        },
-                        child:
-                            controller.isLoading
-                                ? const CircularProgressIndicator()
-                                : const Text("Create New Account"),
+                        ],
                       ),
-                    ),
-                  ],
-                ),
-              ),
 
-              /*              const SizedBox(height: TSizes.spaceBtwItems),
+                      const SizedBox(height: TSizes.spaceBtwItems),
+
+                      /// Sign Up Button
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            // First, check checkbox & form validation
+                            if (!controller.validateForm()) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  backgroundColor: Colors.deepOrange,
+                                  content: Text(
+                                    'Fill the all fields and Accept Terms',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+
+                            setState(() {});
+                            await controller.signup(context);
+                            if (mounted) setState(() {});
+                          },
+                          child:
+                              controller.isLoading
+                                  ? const CircularProgressIndicator()
+                                  : const Text("Create New Account"),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                /*              const SizedBox(height: TSizes.spaceBtwItems),
 
               const TFormDivider(dividerText: "or SignUp with"),
 
@@ -259,7 +266,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                 ],
               ),*/
-            ],
+              ],
+            ),
           ),
         ),
       ),

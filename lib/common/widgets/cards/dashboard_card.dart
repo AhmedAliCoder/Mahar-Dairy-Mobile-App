@@ -51,11 +51,15 @@ class DashboardCard extends StatelessWidget {
               children: [
                 Text(
                   title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: textTheme.titleMedium?.copyWith(color: TColors.white),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   number,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: textTheme.titleSmall?.copyWith(color: TColors.white),
                 ),
               ],

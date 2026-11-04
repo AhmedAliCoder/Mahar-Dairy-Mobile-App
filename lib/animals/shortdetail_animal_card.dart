@@ -199,233 +199,258 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
           ),
         );
       },
-      child: Container(
-        margin: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: TColors.secondaryColor,
-          boxShadow: [TShadowStyle.verticalProductShadow],
-          borderRadius: BorderRadius.circular(TSizes.productImageRadius),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            /// IMAGE SECTION + STATUS + TIMER + PROGRESS BAR
-            Stack(
-              children: [
-                TRoundImage(
-                  imageURL: imageUrl.isEmpty ? 'assets/cow/cow2.jpg' : imageUrl,
-                  isNetworkImage: isNetworkImage,
-                  applyImageRadius: true,
-                ),
-
-                /// STATUS BADGE
-                Positioned(
-                  top: 10,
-                  left: 10,
-                  child: TRoundedContainer(
-                    radius: TSizes.sm,
-                    backgroundColor: getStatusColor(),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: TSizes.sm,
-                      vertical: TSizes.xs,
-                    ),
-                    child: Text(
-                      isAuctionEnded
-                          ? 'Auction Ended'
-                          : widget.status == 'approved'
-                          ? 'Live'
-                          : widget.status,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.labelLarge!.copyWith(color: TColors.black),
-                    ),
-                  ),
-                ),
-
-                /// AUCTION TIMER
-                if (isLive)
-                  Positioned(
-                    top: 10,
-                    right: 10,
-                    child: TRoundedContainer(
-                      radius: TSizes.sm,
-                      backgroundColor: Colors.black54,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: TSizes.sm,
-                        vertical: TSizes.xs,
-                      ),
-                      child: Text(
-                        formatAuctionRemaining(remainingTime),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-
-                /// PROGRESS BAR
-                if (isLive && auctionLength > Duration.zero)
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    child: LinearProgressIndicator(
-                      value: (remainingTime.inSeconds / auctionLength.inSeconds)
-                          .clamp(0.0, 1.0),
-                      backgroundColor: Colors.white24,
-                      valueColor: AlwaysStoppedAnimation(TColors.primaryColor),
-                      minHeight: 4,
-                    ),
-                  ),
-              ],
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Container(
+            width: double.infinity,
+            margin: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: TColors.secondaryColor,
+              boxShadow: [TShadowStyle.verticalProductShadow],
+              borderRadius: BorderRadius.circular(TSizes.productImageRadius),
             ),
-
-            const SizedBox(height: TSizes.spaceBtwItems / 2),
-
-            /// DETAILS
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: TSizes.sm),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  AnimalTypeText(title: widget.animalType),
-                  Text(
-                    widget.breed,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                  UserTitleWithVerifyIcon(
-                    title: widget.seller.isEmpty ? 'Seller' : widget.seller,
-                    textSize: TextSizes.medium,
-                    isVerified: false,
-                  ),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.location_on,
-                        size: TSizes.iconSm,
-                        color: TColors.primaryColor,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                /// IMAGE SECTION + STATUS + TIMER + PROGRESS BAR
+                Stack(
+                  children: [
+                    AspectRatio(
+                      aspectRatio: 1.55,
+                      child: TRoundImage(
+                        imageURL:
+                            imageUrl.isEmpty ? 'assets/cow/cow2.jpg' : imageUrl,
+                        isNetworkImage: isNetworkImage,
+                        applyImageRadius: true,
+                        width: double.infinity,
+                        height: double.infinity,
                       ),
-                      const SizedBox(width: TSizes.xs),
-                      Text(
-                        widget.location,
-                        style: Theme.of(context).textTheme.labelSmall,
-                      ),
-                    ],
-                  ),
-                  if (aiPredictionStatus.isNotEmpty) ...[
-                    const SizedBox(height: TSizes.xs),
-                    AnimalAiPredictionPanel(
-                      price: aiPrice,
-                      health: aiHealth,
-                      status: aiPredictionStatus,
                     ),
-                  ],
-                  Divider(color: TColors.black),
-                  Row(
-                    spacing: 10,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: AnimalAttribute(
-                          icon: Icons.transgender,
-                          title: "Gender",
-                          text: widget.gender,
+
+                    /// STATUS BADGE
+                    Positioned(
+                      top: 10,
+                      left: 10,
+                      child: TRoundedContainer(
+                        radius: TSizes.sm,
+                        backgroundColor: getStatusColor(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: TSizes.sm,
+                          vertical: TSizes.xs,
+                        ),
+                        child: Text(
+                          isAuctionEnded
+                              ? 'Auction Ended'
+                              : widget.status == 'approved'
+                              ? 'Live'
+                              : widget.status,
+                          style: Theme.of(context).textTheme.labelLarge!
+                              .copyWith(color: TColors.black),
                         ),
                       ),
-                      //const SizedBox(width: TSizes.xl),
-                      Expanded(
-                        child: AnimalAttribute(
-                          icon: Icons.cake,
-                          title: "Age",
-                          text: widget.age,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Divider(color: TColors.black),
-                  Row(
-                    spacing: 10,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      Expanded(
-                        child: AnimalAttribute(
-                          icon: Icons.monitor_weight,
-                          title: "Weight",
-                          text: widget.weight,
-                        ),
-                      ),
-                      if (isFemale)
-                        Expanded(
-                          child: AnimalAttribute(
-                            icon: Icons.local_drink,
-                            title: "Milk",
-                            text: widget.milk,
+                    ),
+
+                    /// AUCTION TIMER
+                    if (isLive)
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: TRoundedContainer(
+                          radius: TSizes.sm,
+                          backgroundColor: Colors.black54,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: TSizes.sm,
+                            vertical: TSizes.xs,
+                          ),
+                          child: Text(
+                            formatAuctionRemaining(remainingTime),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
+                      ),
+
+                    /// PROGRESS BAR
+                    if (isLive && auctionLength > Duration.zero)
+                      Positioned(
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        child: LinearProgressIndicator(
+                          value: (remainingTime.inSeconds /
+                                  auctionLength.inSeconds)
+                              .clamp(0.0, 1.0),
+                          backgroundColor: Colors.white24,
+                          valueColor: AlwaysStoppedAnimation(
+                            TColors.primaryColor,
+                          ),
+                          minHeight: 4,
+                        ),
+                      ),
+                  ],
+                ),
+
+                const SizedBox(height: TSizes.spaceBtwItems / 2),
+
+                /// DETAILS
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: TSizes.sm),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AnimalTypeText(title: widget.animalType),
+                      Text(
+                        widget.breed,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                      UserTitleWithVerifyIcon(
+                        title: widget.seller.isEmpty ? 'Seller' : widget.seller,
+                        textSize: TextSizes.medium,
+                        isVerified: false,
+                      ),
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on,
+                            size: TSizes.iconSm,
+                            color: TColors.primaryColor,
+                          ),
+                          const SizedBox(width: TSizes.xs),
+                          Expanded(
+                            child: Text(
+                              widget.location,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (aiPredictionStatus.isNotEmpty) ...[
+                        const SizedBox(height: TSizes.xs),
+                        AnimalAiPredictionPanel(
+                          price: aiPrice,
+                          health: aiHealth,
+                          status: aiPredictionStatus,
+                        ),
+                      ],
+                      Divider(color: TColors.black),
+                      Row(
+                        spacing: 10,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: AnimalAttribute(
+                              icon: Icons.transgender,
+                              title: "Gender",
+                              text: widget.gender,
+                            ),
+                          ),
+                          //const SizedBox(width: TSizes.xl),
+                          Expanded(
+                            child: AnimalAttribute(
+                              icon: Icons.cake,
+                              title: "Age",
+                              text: widget.age,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Divider(color: TColors.black),
+                      Row(
+                        spacing: 10,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Expanded(
+                            child: AnimalAttribute(
+                              icon: Icons.monitor_weight,
+                              title: "Weight",
+                              text: widget.weight,
+                            ),
+                          ),
+                          if (isFemale)
+                            Expanded(
+                              child: AnimalAttribute(
+                                icon: Icons.local_drink,
+                                title: "Milk",
+                                text: widget.milk,
+                              ),
+                            ),
+                        ],
+                      ),
+                      if (cardAnimal.calves.isNotEmpty) ...[
+                        Divider(color: TColors.black),
+                        Text(
+                          'Calves',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: TSizes.xs),
+                        ...List.generate(cardAnimal.calves.length, (index) {
+                          final calf = cardAnimal.calves[index];
+                          final details = [
+                            if (calf.gender.isNotEmpty) calf.gender,
+                            if (calf.color.isNotEmpty) 'Color ${calf.color}',
+                            if (calf.age.isNotEmpty) 'Age ${calf.age}',
+                            if (calf.weight.isNotEmpty) 'Weight ${calf.weight}',
+                            if (calf.health.isNotEmpty) 'Health ${calf.health}',
+                          ];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: TSizes.xs),
+                            child: Text(
+                              'Calf ${index + 1}: ${details.join(', ')}',
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          );
+                        }),
+                      ],
+                      Divider(color: TColors.black),
                     ],
                   ),
-                  if (cardAnimal.calves.isNotEmpty) ...[
-                    Divider(color: TColors.black),
-                    Text(
-                      'Calves',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: TSizes.xs),
-                    ...List.generate(cardAnimal.calves.length, (index) {
-                      final calf = cardAnimal.calves[index];
-                      final details = [
-                        if (calf.gender.isNotEmpty) calf.gender,
-                        if (calf.color.isNotEmpty) 'Color ${calf.color}',
-                        if (calf.age.isNotEmpty) 'Age ${calf.age}',
-                        if (calf.weight.isNotEmpty) 'Weight ${calf.weight}',
-                        if (calf.health.isNotEmpty) 'Health ${calf.health}',
-                      ];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: TSizes.xs),
-                        child: Text(
-                          'Calf ${index + 1}: ${details.join(', ')}',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      );
-                    }),
-                  ],
-                  Divider(color: TColors.black),
-                ],
-              ),
-            ),
-
-            /// PRICE + BUTTON
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: TSizes.sm),
-                    child: AnimalBasePriceText(
-                      price: widget.basePrice,
-                      label:
-                          cardAnimal.saleType == 'fixed'
-                              ? 'Asking price: '
-                              : 'Starting bid: ',
-                    ),
-                  ),
                 ),
-                Container(
-                  width: TSizes.iconMd * 1.2,
-                  height: TSizes.iconMd * 1.2,
-                  decoration: const BoxDecoration(
-                    color: TColors.dark,
-                    borderRadius: BorderRadius.only(
-                      topLeft: Radius.circular(TSizes.cardRadiusMd),
-                      bottomRight: Radius.circular(TSizes.productImageRadius),
+
+                /// PRICE + BUTTON
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: TSizes.sm),
+                        child: AnimalBasePriceText(
+                          price: widget.basePrice,
+                          label:
+                              cardAnimal.saleType == 'fixed'
+                                  ? 'Asking price: '
+                                  : 'Starting bid: ',
+                        ),
+                      ),
                     ),
-                  ),
-                  child: const Icon(Icons.arrow_forward, color: TColors.white),
+                    Container(
+                      width: TSizes.iconMd * 1.2,
+                      height: TSizes.iconMd * 1.2,
+                      decoration: const BoxDecoration(
+                        color: TColors.dark,
+                        borderRadius: BorderRadius.only(
+                          topLeft: Radius.circular(TSizes.cardRadiusMd),
+                          bottomRight: Radius.circular(
+                            TSizes.productImageRadius,
+                          ),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.arrow_forward,
+                        color: TColors.white,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );

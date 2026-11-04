@@ -24,6 +24,7 @@ class TProductImageSlider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = THelperFunctions.isDarkMode(context);
+    final screenHeight = MediaQuery.sizeOf(context).height;
     final images =
         [
           animal.mainImage,
@@ -32,61 +33,71 @@ class TProductImageSlider extends StatelessWidget {
     return TCurvedEdge(
       child: Container(
         color: dark ? TColors.darkerGrey : TColors.lightGrey,
-        child: Stack(
-          children: [
-            SizedBox(
-              height: 400,
-              width: double.infinity,
-              child:
-                  selectedImage.isEmpty
-                      ? const Icon(Icons.pets, size: 80)
-                      : AnimalNetworkImage(
-                        url: selectedImage,
-                        fit: BoxFit.contain,
-                        errorBuilder:
-                            (context, error, stackTrace) => const Icon(
-                              Icons.broken_image_outlined,
-                              size: 72,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final maxImageHeight = (screenHeight * 0.55).clamp(160.0, 400.0);
+            final imageHeight = (constraints.maxWidth * 0.9).clamp(
+              160.0,
+              maxImageHeight,
+            );
+
+            return Stack(
+              children: [
+                SizedBox(
+                  height: imageHeight,
+                  width: double.infinity,
+                  child:
+                      selectedImage.isEmpty
+                          ? const Icon(Icons.pets, size: 80)
+                          : AnimalNetworkImage(
+                            url: selectedImage,
+                            fit: BoxFit.contain,
+                            errorBuilder:
+                                (context, error, stackTrace) => const Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 72,
+                                ),
+                          ),
+                ),
+                const TAppBar(
+                  showBackArrow: true,
+                  actions: [
+                    TCircularIcon(
+                      icon: Icons.favorite,
+                      color: Colors.red,
+                      backgroundColor: Colors.transparent,
+                    ),
+                  ],
+                ),
+                if (images.length > 1)
+                  Positioned(
+                    right: 0,
+                    bottom: 30,
+                    left: 0,
+                    child: SizedBox(
+                      height: 80,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: TSizes.defaultSpace,
+                        ),
+                        itemCount: images.length,
+                        scrollDirection: Axis.horizontal,
+                        separatorBuilder:
+                            (context, index) =>
+                                const SizedBox(width: TSizes.spaceBtwItems),
+                        itemBuilder:
+                            (context, index) => SubCategoryImages(
+                              width: 80,
+                              imageURL: images[index],
+                              isNetworkImage: true,
+                              onPressed: () => onImageSelected(images[index]),
                             ),
                       ),
-            ),
-            const TAppBar(
-              showBackArrow: true,
-              actions: [
-                TCircularIcon(
-                  icon: Icons.favorite,
-                  color: Colors.red,
-                  backgroundColor: Colors.transparent,
-                ),
-              ],
-            ),
-            if (images.length > 1)
-              Positioned(
-                right: 0,
-                bottom: 30,
-                left: 0,
-                child: SizedBox(
-                  height: 80,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: TSizes.defaultSpace,
                     ),
-                    itemCount: images.length,
-                    scrollDirection: Axis.horizontal,
-                    separatorBuilder:
-                        (context, index) =>
-                            const SizedBox(width: TSizes.spaceBtwItems),
-                    itemBuilder:
-                        (context, index) => SubCategoryImages(
-                          width: 80,
-                          imageURL: images[index],
-                          isNetworkImage: true,
-                          onPressed: () => onImageSelected(images[index]),
-                        ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );
