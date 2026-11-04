@@ -58,27 +58,103 @@ payments, chat, notifications, and complaints remain incomplete in the canonical
 API; screens or routes in the deprecated `backend/` directory do not make those
 workflows available through the supported server.
 
-## Run the Flutter app
+## Run and debug on Android, Web, or an emulator
 
-Flutter web defaults to `http://localhost:5000` when the browser and API run on
-the same development computer. To set it explicitly, use:
+The Android application ID is `com.mahar.dairy`. Android `minSdk` is API 23
+(required by `flutter_secure_storage`); compile and target SDK versions follow
+the installed Flutter SDK (`flutter.compileSdkVersion` and
+`flutter.targetSdkVersion`): with Flutter 3.29.0 they are both API 35. The
+Android build uses Java 11 bytecode, Android Gradle Plugin 8.7, Gradle 8.10.2,
+and NDK 27.0.12077973. The app has the `INTERNET` permission. Cleartext HTTP is
+enabled only by the debug manifest; use HTTPS for release/production APIs.
+
+### Start the development API
+
+Configure `server/.env` as described above, then start the canonical API:
 
 ```powershell
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:5000
+Push-Location server
+npm start
+Pop-Location
 ```
 
-The Android emulator defaults to `http://10.0.2.2:5000`. For a physical Android
-device, set `API_PHYSICAL_DEVICE_HOST` to the development computer's LAN
-address. `API_BASE_URL` can override the base address on any platform, for
-example for a deployed HTTPS API:
+The API listens on port 5000 on `0.0.0.0` (all local interfaces). For a phone,
+find the Windows computer's IPv4
+address on the same Wi-Fi network with `ipconfig` (use the wireless adapter's
+IPv4 address, not `127.0.0.1`, a VPN adapter, or the phone's address). Make sure
+the phone and computer are on the same network and that router client isolation
+is disabled. Open `http://<computer-ip>:5000/api/health` in the phone browser
+to check connectivity.
+
+If Windows Firewall blocks the API, allow Node.js on **Private networks** in
+the firewall prompt, or create a private-profile rule from an elevated
+PowerShell window:
 
 ```powershell
+New-NetFirewallRule -DisplayName "Mahar Dairy API (development)" -Direction Inbound -Protocol TCP -LocalPort 5000 -Action Allow -Profile Private
+```
+
+Remove this development rule when it is no longer needed:
+
+```powershell
+Remove-NetFirewallRule -DisplayName "Mahar Dairy API (development)"
+```
+
+Do not expose the development API port to public networks.
+
+### USB debugging and VS Code
+
+1. Install Android Studio and the Android SDK/platform tools. From the project
+   root, run `flutter doctor` and accept the Android SDK licenses with
+   `flutter doctor --android-licenses`.
+2. On the phone, enable Developer options (tap **Build number** seven times in
+   **Settings > About phone**), then enable **USB debugging**.
+3. Connect with a USB data cable, choose file/data transfer if prompted, and
+   accept the computer's RSA authorization prompt on the phone.
+4. Verify the phone appears in `flutter devices`. If not, try another data
+   cable/USB port, authorize the prompt again, and check the Windows OEM USB
+   driver and `adb devices -l`.
+5. In VS Code, open this folder, select the phone from the device picker in
+   the status bar, choose **Mahar Dairy (Android physical device)** in Run and
+   Debug, and press **F5** (or **Run > Start Debugging**). Enter the computer's
+   API origin when prompted, e.g. `http://192.168.1.100:5000`; replace the
+   example IP with the one from `ipconfig`. The config passes the URL through
+   `--dart-define`, so it is not embedded as a credential. Use the VS Code
+   Flutter toolbar's hot-reload/hot-restart controls during the debug session.
+
+Command-line equivalent (replace the example address):
+
+```powershell
+flutter devices
+flutter run -d <device-id> --dart-define=API_BASE_URL=http://192.168.1.100:5000
+```
+
+`API_BASE_URL` is the API origin only; the app adds `/api` to API requests.
+For other targets/configurations:
+
+```powershell
+# Android emulator
+flutter run -d <emulator-id> --dart-define=API_BASE_URL=http://10.0.2.2:5000
+
+# Flutter Web on the same computer as the API
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:5000
+
+# Production (HTTPS only)
 flutter run --dart-define=API_BASE_URL=https://your-api-host.example
 ```
 
-The API client appends `/api`, so `API_BASE_URL` should contain only the scheme,
-host, and optional port. Do not put Neon credentials, SMTP credentials, or the
-JWT secret in the Flutter app.
+The Web URL's `localhost` is for the browser on the development computer only.
+Do not use it as an Android device's backend address. `API_BASE_URL` is
+configurable per launch/build; alternatively, `API_PHYSICAL_DEVICE_HOST` can
+provide a physical-device host (the emulator fallback is `10.0.2.2`). Never put
+Neon credentials, SMTP credentials, JWT secrets, or other backend secrets in
+the Flutter app.
+
+The separate Python `ai model/` directory currently contains no application
+source, and the Flutter app/canonical `server/` API do not implement an AI
+price-prediction endpoint. Physical-device networking is configured for the
+canonical Node API; price prediction requires a backend endpoint and Flutter
+integration before that feature can be tested.
 
 Choose **Appearance** from either User or Admin Settings to select Light, Dark,
 or System default. The selection is stored locally and restored on app launch.

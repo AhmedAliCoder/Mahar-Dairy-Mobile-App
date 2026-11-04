@@ -11,7 +11,7 @@ async function start() {
     console.log('Development demo login is enabled for usernames admin and user.');
   }
 
-  const server = app.listen(config.port, () => {
+  const server = app.listen(config.port, '0.0.0.0', () => {
     console.log(`Mahar Dairy API listening on port ${config.port}`);
   });
 
