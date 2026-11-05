@@ -8,7 +8,11 @@ import 'package:mahar_dairy_farm/animals/widgets/bid_card.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
 class BidListBox extends StatefulWidget {
-  const BidListBox({super.key, required this.animalId});
+  const BidListBox({
+    super.key,
+    required this.animalId,
+    this.auctionEndAt,
+  });
 
   final String animalId;
   final DateTime? auctionEndAt;
@@ -19,13 +23,15 @@ class BidListBox extends StatefulWidget {
 
 class _BidListBoxState extends State<BidListBox> {
   final TextEditingController _amountController = TextEditingController();
-  late Future<List<Map<String, dynamic>>> _bids;
+  Future<List<Map<String, dynamic>>> _bids = Future.value(const []);
+  num? _minimumNextBid;
+  bool _isSnapshotLoading = true;
   bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
-    _bids = AnimalRepository.instance.getBids(widget.animalId);
+    _loadSnapshot();
   }
 
   @override
@@ -46,6 +52,7 @@ class _BidListBoxState extends State<BidListBox> {
       );
       return;
     }
+    final minimumNextBid = _minimumNextBid;
     if (minimumNextBid != null && amount < minimumNextBid) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -64,7 +71,7 @@ class _BidListBoxState extends State<BidListBox> {
         amount: amount,
       );
       _amountController.clear();
-      _bids = AnimalRepository.instance.getBids(widget.animalId);
+      await _loadSnapshot();
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -77,12 +84,38 @@ class _BidListBoxState extends State<BidListBox> {
             content: Text(error.toString().replaceFirst('Exception: ', '')),
           ),
         );
-        _loadSnapshot();
+        await _loadSnapshot();
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
   }
+
+  Future<void> _loadSnapshot() async {
+    try {
+      final snapshot = await AnimalRepository.instance.getBidSummary(
+        widget.animalId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _minimumNextBid = num.tryParse(
+          snapshot['minimumNextBid']?.toString() ?? '',
+        );
+        _bids = Future.value(
+          List<Map<String, dynamic>>.from(snapshot['bids'] ?? const []),
+        );
+        _isSnapshotLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _bids = Future.error(error);
+        _isSnapshotLoading = false;
+      });
+    }
+  }
+
+  String _formatAmount(num amount) => NumberFormat('#,##0.##').format(amount);
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +150,23 @@ class _BidListBoxState extends State<BidListBox> {
           ],
         ),
         const SizedBox(height: 12),
+        if (widget.auctionEndAt != null)
+          Row(
+            children: [
+              const Text('Auction ends in: '),
+              AuctionCountdown(endAt: widget.auctionEndAt),
+            ],
+          ),
+        if (_isSnapshotLoading)
+          const LinearProgressIndicator()
+        else if (_minimumNextBid != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              'Minimum next bid: PKR ${_formatAmount(_minimumNextBid!)}',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
         Container(
           height: 250,
           padding: const EdgeInsets.all(10),
