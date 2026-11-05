@@ -248,7 +248,7 @@ test('stores a valid auction duration and derives its end time', async () => {
     fields: {
       saleType: 'auction',
       startPrice: '100',
-      bidIncrement: '5',
+      bidIncrement: '5000000',
       auctionDuration: '7',
     },
   });
@@ -256,7 +256,7 @@ test('stores a valid auction duration and derives its end time', async () => {
   assert.equal(response.status, 201);
   assert.equal(lastAnimalInsertValues[13], 'auction');
   assert.equal(lastAnimalInsertValues[14], 100);
-  assert.equal(lastAnimalInsertValues[15], 5);
+  assert.equal(lastAnimalInsertValues[15], 0);
   assert.equal(lastAnimalInsertValues[16], 7);
   assert.ok(lastAnimalInsertValues[17] instanceof Date);
   assert.ok(lastAnimalInsertValues[17].getTime() >= before + 7 * 24 * 60 * 60 * 1000);

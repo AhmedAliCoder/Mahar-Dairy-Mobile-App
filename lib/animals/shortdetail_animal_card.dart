@@ -113,6 +113,13 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
 
   String formatTime(Duration duration) {
     String twoDigits(int n) => n.toString().padLeft(2, '0');
+    if (duration > const Duration(hours: 24)) {
+      final days = duration.inDays;
+      final hours = twoDigits(duration.inHours.remainder(24));
+      final minutes = twoDigits(duration.inMinutes.remainder(60));
+      final seconds = twoDigits(duration.inSeconds.remainder(60));
+      return '${days}d $hours:$minutes:$seconds';
+    }
     final hours = twoDigits(duration.inHours);
     final minutes = twoDigits(duration.inMinutes.remainder(60));
     final seconds = twoDigits(duration.inSeconds.remainder(60));

@@ -15,6 +15,9 @@ class ApiClient {
   @visibleForTesting
   static set clientForTesting(http.Client client) => _client = client;
 
+  @visibleForTesting
+  static Future<String?> Function() tokenReaderForTesting = TokenStorage.read;
+
   static Future<Map<String, dynamic>> get(
     String path, {
     bool authenticated = false,
@@ -57,7 +60,7 @@ class ApiClient {
       headers['Content-Type'] = 'application/json';
     }
     if (authenticated) {
-      final token = await TokenStorage.read();
+      final token = await tokenReaderForTesting();
       if (token == null || token.isEmpty) {
         throw const ApiException('Please sign in to continue.');
       }
@@ -82,7 +85,7 @@ class ApiClient {
         );
       }
       throw const ApiException(
-        'The server took too long to respond. Please try again.',
+        'Unable to connect to the server. Please try again.',
       );
     } on http.ClientException catch (error) {
       if (kDebugMode) {
@@ -92,7 +95,13 @@ class ApiClient {
         );
       }
       throw const ApiException(
-        'Could not reach the server. Check your connection and try again.',
+        'Unable to connect to the server. Please try again.',
+      );
+    }
+    if (kDebugMode && path == 'auth/login') {
+      debugPrint(
+        'Login API response: ${request.method} ${uri.origin}${uri.path} '
+        '-> ${response.statusCode}.',
       );
     }
     final dynamic decoded;

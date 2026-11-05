@@ -99,7 +99,10 @@ async function login(baseUrl, body) {
 }
 
 test('development login accepts demo usernames and returns hashed-account JWT roles', async () => {
-  const adminResponse = await login(demoUrl, { email: 'admin', password: DEMO_PASSWORD });
+  const adminResponse = await login(demoUrl, {
+    identifier: 'admin',
+    password: DEMO_PASSWORD,
+  });
   const adminPayload = await adminResponse.json();
   assert.equal(adminResponse.status, 200);
   assert.equal(adminPayload.user.role, 'admin');
@@ -113,6 +116,18 @@ test('development login accepts demo usernames and returns hashed-account JWT ro
   assert.equal(userPayload.user.username, 'user');
 });
 
+test('development login accepts demo accounts by email as well as username', async () => {
+  for (const [email, role] of [
+    ['admin@mahar-dairy.local', 'admin'],
+    ['user@mahar-dairy.local', 'user'],
+  ]) {
+    const response = await login(demoUrl, { email, password: DEMO_PASSWORD });
+    const payload = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(payload.user.role, role);
+  }
+});
+
 test('registered email login still works when demo accounts are enabled', async () => {
   const response = await login(demoUrl, {
     email: 'buyer@example.com',
@@ -124,15 +139,42 @@ test('registered email login still works when demo accounts are enabled', async 
   assert.equal(payload.user.role, 'user');
 });
 
-test('demo username login is rejected when demo accounts are disabled', async () => {
-  const response = await login(prodUrl, { email: 'admin', password: DEMO_PASSWORD });
-  assert.equal(response.status, 400);
-  assert.deepEqual(await response.json(), {
-    error: 'A valid email and password are required.',
+test('registered username login works even when demo accounts are enabled', async () => {
+  const response = await login(demoUrl, {
+    email: 'maharuser',
+    password: 'correct-horse-battery-staple',
   });
+  const payload = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(payload.user.email, 'buyer@example.com');
 });
 
-test('non-demo usernames are not accepted even in development', async () => {
-  const response = await login(demoUrl, { email: 'maharuser', password: DEMO_PASSWORD });
-  assert.equal(response.status, 400);
+test('production rejects seeded development accounts by username or email', async () => {
+  for (const email of ['admin', 'admin@mahar-dairy.local']) {
+    const response = await login(prodUrl, { email, password: DEMO_PASSWORD });
+    assert.equal(response.status, 403);
+    assert.deepEqual(await response.json(), {
+      error: 'Demo login is disabled on this server.',
+    });
+  }
+});
+
+test('unknown usernames and malformed email identifiers receive appropriate errors', async () => {
+  const missing = await login(demoUrl, { email: 'missing-user', password: '123' });
+  assert.equal(missing.status, 401);
+  assert.deepEqual(await missing.json(), {
+    error: 'Invalid username/email or password.',
+  });
+
+  const malformed = await login(demoUrl, { email: 'not-an-email@', password: '123' });
+  assert.equal(malformed.status, 400);
+  assert.deepEqual(await malformed.json(), {
+    error: 'A valid username or email and password are required.',
+  });
+
+  const emptyPassword = await login(demoUrl, { email: 'admin', password: '' });
+  assert.equal(emptyPassword.status, 400);
+  assert.deepEqual(await emptyPassword.json(), {
+    error: 'A valid username or email and password are required.',
+  });
 });

@@ -15,6 +15,12 @@ void main() {
     });
   }
 
+  void useTokenReader(Future<String?> Function() reader) {
+    final originalReader = ApiClient.tokenReaderForTesting;
+    ApiClient.tokenReaderForTesting = reader;
+    addTearDown(() => ApiClient.tokenReaderForTesting = originalReader);
+  }
+
   test(
     'login sends the API request contract and parses a success response',
     () async {
@@ -34,7 +40,7 @@ void main() {
       );
 
       final response = await ApiClient.post('auth/login', {
-        'email': 'admin@gmail.com',
+        'identifier': 'admin@gmail.com',
         'password': 'test-password',
       });
 
@@ -43,7 +49,7 @@ void main() {
       expect(sentRequest.headers['accept'], 'application/json');
       expect(sentRequest.headers['content-type'], 'application/json');
       expect(jsonDecode(sentRequest.body), {
-        'email': 'admin@gmail.com',
+        'identifier': 'admin@gmail.com',
         'password': 'test-password',
       });
       expect(response['token'], 'test-token');
@@ -51,15 +57,47 @@ void main() {
     },
   );
 
-  test('login forwards a demo username through the existing auth endpoint', () async {
+  test(
+    'login forwards a demo username through the existing auth endpoint',
+    () async {
+      late http.Request sentRequest;
+      useClient(
+        MockClient((request) async {
+          sentRequest = request;
+          return http.Response(
+            jsonEncode({
+              'token': 'demo-token',
+              'user': {'id': 'user-1', 'username': 'user', 'role': 'user'},
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+
+      final response = await ApiClient.post('auth/login', {
+        'identifier': 'user',
+        'password': '123',
+      });
+
+      expect(sentRequest.url.path, '/api/auth/login');
+      expect(jsonDecode(sentRequest.body), {
+        'identifier': 'user',
+        'password': '123',
+      });
+      expect((response['user'] as Map<String, dynamic>)['role'], 'user');
+    },
+  );
+
+  test('authenticated requests send the saved bearer token', () async {
     late http.Request sentRequest;
+    useTokenReader(() async => 'saved-session-token');
     useClient(
       MockClient((request) async {
         sentRequest = request;
         return http.Response(
           jsonEncode({
-            'token': 'demo-token',
-            'user': {'id': 'user-1', 'username': 'user', 'role': 'user'},
+            'user': {'id': 'user-1'},
           }),
           200,
           headers: {'content-type': 'application/json'},
@@ -67,17 +105,9 @@ void main() {
       }),
     );
 
-    final response = await ApiClient.post('auth/login', {
-      'email': 'user',
-      'password': '123',
-    });
+    await ApiClient.get('auth/me', authenticated: true);
 
-    expect(sentRequest.url.path, '/api/auth/login');
-    expect(jsonDecode(sentRequest.body), {
-      'email': 'user',
-      'password': '123',
-    });
-    expect((response['user'] as Map<String, dynamic>)['role'], 'user');
+    expect(sentRequest.headers['authorization'], 'Bearer saved-session-token');
   });
 
   test(
@@ -86,7 +116,7 @@ void main() {
       useClient(
         MockClient(
           (_) async => http.Response(
-            jsonEncode({'error': 'Email or password is incorrect.'}),
+            jsonEncode({'error': 'Invalid username/email or password.'}),
             401,
             headers: {'content-type': 'application/json'},
           ),
@@ -104,7 +134,7 @@ void main() {
               .having(
                 (error) => error.message,
                 'message',
-                'Email or password is incorrect.',
+                'Invalid username/email or password.',
               ),
         ),
       );
@@ -130,7 +160,7 @@ void main() {
               .having(
                 (error) => error.message,
                 'message',
-                'Could not reach the server. Check your connection and try again.',
+                'Unable to connect to the server. Please try again.',
               )
               .having((error) => error.statusCode, 'statusCode', isNull),
         ),

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/authentication/screens/login/login_controller.dart';
 import 'package:mahar_dairy_farm/authentication/screens/forgetPassword/forget_password.dart';
@@ -9,24 +8,28 @@ import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.controller});
+
+  final LoginController? controller;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  late LoginController controller;
+  late final LoginController controller;
+  late final bool _ownsController;
 
   @override
   void initState() {
     super.initState();
-    controller = LoginController();
+    controller = widget.controller ?? LoginController();
+    _ownsController = widget.controller == null;
   }
 
   @override
   void dispose() {
-    controller.dispose();
+    if (_ownsController) controller.dispose();
     super.dispose();
   }
 
@@ -43,8 +46,8 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 40),
 
               const CircleAvatar(
-                radius: 70,
-                backgroundImage: AssetImage("assets/Logo.png"),
+                radius: 10,
+                backgroundImage: AssetImage("assets/Logo.jfif"),
               ),
 
               const SizedBox(height: 20),
@@ -66,10 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.email),
-                  label: Text(kDebugMode ? 'Email or username' : 'Email'),
-                  helperText: kDebugMode
-                      ? 'Development: admin/123 (Admin) or user/123 (User)'
-                      : null,
+                  label: const Text('Email or Username'),
                 ),
               ),
 
@@ -145,8 +145,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller.isLoading
                           ? null
                           : () async {
-                            setState(() => controller.isLoading = true);
-                            await controller.login(context);
+                            final loginFuture = controller.login(context);
+                            if (mounted) setState(() {});
+                            await loginFuture;
                             if (mounted) setState(() {});
                           },
                   child:

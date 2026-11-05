@@ -53,6 +53,7 @@ void main() {
         'auctionStartDateTime': null,
         'auctionEndDateTime': auctionEndAt.toIso8601String(),
         'fixedPrice': '',
+        'discountPrice': '',
         'city': 'Nawabshah',
         'area': 'Market',
         'description': 'Healthy animal',
@@ -96,6 +97,7 @@ void main() {
         'auctionStartDateTime': null,
         'auctionEndDateTime': auctionEndAt.toIso8601String(),
         'fixedPrice': '',
+        'discountPrice': '',
         'city': 'Nawabshah',
         'area': 'Market',
         'description': 'Healthy animal',
@@ -125,6 +127,17 @@ void main() {
     expect(animal.status, 'pending');
     expect(animal.moderationNote, '');
     expect(animal.createdAt, isNull);
+  });
+
+  test('fixed-price listings use a valid discount as the sale price', () {
+    final animal = AnimalModel.fromJson({
+      'saleType': 'fixed',
+      'fixedPrice': '150000',
+      'discountPrice': '140000',
+    });
+
+    expect(animal.salePrice, '140000');
+    expect(animal.copyWith(discountPrice: '').salePrice, '150000');
   });
 
   test('malformed optional dates and media values do not crash parsing', () {

@@ -31,6 +31,15 @@ export function isDemoUsername(identifier) {
   return demoAccounts.some((account) => account.username === value);
 }
 
+export function isSeededDemoAccount(user) {
+  return demoAccounts.some((account) =>
+    user.username?.toLowerCase() === account.username &&
+    user.email?.toLowerCase() === account.email &&
+    user.full_name === account.fullName &&
+    user.role === account.role,
+  );
+}
+
 export async function seedDemoAccounts(pool) {
   if (!demoAccountsEnabled()) {
     throw new Error(

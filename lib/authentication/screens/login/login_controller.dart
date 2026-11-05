@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/authentication/demo_accounts.dart';
 import 'package:mahar_dairy_farm/authentication/user/models/user_model.dart';
@@ -10,16 +11,15 @@ import 'package:provider/provider.dart';
 class LoginController {
   LoginController({
     Future<Map<String, dynamic>> Function({
-      required String email,
+      required String identifier,
       required String password,
     })?
     signIn,
   }) : _signIn =
-           signIn ??
-           AuthenticationRepository.instance.signInWithEmailAndPassword;
+           signIn ?? AuthenticationRepository.instance.signInWithCredentials;
 
   final Future<Map<String, dynamic>> Function({
-    required String email,
+    required String identifier,
     required String password,
   })
   _signIn;
@@ -50,14 +50,20 @@ class LoginController {
       final emailText = email.text.trim();
       final passwordText = password.text;
 
-      if (emailText.isEmpty || passwordText.isEmpty) {
-        throw Exception('Please fill all fields');
+      if (emailText.isEmpty) {
+        throw const ApiException('Please enter your username or email.');
+      }
+      if (passwordText.isEmpty) {
+        throw const ApiException('Please enter your password.');
       }
       if (!DemoAccounts.isAllowedIdentifier(emailText)) {
-        throw Exception('Enter a valid email address');
+        throw const ApiException('Please enter a valid username or email.');
       }
 
-      final response = await _signIn(email: emailText, password: passwordText);
+      final response = await _signIn(
+        identifier: emailText,
+        password: passwordText,
+      );
       final rawUser = response['user'];
       if (rawUser is! Map<String, dynamic>) {
         throw const ApiException('The server did not return user details.');
@@ -76,12 +82,28 @@ class LoginController {
         context,
         MaterialPageRoute(builder: (_) => AppRoles.homeFor(role)),
       );
-    } catch (e) {
+    } on ApiException catch (error) {
       if (!context.mounted) return;
 
+      if (kDebugMode) {
+        debugPrint(
+          'Login request failed (status: ${error.statusCode ?? 'local'}, '
+          'code: ${error.code ?? 'none'}).',
+        );
+      }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
+      ).showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('Login failed unexpectedly: $error');
+      }
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to connect to the server. Please try again.'),
+        ),
+      );
     } finally {
       isLoading = false;
     }

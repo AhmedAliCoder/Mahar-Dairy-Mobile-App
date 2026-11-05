@@ -14,8 +14,9 @@ void main() {
   test('debug login accepts demo usernames without an email domain', () {
     expect(DemoAccounts.isAllowedIdentifier('admin'), isTrue);
     expect(DemoAccounts.isAllowedIdentifier('user'), isTrue);
-    expect(DemoAccounts.isAllowedIdentifier('person'), isFalse);
+    expect(DemoAccounts.isAllowedIdentifier('person'), isTrue);
     expect(DemoAccounts.isAllowedIdentifier('buyer@gmail.com'), isTrue);
+    expect(DemoAccounts.isAllowedIdentifier('not-an-email@'), isFalse);
   });
 
   test('backend roles map admin to Admin Dashboard and user/buyer to User', () {
@@ -28,77 +29,85 @@ void main() {
     expect(AppRoles.homeFor('buyer'), isA<UserNavigationMenu>());
   });
 
-  testWidgets('login sends demo usernames to the API and opens Admin Dashboard', (
-    tester,
-  ) async {
-    String? sentEmail;
-    String? sentPassword;
-    final controller = LoginController(
-      signIn: ({required email, required password}) async {
-        sentEmail = email;
-        sentPassword = password;
-        return {
-          'token': 'demo-token',
-          'user': {
-            'id': 'admin-id',
-            'fullName': 'Demo Admin',
-            'username': 'admin',
-            'email': 'admin@mahar-dairy.local',
-            'phoneNumber': '',
-            'profilePicture': '',
-            'role': 'admin',
-            'emailVerified': true,
-          },
-        };
-      },
-    );
-    controller.email.text = 'admin';
-    controller.password.text = '123';
+  testWidgets(
+    'login sends demo usernames to the API and opens Admin Dashboard',
+    (tester) async {
+      String? sentEmail;
+      String? sentPassword;
+      final controller = LoginController(
+        signIn: ({required identifier, required password}) async {
+          sentEmail = identifier;
+          sentPassword = password;
+          return {
+            'token': 'demo-token',
+            'user': {
+              'id': 'admin-id',
+              'fullName': 'Demo Admin',
+              'username': 'admin',
+              'email': 'admin@mahar-dairy.local',
+              'phoneNumber': '',
+              'profilePicture': '',
+              'role': 'admin',
+              'emailVerified': true,
+            },
+          };
+        },
+      );
+      controller.email.text = 'admin';
+      controller.password.text = '123';
 
-    await tester.pumpWidget(
-      MultiProvider(
-        providers: [
-          ChangeNotifierProvider(create: (_) => UserProvider()),
-          ChangeNotifierProvider(
-            create: (_) => AnimalProvider(fetchAnimals: ({
-              status,
-              saleType,
-              type,
-              search,
-              limit,
-              offset,
-              publicOnly,
-            }) async => const []),
-          ),
-        ],
-        child: MaterialApp(
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                onPressed: () => controller.login(context),
-                child: const Text('Sign In'),
-              ),
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => UserProvider()),
+            ChangeNotifierProvider(
+              create:
+                  (_) => AnimalProvider(
+                    fetchAnimals:
+                        ({
+                          String? status,
+                          String? saleType,
+                          String? type,
+                          String? search,
+                          int limit = 20,
+                          int offset = 0,
+                          bool publicOnly = true,
+                        }) async => const [],
+                  ),
+            ),
+          ],
+          child: MaterialApp(
+            home: Builder(
+              builder:
+                  (context) => Scaffold(
+                    body: TextButton(
+                      onPressed: () => controller.login(context),
+                      child: const Text('Sign In'),
+                    ),
+                  ),
             ),
           ),
         ),
-      ),
-    );
+      );
 
-    await tester.tap(find.text('Sign In'));
-    await tester.pump();
-    await tester.pump();
+      await tester.tap(find.text('Sign In'));
+      await tester.pump();
+      await tester.pump();
 
-    expect(sentEmail, 'admin');
-    expect(sentPassword, '123');
-    expect(find.byType(AdminNavigationMenu), findsOneWidget);
-    controller.dispose();
-  });
+      expect(sentEmail, 'admin');
+      expect(sentPassword, '123');
+      expect(find.byType(AdminNavigationMenu), findsOneWidget);
+      controller.dispose();
+    },
+  );
 
-  testWidgets('login uses the API user role to open the User Dashboard', (
+  testWidgets('login uses an email and API role to open the User Dashboard', (
     tester,
   ) async {
+    String? sentEmail;
     final controller = LoginController(
-      signIn: ({required email, required password}) async {
+      signIn: ({required identifier, required password}) async {
+        sentEmail = identifier;
         return {
           'token': 'demo-token',
           'user': {
@@ -114,7 +123,7 @@ void main() {
         };
       },
     );
-    controller.email.text = 'user';
+    controller.email.text = 'user@mahar-dairy.local';
     controller.password.text = '123';
 
     await tester.pumpWidget(
@@ -122,25 +131,30 @@ void main() {
         providers: [
           ChangeNotifierProvider(create: (_) => UserProvider()),
           ChangeNotifierProvider(
-            create: (_) => AnimalProvider(fetchAnimals: ({
-              status,
-              saleType,
-              type,
-              search,
-              limit,
-              offset,
-              publicOnly,
-            }) async => const []),
+            create:
+                (_) => AnimalProvider(
+                  fetchAnimals:
+                      ({
+                        String? status,
+                        String? saleType,
+                        String? type,
+                        String? search,
+                        int limit = 20,
+                        int offset = 0,
+                        bool publicOnly = true,
+                      }) async => const [],
+                ),
           ),
         ],
         child: MaterialApp(
           home: Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                onPressed: () => controller.login(context),
-                child: const Text('Sign In'),
-              ),
-            ),
+            builder:
+                (context) => Scaffold(
+                  body: TextButton(
+                    onPressed: () => controller.login(context),
+                    child: const Text('Sign In'),
+                  ),
+                ),
           ),
         ),
       ),
@@ -150,15 +164,56 @@ void main() {
     await tester.pump();
     await tester.pump();
 
+    expect(sentEmail, 'user@mahar-dairy.local');
     expect(find.byType(UserNavigationMenu), findsOneWidget);
     controller.dispose();
   });
 
-  testWidgets('login screen allows usernames in debug mode', (tester) async {
+  testWidgets('login screen keeps its existing layout and accepts usernames', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
 
-    expect(find.text('Email or username'), findsOneWidget);
+    expect(find.text('Email or Username'), findsOneWidget);
+    expect(find.text('Quick demo login'), findsNothing);
     await tester.enterText(find.byType(TextField).first, 'admin');
     expect(find.text('admin'), findsOneWidget);
+  });
+
+  testWidgets('login reports empty username and password separately', (
+    tester,
+  ) async {
+    final controller = LoginController(
+      signIn: ({required identifier, required password}) {
+        fail('Authentication should not be called for empty values.');
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder:
+              (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => controller.login(context),
+                  child: const Text('Sign In'),
+                ),
+              ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Sign In'));
+    await tester.pump();
+    expect(find.text('Please enter your username or email.'), findsOneWidget);
+
+    tester
+        .state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger))
+        .hideCurrentSnackBar();
+    await tester.pumpAndSettle();
+    controller.email.text = 'admin';
+    await tester.tap(find.text('Sign In'));
+    await tester.pump();
+    expect(find.text('Please enter your password.'), findsOneWidget);
+    controller.dispose();
   });
 }

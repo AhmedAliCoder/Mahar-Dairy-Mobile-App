@@ -226,10 +226,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                               breed: animal.breed,
                               animalType: animal.animalType,
                               seller: 'Seller',
-                              basePrice:
-                                  animal.fixedPrice.isNotEmpty
-                                      ? animal.fixedPrice
-                                      : animal.startPrice,
+                              basePrice: animal.salePrice,
                               gender: animal.gender,
                               age: animal.age,
                               weight: animal.weight,

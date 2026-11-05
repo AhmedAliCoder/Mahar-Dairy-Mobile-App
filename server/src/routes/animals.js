@@ -11,6 +11,24 @@ import { config } from '../config.js';
 
 const animalTypes = new Set(['Cow', 'Buffalo', 'Goat', 'Sheep']);
 const saleTypes = new Set(['auction', 'fixed']);
+function auctionBidIncrement(highestBid) {
+  if (highestBid >= 500_000) return 20_000;
+  if (highestBid >= 200_000) return 10_000;
+  if (highestBid >= 50_000) return 5_000;
+  return 2_000;
+}
+
+function auctionEndTime(animal) {
+  if (animal.auction_end_at) return new Date(animal.auction_end_at);
+  if (animal.created_at && Number.isInteger(animal.auction_duration)) {
+    return new Date(
+      new Date(animal.created_at).getTime() +
+        animal.auction_duration * 24 * 60 * 60 * 1000,
+    );
+  }
+  return null;
+}
+
 const textFields = {
   breed: 'breed',
   gender: 'gender',
@@ -32,7 +50,6 @@ const editableFields = new Set([
   'saleType',
   ...Object.keys(textFields),
   'startPrice',
-  'bidIncrement',
   'auctionDuration',
   'fixedPrice',
   'discountPrice',
@@ -182,9 +199,7 @@ function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
   const startPrice = saleType === 'auction'
     ? price(body.startPrice, 'startPrice')
     : null;
-  const bidIncrement = saleType === 'auction'
-    ? price(body.bidIncrement ?? '0', 'bidIncrement', { allowZero: true })
-    : null;
+  const bidIncrement = saleType === 'auction' ? 0 : null;
   const auctionDuration = saleType === 'auction'
     ? Number(body.auctionDuration)
     : null;
@@ -259,7 +274,9 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
       throw httpError(404, 'Animal not found.');
     }
     const listing = await pool.query(
-      'SELECT owner_id, status FROM animals WHERE id = $1',
+      `SELECT owner_id, status, sale_type, start_price, auction_end_at,
+              auction_duration, created_at
+       FROM animals WHERE id = $1`,
       [request.params.id],
     );
     const animal = listing.rows[0];
@@ -279,7 +296,19 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
        LIMIT 100`,
       [request.params.id],
     );
+    const highestBid = rows.length ? Number(rows[0].amount) : null;
+    const minimumNextBid = highestBid === null
+      ? Number(animal.start_price)
+      : highestBid + auctionBidIncrement(highestBid);
+    const endAt = auctionEndTime(animal);
     return response.json({
+      currentHighestBid: highestBid,
+      minimumNextBid,
+      auctionEndAt: endAt?.toISOString() ?? null,
+      biddingAllowed: animal.sale_type === 'auction' &&
+        animal.status === 'approved' &&
+        endAt !== null &&
+        endAt > new Date(),
       bids: rows.map((row) => ({
         id: row.id,
         bidderId: request.auth?.role === 'admin' || request.auth?.sub === row.bidder_id
@@ -319,7 +348,8 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
       if (!animal) throw httpError(404, 'Animal not found.');
       if (animal.sale_type !== 'auction') throw httpError(400, 'This animal is not for auction.');
       if (animal.status !== 'approved') throw httpError(400, 'This listing is not live.');
-      if (animal.auction_end_at && new Date(animal.auction_end_at) <= new Date()) {
+      const endAt = auctionEndTime(animal);
+      if (!endAt || endAt <= new Date()) {
         throw httpError(400, 'This auction has ended.');
       }
       if (animal.owner_id === request.auth.sub) {
@@ -333,7 +363,7 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
       const highestBid = topResult.rows[0].highest_bid;
       const minimumBid = highestBid === null
         ? Number(animal.start_price)
-        : Number(highestBid) + Number(animal.bid_increment || 0);
+        : Number(highestBid) + auctionBidIncrement(Number(highestBid));
       if (amount < minimumBid) {
         throw httpError(400, `Bid must be at least ${minimumBid}.`);
       }
@@ -547,7 +577,6 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
           ? 'sale_type'
           : textFields[field] || ({
             startPrice: 'start_price',
-            bidIncrement: 'bid_increment',
             auctionDuration: 'auction_duration',
             fixedPrice: 'fixed_price',
             discountPrice: 'discount_price',
@@ -566,8 +595,7 @@ export function createAnimalRouter({ pool, authenticate, optionalAuthenticate, r
         }
       } else {
         value = price(body[field], field, {
-          optional: field === 'discountPrice' || field === 'bidIncrement',
-          allowZero: field === 'bidIncrement',
+          optional: field === 'discountPrice',
         });
       }
       values.push(value);

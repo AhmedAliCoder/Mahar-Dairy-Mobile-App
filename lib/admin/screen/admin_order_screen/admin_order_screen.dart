@@ -79,7 +79,13 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
   }
 
   void _showStatusDialog(OrderModel order) {
-    final statuses = ['pending', 'paid', 'shipped', 'completed', 'cancelled', 'returned'];
+    final statuses = [
+      'pending',
+      'shipped',
+      'completed',
+      'cancelled',
+      'returned',
+    ];
 
     showDialog(
       context: context,
@@ -88,25 +94,30 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
           title: const Text('Update Order Status'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
-            children: statuses.map((status) {
-              final isCurrent = order.status == status;
-              return ListTile(
-                title: Text(
-                  status.toUpperCase(),
-                  style: TextStyle(
-                    fontWeight: isCurrent ? FontWeight.bold : FontWeight.normal,
-                    color: isCurrent ? _getStatusColor(status) : null,
-                  ),
-                ),
-                trailing: isCurrent ? const Icon(Icons.check, color: Colors.green) : null,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  if (!isCurrent) {
-                    _updateStatus(order, status);
-                  }
-                },
-              );
-            }).toList(),
+            children:
+                statuses.map((status) {
+                  final isCurrent = order.status == status;
+                  return ListTile(
+                    title: Text(
+                      status.toUpperCase(),
+                      style: TextStyle(
+                        fontWeight:
+                            isCurrent ? FontWeight.bold : FontWeight.normal,
+                        color: isCurrent ? _getStatusColor(status) : null,
+                      ),
+                    ),
+                    trailing:
+                        isCurrent
+                            ? const Icon(Icons.check, color: Colors.green)
+                            : null,
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      if (!isCurrent) {
+                        _updateStatus(order, status);
+                      }
+                    },
+                  );
+                }).toList(),
           ),
           actions: [
             TextButton(
@@ -157,7 +168,10 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: _getStatusColor(order.status).withOpacity(0.15),
                       borderRadius: BorderRadius.circular(12),
@@ -177,9 +191,18 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
               _detailRow('Order ID', order.id),
               _detailRow('Animal ID', order.animalId),
               _detailRow('Animal', '${order.animalType} - ${order.breed}'),
-              _detailRow('Buyer Name', order.buyerName.isNotEmpty ? order.buyerName : 'Buyer'),
-              _detailRow('Seller Name', order.sellerName.isNotEmpty ? order.sellerName : 'Seller'),
-              _detailRow('Total Price', 'Rs. ${order.amount.toStringAsFixed(0)}'),
+              _detailRow(
+                'Buyer Name',
+                order.buyerName.isNotEmpty ? order.buyerName : 'Buyer',
+              ),
+              _detailRow(
+                'Seller Name',
+                order.sellerName.isNotEmpty ? order.sellerName : 'Seller',
+              ),
+              _detailRow(
+                'Total Price',
+                'Rs. ${order.amount.toStringAsFixed(0)}',
+              ),
               _detailRow('Payment Method', order.paymentMethod.toUpperCase()),
               _detailRow('Recipient', order.shippingName),
               _detailRow('Phone', order.shippingPhone),
@@ -221,7 +244,10 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
             width: 120,
             child: Text(
               label,
-              style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.w500),
+              style: const TextStyle(
+                color: Colors.grey,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           Expanded(
@@ -240,10 +266,7 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
     final isDark = THelperFunctions.isDarkMode(context);
 
     return Scaffold(
-      appBar: const TAppBar(
-        showBackArrow: true,
-        title: 'Manage Orders',
-      ),
+      appBar: const TAppBar(showBackArrow: true, title: 'Manage Orders'),
       body: Column(
         children: [
           // Filter Chips
@@ -254,30 +277,40 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
               vertical: TSizes.sm,
             ),
             child: Row(
-              children: _filters.map((filter) {
-                final isSelected = _selectedFilter == filter;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: Text(
-                      filter[0].toUpperCase() + filter.substring(1),
-                      style: TextStyle(
-                        color: isSelected ? Colors.white : (isDark ? Colors.white : Colors.black),
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+              children:
+                  _filters.map((filter) {
+                    final isSelected = _selectedFilter == filter;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: FilterChip(
+                        label: Text(
+                          filter[0].toUpperCase() + filter.substring(1),
+                          style: TextStyle(
+                            color:
+                                isSelected
+                                    ? Colors.white
+                                    : (isDark ? Colors.white : Colors.black),
+                            fontWeight:
+                                isSelected
+                                    ? FontWeight.bold
+                                    : FontWeight.normal,
+                          ),
+                        ),
+                        selected: isSelected,
+                        selectedColor: TColors.primaryColor,
+                        backgroundColor:
+                            isDark
+                                ? TColors.darkerGrey
+                                : TColors.lightContainer,
+                        onSelected: (val) {
+                          if (val) {
+                            setState(() => _selectedFilter = filter);
+                            _loadOrders();
+                          }
+                        },
                       ),
-                    ),
-                    selected: isSelected,
-                    selectedColor: TColors.primaryColor,
-                    backgroundColor: isDark ? TColors.darkerGrey : TColors.lightContainer,
-                    onSelected: (val) {
-                      if (val) {
-                        setState(() => _selectedFilter = filter);
-                        _loadOrders();
-                      }
-                    },
-                  ),
-                );
-              }).toList(),
+                    );
+                  }).toList(),
             ),
           ),
 
@@ -299,7 +332,11 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                            const Icon(
+                              Icons.error_outline,
+                              size: 48,
+                              color: Colors.red,
+                            ),
                             const SizedBox(height: TSizes.spaceBtwItems),
                             Text(
                               'Failed to load orders: ${snapshot.error}',
@@ -344,7 +381,8 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                   return ListView.separated(
                     padding: const EdgeInsets.all(TSizes.defaultSpace),
                     itemCount: orders.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: TSizes.spaceBtwItems),
+                    separatorBuilder:
+                        (_, __) => const SizedBox(height: TSizes.spaceBtwItems),
                     itemBuilder: (context, index) {
                       final order = orders[index];
                       final statusColor = _getStatusColor(order.status);
@@ -353,7 +391,9 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                         padding: const EdgeInsets.all(TSizes.md),
                         decoration: BoxDecoration(
                           color: isDark ? TColors.darkerGrey : Colors.white,
-                          borderRadius: BorderRadius.circular(TSizes.cardRadiusLg),
+                          borderRadius: BorderRadius.circular(
+                            TSizes.cardRadiusLg,
+                          ),
                           boxShadow: [
                             BoxShadow(
                               color: Colors.black.withOpacity(0.04),
@@ -362,7 +402,10 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                             ),
                           ],
                           border: Border.all(
-                            color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+                            color:
+                                isDark
+                                    ? Colors.grey.shade800
+                                    : Colors.grey.shade200,
                           ),
                         ),
                         child: Column(
@@ -371,46 +414,59 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                             Row(
                               children: [
                                 ClipRRect(
-                                  borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
-                                  child: order.mainImage.isNotEmpty
-                                      ? Image.network(
-                                          order.mainImage,
-                                          width: 55,
-                                          height: 55,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, __, ___) => Container(
+                                  borderRadius: BorderRadius.circular(
+                                    TSizes.cardRadiusMd,
+                                  ),
+                                  child:
+                                      order.mainImage.isNotEmpty
+                                          ? Image.network(
+                                            order.mainImage,
+                                            width: 55,
+                                            height: 55,
+                                            fit: BoxFit.cover,
+                                            errorBuilder:
+                                                (_, __, ___) => Container(
+                                                  width: 55,
+                                                  height: 55,
+                                                  color: Colors.grey.shade200,
+                                                  child: const Icon(Icons.pets),
+                                                ),
+                                          )
+                                          : Container(
                                             width: 55,
                                             height: 55,
                                             color: Colors.grey.shade200,
                                             child: const Icon(Icons.pets),
                                           ),
-                                        )
-                                      : Container(
-                                          width: 55,
-                                          height: 55,
-                                          color: Colors.grey.shade200,
-                                          child: const Icon(Icons.pets),
-                                        ),
                                 ),
                                 const SizedBox(width: TSizes.spaceBtwItems),
                                 Expanded(
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         '${order.animalType} - ${order.breed}',
-                                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.titleMedium?.copyWith(
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
                                         'Buyer: ${order.buyerName.isNotEmpty ? order.buyerName : order.shippingName}',
-                                        style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey,
+                                        ),
                                       ),
                                       Text(
                                         'Seller: ${order.sellerName.isNotEmpty ? order.sellerName : "Seller"}',
-                                        style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Colors.grey,
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -419,7 +475,10 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: statusColor.withOpacity(0.12),
                                         borderRadius: BorderRadius.circular(8),
@@ -451,13 +510,19 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 TextButton.icon(
-                                  icon: const Icon(Icons.info_outline, size: 16),
+                                  icon: const Icon(
+                                    Icons.info_outline,
+                                    size: 16,
+                                  ),
                                   label: const Text('View Info'),
                                   onPressed: () => _showOrderDetails(order),
                                 ),
                                 ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 8,
+                                    ),
                                   ),
                                   icon: const Icon(Icons.edit, size: 16),
                                   label: const Text('Update Status'),

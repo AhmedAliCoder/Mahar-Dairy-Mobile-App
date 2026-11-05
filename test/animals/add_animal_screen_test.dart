@@ -22,6 +22,25 @@ void main() {
     expect(find.text('Please upload main image'), findsNothing);
   });
 
+  testWidgets('auction increment is automatic and its rules are shown', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: AddAnimalScreen()));
+
+    expect(find.text('Bid Increment'), findsNothing);
+    final durationField = find.text('Auction Duration (days)');
+    await tester.ensureVisible(durationField);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining(
+        'Automatic bid increments based on the current highest bid',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Rs. 20,000'), findsOneWidget);
+  });
+
   testWidgets('milk field is hidden for male animals and visible for females', (
     tester,
   ) async {
@@ -145,5 +164,49 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('auction cards show days above 24 hours and a clock below', (
+    tester,
+  ) async {
+    Future<void> pumpCard(Duration timeRemaining) async {
+      final now = DateTime.now();
+      final animal = AnimalModel.empty().copyWith(
+        id: 'animal-countdown',
+        animalType: 'Cow',
+        breed: 'Sahiwal',
+        saleType: 'auction',
+        status: 'approved',
+        createdAt: now,
+        auctionEndDateTime: now.add(timeRemaining),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: ShortDetailAnimalCard(
+                animal: animal,
+                animalType: animal.animalType,
+                breed: animal.breed,
+                status: animal.status,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    await pumpCard(const Duration(hours: 26));
+    expect(find.textContaining('d '), findsOneWidget);
+    await pumpCard(const Duration(hours: 23));
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Text &&
+            RegExp(r'^\d{2}:\d{2}:\d{2}$').hasMatch(widget.data ?? ''),
+      ),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

@@ -46,7 +46,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   num get _price {
-    final fixed = num.tryParse(widget.animal.fixedPrice) ?? 0;
+    final fixed = num.tryParse(widget.animal.salePrice) ?? 0;
     return fixed;
   }
 
@@ -71,25 +71,32 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          icon: const Icon(Icons.check_circle, color: Colors.green, size: 54),
-          title: const Text('Order Placed Successfully!'),
-          content: Text(
-            'Your order for ${widget.animal.animalType} (${widget.animal.breed}) has been confirmed with Order ID:\n\n${order.id}',
-            textAlign: TextAlign.center,
-          ),
-          actions: [
-            ElevatedButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => const UserOrderScreen()),
-                );
-              },
-              child: const Text('View My Orders'),
+        builder:
+            (ctx) => AlertDialog(
+              icon: const Icon(
+                Icons.check_circle,
+                color: Colors.green,
+                size: 54,
+              ),
+              title: const Text('Order Request Placed'),
+              content: Text(
+                'Your order for ${widget.animal.animalType} (${widget.animal.breed}) is pending payment on inspection/delivery.\n\nOrder ID: ${order.id}',
+                textAlign: TextAlign.center,
+              ),
+              actions: [
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(
+                        builder: (_) => const UserOrderScreen(),
+                      ),
+                    );
+                  },
+                  child: const Text('View My Orders'),
+                ),
+              ],
             ),
-          ],
-        ),
       );
     } catch (e) {
       if (!mounted) return;
@@ -132,25 +139,27 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
-                      child: widget.animal.mainImage.isNotEmpty
-                          ? Image.network(
-                              widget.animal.mainImage,
-                              width: 80,
-                              height: 80,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => Container(
+                      child:
+                          widget.animal.mainImage.isNotEmpty
+                              ? Image.network(
+                                widget.animal.mainImage,
+                                width: 80,
+                                height: 80,
+                                fit: BoxFit.cover,
+                                errorBuilder:
+                                    (_, __, ___) => Container(
+                                      width: 80,
+                                      height: 80,
+                                      color: TColors.grey,
+                                      child: const Icon(Icons.pets),
+                                    ),
+                              )
+                              : Container(
                                 width: 80,
                                 height: 80,
                                 color: TColors.grey,
                                 child: const Icon(Icons.pets),
                               ),
-                            )
-                          : Container(
-                              width: 80,
-                              height: 80,
-                              color: TColors.grey,
-                              child: const Icon(Icons.pets),
-                            ),
                     ),
                     const SizedBox(width: TSizes.spaceBtwItems),
                     Expanded(
@@ -169,7 +178,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           const SizedBox(height: 6),
                           Text(
                             'Rs. ${_price.toStringAsFixed(0)}',
-                            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                            style: Theme.of(
+                              context,
+                            ).textTheme.headlineSmall?.copyWith(
                               color: TColors.primaryColor,
                               fontWeight: FontWeight.bold,
                             ),
@@ -194,8 +205,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   labelText: 'Receiver Full Name',
                   prefixIcon: Icon(Icons.person),
                 ),
-                validator: (val) =>
-                    (val == null || val.trim().isEmpty) ? 'Full name is required.' : null,
+                validator:
+                    (val) =>
+                        (val == null || val.trim().isEmpty)
+                            ? 'Full name is required.'
+                            : null,
               ),
               const SizedBox(height: TSizes.spaceBtwItems),
 
@@ -206,8 +220,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   labelText: 'Contact Phone Number',
                   prefixIcon: Icon(Icons.phone),
                 ),
-                validator: (val) =>
-                    (val == null || val.trim().isEmpty) ? 'Phone number is required.' : null,
+                validator:
+                    (val) =>
+                        (val == null || val.trim().isEmpty)
+                            ? 'Phone number is required.'
+                            : null,
               ),
               const SizedBox(height: TSizes.spaceBtwItems),
 
@@ -217,8 +234,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   labelText: 'Delivery City',
                   prefixIcon: Icon(Icons.location_city),
                 ),
-                validator: (val) =>
-                    (val == null || val.trim().isEmpty) ? 'City is required.' : null,
+                validator:
+                    (val) =>
+                        (val == null || val.trim().isEmpty)
+                            ? 'City is required.'
+                            : null,
               ),
               const SizedBox(height: TSizes.spaceBtwItems),
 
@@ -229,8 +249,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   labelText: 'Complete Delivery Address / Farm Location',
                   prefixIcon: Icon(Icons.home),
                 ),
-                validator: (val) =>
-                    (val == null || val.trim().isEmpty) ? 'Delivery address is required.' : null,
+                validator:
+                    (val) =>
+                        (val == null || val.trim().isEmpty)
+                            ? 'Delivery address is required.'
+                            : null,
               ),
               const SizedBox(height: TSizes.spaceBtwItems),
 
@@ -238,7 +261,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 controller: _notesController,
                 maxLines: 2,
                 decoration: const InputDecoration(
-                  labelText: 'Special Notes / Transportation instructions (Optional)',
+                  labelText:
+                      'Special Notes / Transportation instructions (Optional)',
                   prefixIcon: Icon(Icons.note),
                 ),
               ),
@@ -253,10 +277,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               RadioListTile<String>(
                 value: 'cod',
                 groupValue: _selectedPaymentMethod,
-                onChanged: (val) => setState(() => _selectedPaymentMethod = val!),
+                onChanged:
+                    (val) => setState(() => _selectedPaymentMethod = val!),
                 title: const Text('Cash on Delivery (COD) / Pay on Inspection'),
-                subtitle: const Text('Inspect animal at delivery and pay the driver directly'),
-                secondary: const Icon(Icons.local_shipping, color: TColors.primaryColor),
+                subtitle: const Text(
+                  'Inspect animal at delivery and pay the driver directly',
+                ),
+                secondary: const Icon(
+                  Icons.local_shipping,
+                  color: TColors.primaryColor,
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  'Payment is not collected in the app. Payment remains pending until paid directly to the seller at delivery or inspection.',
+                ),
               ),
 
               const SizedBox(height: TSizes.spaceBtwSection),
@@ -294,10 +330,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                         Text(
                           'Rs. ${_price.toStringAsFixed(0)}',
-                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                color: TColors.primaryColor,
-                                fontWeight: FontWeight.bold,
-                              ),
+                          style: Theme.of(
+                            context,
+                          ).textTheme.titleLarge?.copyWith(
+                            color: TColors.primaryColor,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ),
@@ -314,15 +352,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: TSizes.md),
                   ),
-                  child: _isPlacingOrder
-                      ? const SizedBox.square(
-                          dimension: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('Confirm & Place Order'),
+                  child:
+                      _isPlacingOrder
+                          ? const SizedBox.square(
+                            dimension: 22,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                          : const Text('Confirm & Place Order'),
                 ),
               ),
             ],

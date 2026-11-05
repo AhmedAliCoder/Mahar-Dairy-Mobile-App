@@ -168,7 +168,7 @@ test('login rejects an incorrect password', async () => {
 
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), {
-    error: 'Email or password is incorrect.',
+    error: 'Invalid username/email or password.',
   });
 });
 

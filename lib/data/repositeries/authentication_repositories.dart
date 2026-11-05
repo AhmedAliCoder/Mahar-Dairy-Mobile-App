@@ -27,12 +27,12 @@ class AuthenticationRepository {
     return response;
   }
 
-  Future<Map<String, dynamic>> signInWithEmailAndPassword({
-    required String email,
+  Future<Map<String, dynamic>> signInWithCredentials({
+    required String identifier,
     required String password,
   }) async {
     final response = await ApiClient.post('auth/login', {
-      'email': email,
+      'identifier': identifier,
       'password': password,
     });
     await _saveSessionIfPresent(response);

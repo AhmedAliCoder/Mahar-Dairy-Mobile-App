@@ -91,7 +91,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
           child: Column(
             children: [
               Image.asset(
-                'assets/Logo.png',
+                'assets/Logo.jfif',
                 width: MediaQuery.of(context).size.width * 0.6,
               ),
               const SizedBox(height: TSizes.spaceBtwSection),

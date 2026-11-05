@@ -6,7 +6,7 @@ import helmet from 'helmet';
 import path from 'node:path';
 import { authenticate, createAccessToken, createEmailCode, hashEmailCode, isEmailCodeValid, optionalAuthenticate, requireRole } from './auth.js';
 import { config } from './config.js';
-import { demoAccountsEnabled, isDemoUsername } from './demo-accounts.js';
+import { demoAccountsEnabled, isSeededDemoAccount } from './demo-accounts.js';
 import { sendCodeEmail } from './email.js';
 import { createAnimalRouter } from './routes/animals.js';
 import { createNotificationService } from './notifications.js';
@@ -191,30 +191,47 @@ export function createApp({
   });
 
   app.post('/api/auth/login', authLimiter, async (req, res, next) => {
-    const { email, password } = req.body ?? {};
-    const identifier = typeof email === 'string' ? email.trim() : '';
+    const { identifier: suppliedIdentifier, email, password } = req.body ?? {};
+    const rawIdentifier =
+      typeof suppliedIdentifier === 'string' ? suppliedIdentifier : email;
+    const identifier = typeof rawIdentifier === 'string'
+      ? rawIdentifier.trim()
+      : '';
     const demoLoginAllowed = enableDemoAccounts ?? demoAccountsEnabled();
-    const demoUsernameLogin = demoLoginAllowed && isDemoUsername(identifier);
+    const isEmail = identifier.includes('@');
     if (
       !identifier ||
       typeof password !== 'string' ||
-      (!emailPattern.test(identifier) && !demoUsernameLogin)
+      password.length === 0 ||
+      (isEmail && !emailPattern.test(identifier)) ||
+      (!isEmail && /\s/.test(identifier))
     ) {
-      return res.status(400).json({ error: 'A valid email and password are required.' });
+      return res.status(400).json({
+        error: 'A valid username or email and password are required.',
+      });
     }
 
     try {
       const result = await pool.query(
-        demoUsernameLogin
-          ? `SELECT ${publicUserColumns}, password_hash
-             FROM users WHERE LOWER(username) = LOWER($1)`
-          : `SELECT ${publicUserColumns}, password_hash
-             FROM users WHERE LOWER(email) = LOWER($1)`,
+        `SELECT ${publicUserColumns}, password_hash
+         FROM users WHERE LOWER(${isEmail ? 'email' : 'username'}) = LOWER($1)`,
         [identifier],
       );
       const user = result.rows[0];
       if (!user || !(await bcrypt.compare(password, user.password_hash))) {
-        return res.status(401).json({ error: 'Email or password is incorrect.' });
+        if (process.env.NODE_ENV !== 'production') {
+          console.debug(
+            `Login failed: ${user ? 'password mismatch' : 'account not found'}.`,
+          );
+        }
+        return res.status(401).json({
+          error: 'Invalid username/email or password.',
+        });
+      }
+      if (!demoLoginAllowed && isSeededDemoAccount(user)) {
+        return res.status(403).json({
+          error: 'Demo login is disabled on this server.',
+        });
       }
       if (config.emailVerificationEnabled && !user.email_verified) {
         return res.status(403).json({
@@ -225,6 +242,11 @@ export function createApp({
       }
       return res.json({ token: createAccessToken(user), user: serializeUser(user) });
     } catch (error) {
+      if (process.env.NODE_ENV !== 'production') {
+        console.debug(
+          'Login authentication failed during account lookup or token creation.',
+        );
+      }
       return next(error);
     }
   });

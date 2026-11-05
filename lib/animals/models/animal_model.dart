@@ -72,6 +72,13 @@ class AnimalModel {
 
   // Fixed sale
   final String fixedPrice;
+  final String discountPrice;
+
+  String get salePrice {
+    if (saleType != 'fixed') return startPrice;
+    final discount = num.tryParse(discountPrice);
+    return discount != null && discount > 0 ? discountPrice : fixedPrice;
+  }
 
   // =========================================================
   // LOCATION
@@ -127,6 +134,7 @@ class AnimalModel {
     required this.auctionEndDateTime,
 
     required this.fixedPrice,
+    this.discountPrice = '',
 
     required this.city,
     required this.area,
@@ -222,6 +230,7 @@ class AnimalModel {
 
       // Fixed
       'fixedPrice': fixedPrice,
+      'discountPrice': discountPrice,
 
       // Location
       'city': city,
@@ -370,6 +379,7 @@ class AnimalModel {
 
       // Fixed
       fixedPrice: json['fixedPrice']?.toString() ?? '',
+      discountPrice: json['discountPrice']?.toString() ?? '',
 
       // Location
       city: json['city']?.toString() ?? '',
@@ -419,6 +429,7 @@ class AnimalModel {
     DateTime? auctionEndDateTime,
 
     String? fixedPrice,
+    String? discountPrice,
 
     String? city,
     String? area,
@@ -459,6 +470,7 @@ class AnimalModel {
       auctionEndDateTime: auctionEndDateTime ?? this.auctionEndDateTime,
 
       fixedPrice: fixedPrice ?? this.fixedPrice,
+      discountPrice: discountPrice ?? this.discountPrice,
 
       city: city ?? this.city,
       area: area ?? this.area,

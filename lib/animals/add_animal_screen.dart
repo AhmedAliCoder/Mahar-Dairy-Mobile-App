@@ -90,10 +90,25 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                 : null),
         decoration: InputDecoration(
           labelText: label,
-          prefixIcon: const Icon(Icons.pets),
+          prefixIcon: Icon(fieldIcon(label)),
         ),
       ),
     );
+  }
+
+  IconData fieldIcon(String label) {
+    final normalized = label.toLowerCase();
+    if (normalized.contains('breed')) return Icons.category;
+    if (normalized.contains('age')) return Icons.calendar_month;
+    if (normalized.contains('weight')) return Icons.scale;
+    if (normalized.contains('health')) return Icons.medical_services;
+    if (normalized.contains('milk')) return Icons.local_drink;
+    if (normalized.contains('price')) return Icons.currency_exchange;
+    if (normalized.contains('duration')) return Icons.timer;
+    if (normalized.contains('address') || normalized.contains('location')) {
+      return Icons.location_on;
+    }
+    return Icons.pets;
   }
 
   // =========================================================
@@ -927,16 +942,20 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                 ),
 
                 buildTextField(
-                  controller: controller.bidIncrement,
-                  label: 'Bid Increment',
-                  keyboardType: TextInputType.number,
-                ),
-
-                buildTextField(
                   controller: controller.auctionDuration,
                   label: 'Auction Duration (days)',
                   keyboardType: TextInputType.number,
                   validator: AddAnimalController.validateAuctionDuration,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'Automatic bid increments based on the current highest bid: '
+                    'Rs. 2,000 (under Rs. 50,000), Rs. 5,000 (Rs. 50,000 to '
+                    '199,999), Rs. 10,000 (Rs. 200,000 to 499,999), and '
+                    'Rs. 20,000 (Rs. 500,000 and above).',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
               ],
 

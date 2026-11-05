@@ -196,7 +196,9 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                       decoration: BoxDecoration(
                         color: Colors.red.shade50,
                         border: Border.all(color: Colors.red.shade300),
-                        borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
+                        borderRadius: BorderRadius.circular(
+                          TSizes.cardRadiusMd,
+                        ),
                       ),
                       child: const Row(
                         children: [
@@ -220,7 +222,10 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                       showActionButton: false,
                     ),
                     const SizedBox(height: TSizes.spaceBtwItems / 2),
-                    BidListBox(animalId: animal.id),
+                    BidListBox(
+                      animalId: animal.id,
+                      auctionEndAt: animal.auctionEndDateTime,
+                    ),
                   ],
                   if (animal.videoUrl.isNotEmpty) ...[
                     const SizedBox(height: TSizes.spaceBtwItems),

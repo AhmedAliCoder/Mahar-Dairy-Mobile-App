@@ -97,6 +97,36 @@ void main() {
     );
   });
 
+  test('loads the current bid and minimum next bid summary', () async {
+    late Uri requestedUri;
+    final client = MockClient((request) async {
+      requestedUri = request.url;
+      return http.Response(
+        jsonEncode({
+          'currentHighestBid': 120,
+          'minimumNextBid': 2120,
+          'biddingAllowed': true,
+          'bids': [],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    addTearDown(client.close);
+    final repository = AnimalRepository(
+      client: client,
+      apiBaseUrl: 'http://localhost:5000',
+      jsonHeaders: () async => {'Content-Type': 'application/json'},
+    );
+
+    final summary = await repository.getBidSummary('animal-1');
+
+    expect(requestedUri.path, '/api/animals/animal-1/bids');
+    expect(summary['currentHighestBid'], 120);
+    expect(summary['minimumNextBid'], 2120);
+    expect(summary['biddingAllowed'], true);
+  });
+
   test(
     'sends an authenticated multipart create request with optional media',
     () async {
@@ -159,6 +189,7 @@ void main() {
       expect(sentRequest.headers['authorization'], startsWith('Bearer '));
       expect(body, contains('name="animalType"'));
       expect(body, contains('name="calves"'));
+      expect(body, isNot(contains('name="bidIncrement"')));
       expect(body, contains('"gender":"Female"'));
       expect(body, contains('name="mainImage"'));
       expect(body, contains('filename="animal_image.jpg"'));

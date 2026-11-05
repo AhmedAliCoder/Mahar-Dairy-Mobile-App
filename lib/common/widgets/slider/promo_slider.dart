@@ -23,6 +23,7 @@ class _TPromoSliderState extends State<TPromoSlider> {
       children: [
         CarouselSlider(
           options: CarouselOptions(
+            height: 180,
             viewportFraction: 1,
             onPageChanged: (index, reason) {
               setState(() {

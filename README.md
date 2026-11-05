@@ -20,9 +20,11 @@ Flutter application with a Node.js/Express API and PostgreSQL database hosted on
    `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`.
    Set `EMAIL_VERIFICATION_ENABLED=true` to require email verification during
    registration. Password-reset codes are available whenever SMTP is configured.
-5. From `server/`, run `npm start`. The API listens on port
-   5000 by default; `/api/health` is a liveness check and `/api/health/ready`
-   checks PostgreSQL connectivity.
+5. From `server/`, run `npm run dev` for local development. This enables and
+   seeds the development-only demo accounts. Use `npm start` for deployment;
+   demo accounts are disabled in production. The API listens on port 5000 by
+   default; `/api/health` is a liveness check and `/api/health/ready` checks
+   PostgreSQL connectivity.
 
 To configure Neon, create a project and copy its PostgreSQL connection string
 into `DATABASE_URL` in `server/.env`; do not put that URL in Flutter or source
@@ -53,10 +55,13 @@ command. Admin-only user management endpoints validate the role in the signed
 API token.
 
 The canonical API includes account/profile management, animal listings and
-moderation, admin dashboard counts, and transactional auction bidding. Orders,
-payments, chat, notifications, and complaints remain incomplete in the canonical
-API; screens or routes in the deprecated `backend/` directory do not make those
-workflows available through the supported server.
+moderation, database-backed dashboard counts, transactional auction bidding,
+basic cash-on-delivery orders, chat, and notifications. Online payment
+verification, seller payouts, complaints/disputes, user suspension, and
+payment-backed order completion are not implemented. Orders therefore remain
+pending after creation; the app does not verify COD collection or store a
+separate payment status. Screens or routes in the deprecated `backend/`
+directory do not provide these missing workflows.
 
 ## Run and debug on Android, Web, or an emulator
 
@@ -70,13 +75,22 @@ enabled only by the debug manifest; use HTTPS for release/production APIs.
 
 ### Start the development API
 
-Configure `server/.env` as described above, then start the canonical API:
+Configure `server/.env` as described above, then start the canonical API in
+development mode. This creates the local demo accounts (`admin / 123` and
+`user / 123`) if they are missing; it does not overwrite existing accounts.
+Demo accounts remain disabled for production:
 
 ```powershell
 Push-Location server
-npm start
+npm run dev
 Pop-Location
 ```
+
+The development entry point sets `NODE_ENV=development` and refuses to start
+when the shell explicitly sets `NODE_ENV=production`. Running `node src/index.js`
+directly does not select development mode; demo login stays disabled unless
+`NODE_ENV=development` or `ENABLE_DEMO_ACCOUNTS=true` is set (production always
+disables it).
 
 The API listens on port 5000 on `0.0.0.0` (all local interfaces). For a phone,
 find the Windows computer's IPv4
@@ -128,6 +142,21 @@ Command-line equivalent (replace the example address):
 flutter devices
 flutter run -d <device-id> --dart-define=API_BASE_URL=http://192.168.1.100:5000
 ```
+
+For a USB-connected Android device, ADB reverse lets the phone's loopback port
+reach the Windows computer's API loopback port. This is different from the
+Android emulator's special `10.0.2.2` address:
+
+```powershell
+adb devices -l
+adb reverse tcp:5000 tcp:5000
+adb reverse --list
+flutter run -d <device-id> --dart-define=API_BASE_URL=http://127.0.0.1:5000
+```
+
+Remove the reverse mapping when it is no longer needed with
+`adb reverse --remove tcp:5000`. Without ADB reverse, use the computer's LAN
+IPv4 address as shown above. Do not use `10.0.2.2` on a physical Android device.
 
 `API_BASE_URL` is the API origin only; the app adds `/api` to API requests.
 For other targets/configurations:

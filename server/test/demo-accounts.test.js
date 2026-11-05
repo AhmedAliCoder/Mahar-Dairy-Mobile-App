@@ -36,6 +36,12 @@ test('demo accounts are enabled in development', () => {
   assert.equal(demoAccountsEnabled(), true);
 });
 
+test('demo accounts stay disabled when the environment is unspecified', () => {
+  delete process.env.NODE_ENV;
+  delete process.env.ENABLE_DEMO_ACCOUNTS;
+  assert.equal(demoAccountsEnabled(), false);
+});
+
 test('seed stores bcrypt hashes and the buyer dashboard role as user', async () => {
   process.env.NODE_ENV = 'development';
   const users = [];

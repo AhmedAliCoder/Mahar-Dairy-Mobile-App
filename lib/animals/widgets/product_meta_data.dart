@@ -14,8 +14,7 @@ class TProductMetaData extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final price =
-        animal.saleType == 'fixed' ? animal.fixedPrice : animal.startPrice;
+    final price = animal.salePrice;
     final location = [
       animal.area,
       animal.city,

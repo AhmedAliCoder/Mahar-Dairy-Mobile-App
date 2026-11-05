@@ -138,6 +138,22 @@ test('buyer can place fixed price animal order', async () => {
   assert.equal(data.order.amount, 150000);
 });
 
+test('online payment is unavailable and cannot create an order', async () => {
+  const res = await request('/api/orders', {
+    method: 'POST',
+    body: JSON.stringify({
+      animalId,
+      shippingName: 'Buyer Bob',
+      shippingPhone: '03001234567',
+      shippingCity: 'Lahore',
+      shippingAddress: 'Model Town',
+      paymentMethod: 'card',
+    }),
+  });
+  assert.equal(res.status, 409);
+  assert.match((await res.json()).error, /online payment is unavailable/i);
+});
+
 test('lists user orders', async () => {
   const res = await request('/api/orders');
   assert.equal(res.status, 200);
@@ -175,4 +191,13 @@ test('rejects invalid order status transition', async () => {
     body: JSON.stringify({ status: 'random_status' }),
   }, sellerToken);
   assert.equal(res.status, 400);
+});
+
+test('does not allow manually marking an order as paid without payment verification', async () => {
+  const res = await request(`/api/orders/${orderId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'paid' }),
+  }, adminToken);
+  assert.equal(res.status, 409);
+  assert.match((await res.json()).error, /payment verification is unavailable/i);
 });

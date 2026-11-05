@@ -14,7 +14,7 @@ const animal = {
   status: 'approved',
   auction_end_at: new Date(Date.now() + 60_000),
   start_price: '100.00',
-  bid_increment: '10.00',
+  bid_increment: '999999.00',
 };
 const statements = [];
 let server;
@@ -24,8 +24,18 @@ let highestBid = null;
 const pool = {
   async query(sql, parameters = []) {
     statements.push({ sql, parameters });
-    if (sql.includes('SELECT owner_id, status FROM animals')) {
-      return { rows: [{ owner_id: animal.owner_id, status: animal.status }] };
+    if (sql.includes('FROM animals WHERE id = $1')) {
+      return {
+        rows: [{
+          owner_id: animal.owner_id,
+          status: animal.status,
+          sale_type: animal.sale_type,
+          start_price: animal.start_price,
+          auction_end_at: animal.auction_end_at,
+          auction_duration: 1,
+          created_at: new Date(),
+        }],
+      };
     }
     if (sql.includes('FROM bids b')) {
       return {
@@ -99,6 +109,9 @@ test('approved auction bid history is returned in the app response format', asyn
   assert.equal(payload.bids[0].bidderName, 'Bidder');
   assert.equal(payload.bids[0].bidderId, '');
   assert.equal(payload.bids[0].amount, 120);
+  assert.equal(payload.currentHighestBid, 120);
+  assert.equal(payload.minimumNextBid, 2120);
+  assert.equal(payload.biddingAllowed, true);
 });
 
 test('a signed-in user can place a bid meeting the starting price', async () => {
@@ -126,18 +139,65 @@ test('bids below the starting price are rejected and the transaction is rolled b
   assert.ok(statements.some(({ sql }) => sql === 'ROLLBACK'));
 });
 
-test('a new bid must exceed the current highest bid by the configured increment', async () => {
+test('a new bid must meet the automatic increment for the current highest bid', async () => {
   highestBid = '120.00';
   const token = createAccessToken({ id: bidderId, role: 'user' });
   const response = await request(`/api/animals/${animalId}/bids`, {
     method: 'POST',
     token,
-    body: { amount: 129 },
+    body: { amount: 2119 },
   });
   highestBid = null;
 
   assert.equal(response.status, 400);
-  assert.match((await response.json()).error, /at least 130/);
+  assert.match((await response.json()).error, /at least 2120/);
+});
+
+test('automatic bid increments use each configured price tier', async (t) => {
+  const cases = [
+    { highest: 49_999, increment: 2_000 },
+    { highest: 50_000, increment: 5_000 },
+    { highest: 199_999, increment: 5_000 },
+    { highest: 200_000, increment: 10_000 },
+    { highest: 499_999, increment: 10_000 },
+    { highest: 500_000, increment: 20_000 },
+  ];
+  const token = createAccessToken({ id: bidderId, role: 'user' });
+  for (const { highest, increment } of cases) {
+    await t.test(`highest bid ${highest} requires ${increment}`, async () => {
+      highestBid = String(highest);
+      const minimum = highest + increment;
+      const rejected = await request(`/api/animals/${animalId}/bids`, {
+        method: 'POST',
+        token,
+        body: { amount: minimum - 1 },
+      });
+      assert.equal(rejected.status, 400);
+
+      const accepted = await request(`/api/animals/${animalId}/bids`, {
+        method: 'POST',
+        token,
+        body: { amount: minimum + 100 },
+      });
+      assert.equal(accepted.status, 201);
+    });
+  }
+  highestBid = null;
+});
+
+test('an auction without a future end time cannot accept bids', async () => {
+  const originalEndAt = animal.auction_end_at;
+  animal.auction_end_at = new Date(Date.now() - 1);
+  const token = createAccessToken({ id: bidderId, role: 'user' });
+  const response = await request(`/api/animals/${animalId}/bids`, {
+    method: 'POST',
+    token,
+    body: { amount: 100 },
+  });
+  animal.auction_end_at = originalEndAt;
+
+  assert.equal(response.status, 400);
+  assert.match((await response.json()).error, /auction has ended/i);
 });
 
 test('bidding requires authentication', async () => {

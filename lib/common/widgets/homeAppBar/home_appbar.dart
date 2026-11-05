@@ -25,7 +25,7 @@ class HomeAppBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            "Pakistan Mandi",
+            "Mahar Dairy Farm",
             style: textTheme.headlineMedium?.copyWith(color: headingColor),
           ),
           Text(

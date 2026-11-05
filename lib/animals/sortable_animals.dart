@@ -103,8 +103,7 @@ class _TSortableAnimalsState extends State<TSortableAnimals> {
   }
 
   Widget _buildAnimalCard(AnimalModel animal) {
-    final price =
-        animal.saleType == 'fixed' ? animal.fixedPrice : animal.startPrice;
+    final price = animal.salePrice;
     return ShortDetailAnimalCard(
       animal: animal,
       image: animal.mainImage,

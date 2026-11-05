@@ -126,6 +126,12 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
     if (!string(shippingPhone)) throw httpError(400, 'Shipping phone number is required.');
     if (!string(shippingCity)) throw httpError(400, 'Shipping city is required.');
     if (!string(shippingAddress)) throw httpError(400, 'Shipping address is required.');
+    const normalizedMethod = paymentMethod === undefined
+      ? 'cod'
+      : string(paymentMethod).toLowerCase();
+    if (normalizedMethod !== 'cod') {
+      throw httpError(409, 'Online payment is unavailable. Choose cash on delivery.');
+    }
 
     const client = await pool.connect();
     try {
@@ -147,7 +153,6 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
         throw httpError(400, 'Animal has no valid price.');
       }
 
-      const normalizedMethod = string(paymentMethod).toLowerCase() || 'cod';
       const orderResult = await client.query(
         `INSERT INTO orders
           (animal_id, buyer_id, seller_id, amount, status, payment_method,
@@ -318,6 +323,9 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
     const validStatuses = ['pending', 'paid', 'shipped', 'completed', 'cancelled', 'returned'];
     if (!validStatuses.includes(newStatus)) {
       throw httpError(400, `Invalid order status. Must be one of: ${validStatuses.join(', ')}`);
+    }
+    if (newStatus === 'paid') {
+      throw httpError(409, 'Payment verification is unavailable; paid status cannot be set manually.');
     }
 
     const client = await pool.connect();

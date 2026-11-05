@@ -9,6 +9,13 @@ async function start() {
   if (demoAccountsEnabled()) {
     await seedDemoAccounts(pool);
     console.log('Development demo login is enabled for usernames admin and user.');
+  } else if (process.env.NODE_ENV === 'production') {
+    console.log('Development demo login is disabled in production.');
+  } else {
+    console.warn(
+      `Development demo login is disabled (NODE_ENV=${process.env.NODE_ENV ?? 'unset'}). ` +
+        'Start with "npm run dev" or set NODE_ENV=development.',
+    );
   }
 
   const server = app.listen(config.port, '0.0.0.0', () => {
