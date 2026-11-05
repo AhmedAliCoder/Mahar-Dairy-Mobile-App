@@ -248,8 +248,12 @@ class AddAnimalController {
       weight: weight.text.trim(),
 
       health: health.text.trim(),
+      vaccinationStatus: '',
+      vaccinationDetails: '',
 
       milk: milk.text.trim(),
+      lactation: '',
+      breedingInfo: '',
       calves: calves,
 
       // -----------------------------------------------------
