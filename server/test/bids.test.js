@@ -139,18 +139,19 @@ test('bids below the starting price are rejected and the transaction is rolled b
   assert.ok(statements.some(({ sql }) => sql === 'ROLLBACK'));
 });
 
-test('a new bid must meet the automatic increment for the current highest bid', async () => {
-  highestBid = '120.00';
+test('a new bid must exceed the current highest bid by the automatic increment', async () => {
+  highestBid = '120000.00';
   const token = createAccessToken({ id: bidderId, role: 'user' });
   const response = await request(`/api/animals/${animalId}/bids`, {
     method: 'POST',
     token,
-    body: { amount: 2119 },
+    body: { amount: 124999 },
   });
   highestBid = null;
 
   assert.equal(response.status, 400);
-  assert.match((await response.json()).error, /at least 2120/);
+  assert.match((await response.json()).error, /at least PKR 125,000/);
+  assert.ok(statements.some(({ sql }) => sql.includes('FOR UPDATE')));
 });
 
 test('automatic bid increments use each configured price tier', async (t) => {

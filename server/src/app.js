@@ -13,6 +13,7 @@ import { createNotificationService } from './notifications.js';
 import { createNotificationRouter } from './routes/notifications.js';
 import { createOrderRouter } from './routes/orders.js';
 import { createChatRouter } from './routes/chats.js';
+import { createPurchaseOfferRouter } from './routes/purchase-offers.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const publicUserColumns = `
@@ -81,6 +82,13 @@ export function createApp({
     authenticate,
     optionalAuthenticate,
     requireRole,
+    notificationService,
+  }));
+  app.use('/api/purchase-offers', createPurchaseOfferRouter({
+    pool,
+    authenticate,
+    requireRole,
+    notificationService,
   }));
   app.use('/api/notifications', createNotificationRouter({
     pool,

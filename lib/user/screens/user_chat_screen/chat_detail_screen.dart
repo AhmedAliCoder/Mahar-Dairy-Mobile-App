@@ -47,7 +47,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   Future<void> _loadMessages({bool silent = false}) async {
     if (!silent) setState(() => _isLoading = true);
     try {
-      final list = await ChatRepository.instance.getMessages(widget.conversation.id);
+      final list = await ChatRepository.instance.getMessages(
+        widget.conversation.id,
+      );
       if (!mounted) return;
       final shouldScroll = !silent || (list.length > _messages.length);
       setState(() {
@@ -139,21 +141,27 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(6),
-                    child: widget.conversation.animalImage.isNotEmpty
-                        ? Image.network(
-                            widget.conversation.animalImage,
-                            width: 36,
-                            height: 36,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Icon(Icons.pets, size: 28),
-                          )
-                        : const Icon(Icons.pets, size: 28),
+                    child:
+                        widget.conversation.animalImage.isNotEmpty
+                            ? Image.network(
+                              widget.conversation.animalImage,
+                              width: 36,
+                              height: 36,
+                              fit: BoxFit.cover,
+                              errorBuilder:
+                                  (_, __, ___) =>
+                                      const Icon(Icons.pets, size: 28),
+                            )
+                            : const Icon(Icons.pets, size: 28),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       'Regarding: ${widget.conversation.animalType} (${widget.conversation.breed})',
-                      style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
                 ],
@@ -162,33 +170,40 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
           // Messages View
           Expanded(
-            child: _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : _messages.isEmpty
+            child:
+                _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : _messages.isEmpty
                     ? Center(
-                        child: Text(
-                          'No messages yet. Say hello!',
-                          style: TextStyle(color: Colors.grey.shade500),
-                        ),
-                      )
-                    : ListView.builder(
-                        controller: _scrollController,
-                        padding: const EdgeInsets.all(TSizes.defaultSpace),
-                        itemCount: _messages.length,
-                        itemBuilder: (context, index) {
-                          final msg = _messages[index];
-                          final isMe = msg.senderId != widget.conversation.otherUserId;
-                          final timeStr = msg.createdAt != null
-                              ? DateFormat('hh:mm a').format(msg.createdAt!)
-                              : '';
-
-                          return ChatBubble(
-                            message: msg.body,
-                            isMe: isMe,
-                            time: timeStr,
-                          );
-                        },
+                      child: Text(
+                        'No messages yet. Say hello!',
+                        style: TextStyle(color: Colors.grey.shade500),
                       ),
+                    )
+                    : ListView.builder(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.all(TSizes.defaultSpace),
+                      itemCount: _messages.length,
+                      itemBuilder: (context, index) {
+                        final msg = _messages[index];
+                        final isMe =
+                            msg.senderId != widget.conversation.otherUserId;
+                        final timeStr =
+                            msg.createdAt != null
+                                ? DateFormat('hh:mm a').format(msg.createdAt!)
+                                : '';
+
+                        return ChatBubble(
+                          message: msg.body,
+                          isMe: isMe,
+                          time: timeStr,
+                          senderLabel:
+                              msg.senderName.isEmpty
+                                  ? ''
+                                  : '${msg.senderName} · ${msg.senderRole}',
+                        );
+                      },
+                    ),
           ),
 
           // Message Input Field
@@ -221,7 +236,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                           borderSide: BorderSide.none,
                         ),
                         filled: true,
-                        fillColor: isDark ? Colors.grey.shade900 : Colors.grey.shade100,
+                        fillColor:
+                            isDark
+                                ? Colors.grey.shade900
+                                : Colors.grey.shade100,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 10,
@@ -234,15 +252,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   CircleAvatar(
                     backgroundColor: TColors.primaryColor,
                     child: IconButton(
-                      icon: _isSending
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
+                      icon:
+                          _isSending
+                              ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                              : const Icon(
+                                Icons.send,
                                 color: Colors.white,
+                                size: 18,
                               ),
-                            )
-                          : const Icon(Icons.send, color: Colors.white, size: 18),
                       onPressed: _sendMessage,
                     ),
                   ),

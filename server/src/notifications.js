@@ -21,8 +21,12 @@ export function createNotificationService({ pool, realtime }) {
     relatedType = '',
     relatedId = null,
     dedupeKey = null,
+    required = false,
   } = {}) {
-    if (!isUuid(userId) || !string(title)) return null;
+    if (!isUuid(userId) || !string(title)) {
+      if (required) throw new Error('A valid notification recipient and title are required.');
+      return null;
+    }
     try {
       const { rows } = await pool.query(
         `INSERT INTO notifications
@@ -41,11 +45,15 @@ export function createNotificationService({ pool, realtime }) {
         ],
       );
       const row = rows[0];
+      if (required && !row) {
+        throw new Error('The notification was not persisted.');
+      }
       if (row) {
         realtime?.emitToUser?.(userId, 'notification', serializeNotification(row));
       }
       return row || null;
     } catch (error) {
+      if (required) throw error;
       console.error('Failed to persist notification.');
       return null;
     }

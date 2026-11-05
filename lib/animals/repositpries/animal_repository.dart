@@ -349,6 +349,9 @@ class AnimalRepository {
     throw Exception(data['error'] ?? data['message'] ?? 'Failed to load bids');
   }
 
+  Future<Map<String, dynamic>> getBidSnapshot(String animalId) =>
+      getBidSummary(animalId);
+
   Future<void> placeBid({required String animalId, required num amount}) async {
     final response = await _client.post(
       Uri.parse('$baseUrl/animals/$animalId/bids'),

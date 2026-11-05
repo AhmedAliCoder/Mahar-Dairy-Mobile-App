@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
+import 'package:mahar_dairy_farm/animals/cattle_detail_screen.dart';
+import 'package:mahar_dairy_farm/animals/purchase_offer_screen.dart';
+import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 import 'package:mahar_dairy_farm/notifications/models/notification_model.dart';
 import 'package:mahar_dairy_farm/notifications/repositories/notification_repository.dart';
+import 'package:mahar_dairy_farm/user/screens/user_chat_screen/chat_detail_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_chat_screen/repositories/chat_repository.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
@@ -48,12 +53,56 @@ class _NotificationScreenState extends State<NotificationScreen> {
     }
   }
 
-  Future<void> _markSingleRead(NotificationModel item) async {
-    if (item.isRead) return;
+  Future<void> _openNotification(NotificationModel item) async {
     try {
-      await NotificationRepository.instance.markAsRead(item.id);
-      _loadNotifications();
-    } catch (_) {}
+      if (!item.isRead) {
+        await NotificationRepository.instance.markAsRead(item.id);
+        _loadNotifications();
+      }
+
+      if (!mounted) return;
+      if (item.relatedEntityType == 'purchase_offer') {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => PurchaseOfferScreen(offerId: item.relatedEntityId),
+          ),
+        );
+      } else if (item.relatedEntityType == 'conversation') {
+        final conversations = await ChatRepository.instance.getConversations();
+        final matchingConversations = conversations.where(
+          (entry) => entry.id == item.relatedEntityId,
+        );
+        if (matchingConversations.isEmpty) {
+          throw Exception('This conversation is no longer available.');
+        }
+        final conversation = matchingConversations.first;
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ChatDetailScreen(conversation: conversation),
+          ),
+        );
+      } else if (item.relatedEntityType == 'animal') {
+        final animal = await AnimalRepository.instance.getAnimal(
+          item.relatedEntityId,
+        );
+        if (!mounted) return;
+        await Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => CattleDetailScreen(animal: animal)),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(error.toString().replaceFirst('Exception: ', '')),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   Future<void> _delete(NotificationModel item) async {
@@ -69,6 +118,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
         return Icons.local_shipping;
       case 'chat':
         return Icons.chat_bubble;
+      case 'purchase_offer':
+      case 'purchase_offer_accepted':
+      case 'purchase_offer_rejected':
+      case 'purchase_completed':
+        return Icons.shopping_bag_outlined;
       case 'auction':
       case 'bid':
         return Icons.gavel;
@@ -123,7 +177,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                      const Icon(
+                        Icons.error_outline,
+                        size: 48,
+                        color: Colors.red,
+                      ),
                       const SizedBox(height: TSizes.spaceBtwItems),
                       Text(
                         'Could not load notifications: ${snapshot.error}',
@@ -162,9 +220,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
                       const SizedBox(height: TSizes.sm),
                       Text(
                         'You will receive updates about bids, orders, and chats here.',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey,
-                        ),
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.copyWith(color: Colors.grey),
                         textAlign: TextAlign.center,
                       ),
                     ],
@@ -192,21 +250,27 @@ class _NotificationScreenState extends State<NotificationScreen> {
                   ),
                   onDismissed: (_) => _delete(item),
                   child: InkWell(
-                    onTap: () => _markSingleRead(item),
+                    onTap: () => _openNotification(item),
                     borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
                     child: Container(
                       padding: const EdgeInsets.all(TSizes.md),
                       decoration: BoxDecoration(
-                        color: item.isRead
-                            ? (isDark ? TColors.darkerGrey : Colors.white)
-                            : (isDark
-                                ? Colors.grey.shade900
-                                : TColors.primaryColor.withOpacity(0.06)),
-                        borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
+                        color:
+                            item.isRead
+                                ? (isDark ? TColors.darkerGrey : Colors.white)
+                                : (isDark
+                                    ? Colors.grey.shade900
+                                    : TColors.primaryColor.withOpacity(0.06)),
+                        borderRadius: BorderRadius.circular(
+                          TSizes.cardRadiusMd,
+                        ),
                         border: Border.all(
-                          color: item.isRead
-                              ? (isDark ? Colors.grey.shade800 : Colors.grey.shade200)
-                              : TColors.primaryColor.withOpacity(0.3),
+                          color:
+                              item.isRead
+                                  ? (isDark
+                                      ? Colors.grey.shade800
+                                      : Colors.grey.shade200)
+                                  : TColors.primaryColor.withOpacity(0.3),
                           width: item.isRead ? 1 : 1.5,
                         ),
                       ),
@@ -219,7 +283,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
                               color: color.withOpacity(0.12),
                               shape: BoxShape.circle,
                             ),
-                            child: Icon(_iconForType(item.type), color: color, size: 22),
+                            child: Icon(
+                              _iconForType(item.type),
+                              color: color,
+                              size: 22,
+                            ),
                           ),
                           const SizedBox(width: TSizes.spaceBtwItems),
                           Expanded(
@@ -227,14 +295,17 @@ class _NotificationScreenState extends State<NotificationScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
                                     Expanded(
                                       child: Text(
                                         item.title,
                                         style: TextStyle(
                                           fontWeight:
-                                              item.isRead ? FontWeight.w600 : FontWeight.bold,
+                                              item.isRead
+                                                  ? FontWeight.w600
+                                                  : FontWeight.bold,
                                           fontSize: 15,
                                         ),
                                       ),
@@ -255,7 +326,10 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                   Text(
                                     item.body,
                                     style: TextStyle(
-                                      color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+                                      color:
+                                          isDark
+                                              ? Colors.grey.shade300
+                                              : Colors.grey.shade700,
                                       fontSize: 13,
                                     ),
                                   ),
@@ -263,7 +337,9 @@ class _NotificationScreenState extends State<NotificationScreen> {
                                 if (item.createdAt != null) ...[
                                   const SizedBox(height: 6),
                                   Text(
-                                    DateFormat('dd MMM, hh:mm a').format(item.createdAt!),
+                                    DateFormat(
+                                      'dd MMM, hh:mm a',
+                                    ).format(item.createdAt!),
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: Colors.grey.shade500,

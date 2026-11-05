@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
+import 'package:mahar_dairy_farm/animals/widgets/animal_network_image.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/circular_icon.dart';
@@ -39,8 +40,8 @@ class TProductImageSlider extends StatelessWidget {
               child:
                   selectedImage.isEmpty
                       ? const Icon(Icons.pets, size: 80)
-                      : Image.network(
-                        selectedImage,
+                      : AnimalNetworkImage(
+                        url: selectedImage,
                         fit: BoxFit.contain,
                         errorBuilder:
                             (context, error, stackTrace) => const Icon(

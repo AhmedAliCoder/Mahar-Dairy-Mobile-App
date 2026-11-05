@@ -8,12 +8,14 @@ class ChatBubble extends StatelessWidget {
   final String message;
   final bool isMe;
   final String time;
+  final String senderLabel;
 
   const ChatBubble({
     super.key,
     required this.message,
     required this.isMe,
     required this.time,
+    this.senderLabel = '',
   });
 
   @override
@@ -39,6 +41,17 @@ class ChatBubble extends StatelessWidget {
           crossAxisAlignment:
               isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
           children: [
+            if (senderLabel.isNotEmpty) ...[
+              Text(
+                senderLabel,
+                style: TextStyle(
+                  color: isMe ? TColors.lightGrey : TColors.darkGrey,
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+            ],
             Text(
               message,
               style: TextStyle(

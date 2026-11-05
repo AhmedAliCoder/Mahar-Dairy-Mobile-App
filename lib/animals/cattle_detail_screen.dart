@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 import 'package:mahar_dairy_farm/animals/widgets/bid_list_box.dart';
+import 'package:mahar_dairy_farm/animals/widgets/auction_countdown.dart';
 import 'package:mahar_dairy_farm/animals/widgets/product_image_slider.dart';
 import 'package:mahar_dairy_farm/animals/widgets/product_meta_data.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
@@ -167,6 +168,10 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
     final isAuction = animal.saleType == 'auction';
     final isSold = animal.status == 'sold';
     final isApproved = animal.status == 'approved';
+    final isAuctionEnded =
+        isAuction &&
+        (animal.status == 'closed' ||
+            (animal.auctionEndDateTime?.isAfter(DateTime.now()) == false));
 
     return Scaffold(
       body: SingleChildScrollView(
@@ -215,8 +220,36 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                       ),
                     ),
                   ],
-                  if (isAuction && !isSold) ...[
+                  if (isAuctionEnded && !isSold && !isApproved) ...[
                     const SizedBox(height: TSizes.spaceBtwItems),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(TSizes.md),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade100,
+                        border: Border.all(color: Colors.grey.shade400),
+                        borderRadius: BorderRadius.circular(
+                          TSizes.cardRadiusMd,
+                        ),
+                      ),
+                      child: const Text(
+                        'Auction Ended',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                  if (isAuction && isApproved && !isSold) ...[
+                    const SizedBox(height: TSizes.spaceBtwItems),
+                    if (animal.auctionEndDateTime != null)
+                      Row(
+                        children: [
+                          const Icon(Icons.timer_outlined),
+                          const SizedBox(width: 8),
+                          const Text('Remaining: '),
+                          AuctionCountdown(endAt: animal.auctionEndDateTime),
+                        ],
+                      ),
+                    const SizedBox(height: TSizes.spaceBtwItems / 2),
                     const TSectionHeading(
                       title: 'Auction bids',
                       showActionButton: false,

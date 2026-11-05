@@ -55,13 +55,28 @@ command. Admin-only user management endpoints validate the role in the signed
 API token.
 
 The canonical API includes account/profile management, animal listings and
-moderation, database-backed dashboard counts, transactional auction bidding,
-basic cash-on-delivery orders, chat, and notifications. Online payment
+moderation, database-backed dashboard counts, transactional auction bidding
+with server-calculated increments, basic cash-on-delivery orders, admin purchase
+offers with seller acceptance and separate purchase confirmation,
+animal-specific admin/seller chat, and persisted notifications. Online payment
 verification, seller payouts, complaints/disputes, user suspension, and
-payment-backed order completion are not implemented. Orders therefore remain
-pending after creation; the app does not verify COD collection or store a
-separate payment status. Screens or routes in the deprecated `backend/`
-directory do not provide these missing workflows.
+payment-backed order completion are not implemented. Orders remain pending
+after creation; the app does not verify COD collection or store a separate
+payment status. Purchase confirmation records the transaction and marks the
+listing sold, but does not represent payment. Screens or routes in the
+deprecated `backend/` directory do not provide these missing workflows.
+
+The migration set includes purchase offers and confirmed animal purchase records.
+For bids, the API derives the minimum increment from the current highest bid
+(PKR 2,000 below 50,000; PKR 5,000 from 50,000; PKR 10,000 from 200,000; and
+PKR 20,000 from 500,000) and serializes the actual auction end timestamp.
+
+Admins create offers with `POST /api/purchase-offers` and an `animalId`. The
+seller reads the linked offer notification and responds through
+`POST /api/purchase-offers/:id/respond` with `accept` or `reject`; only an Admin
+can complete an accepted offer with `POST /api/purchase-offers/:id/confirm`.
+Animal-specific chat uses the existing `/api/chats` and
+`/api/chats/:id/messages` endpoints.
 
 ## Run and debug on Android, Web, or an emulator
 

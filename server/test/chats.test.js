@@ -11,6 +11,7 @@ const userB = '22222222-2222-4222-8222-222222222222';
 const animalId = '33333333-3333-4333-8333-333333333333';
 const convId = '44444444-4444-4444-8444-444444444444';
 const tokenA = createAccessToken({ id: userA, role: 'user' });
+let animalStatus = 'approved';
 
 const mockConversation = {
   id: convId,
@@ -28,12 +29,15 @@ const mockConversation = {
   last_message_at: new Date().toISOString(),
   created_at: new Date().toISOString(),
   updated_at: new Date().toISOString(),
+  unread_count: 2,
 };
 
 const mockMessage = {
   id: '55555555-5555-4555-8555-555555555555',
   conversation_id: convId,
   sender_id: userA,
+  sender_name: 'Alice',
+  sender_role: 'user',
   body: 'Is it still available?',
   created_at: new Date().toISOString(),
   read_at: null,
@@ -41,11 +45,28 @@ const mockMessage = {
 
 const pool = {
   async query(sql, parameters = []) {
+    if (sql.includes('INSERT INTO notifications')) {
+      return {
+        rows: [{
+          id: '66666666-6666-4666-8666-666666666666',
+          user_id: parameters[0],
+          title: parameters[1],
+          body: parameters[2],
+          type: parameters[3],
+          related_entity_type: parameters[4],
+          related_entity_id: parameters[5],
+          is_read: false,
+          created_at: new Date().toISOString(),
+        }],
+      };
+    }
     if (sql.includes('SELECT c.*') && sql.includes('WHERE c.user_a = $1 OR c.user_b = $1')) {
       return { rows: [mockConversation] };
     }
-    if (sql.includes('SELECT id, owner_id FROM animals WHERE id = $1')) {
-      return { rows: [{ id: animalId, owner_id: userB }] };
+    if (sql.includes('SELECT id, owner_id, status FROM animals WHERE id = $1')) {
+      return {
+        rows: [{ id: animalId, owner_id: userB, status: animalStatus }],
+      };
     }
     if (sql.includes('SELECT id FROM users WHERE id = $1')) {
       return { rows: [{ id: parameters[0] }] };
@@ -56,16 +77,27 @@ const pool = {
     if (sql.includes('INSERT INTO conversations')) {
       return { rows: [{ id: convId }] };
     }
-    if (sql.includes('SELECT c.*') && sql.includes('WHERE c.id = $1')) {
+    if (sql.includes('SELECT c.*') && sql.includes('WHERE c.id = $2')) {
       return { rows: [mockConversation] };
     }
-    if (sql.includes('SELECT user_a, user_b FROM conversations WHERE id = $1')) {
-      return { rows: [{ user_a: userA, user_b: userB }] };
+    if (sql.includes('FROM conversations c LEFT JOIN animals a')) {
+      return {
+        rows: [{
+          user_a: userA,
+          user_b: userB,
+          animal_id: animalId,
+          owner_id: userB,
+          status: 'approved',
+        }],
+      };
     }
     if (sql.includes('UPDATE messages SET read_at = NOW()')) {
       return { rows: [] };
     }
-    if (sql.includes('SELECT * FROM messages WHERE conversation_id = $1')) {
+    if (sql.includes('SELECT m.*, u.full_name AS sender_name')) {
+      return { rows: [mockMessage] };
+    }
+    if (sql.includes('SELECT m.*, u.full_name AS sender_name') && sql.includes('WHERE m.id = $1')) {
       return { rows: [mockMessage] };
     }
     if (sql.includes('INSERT INTO messages')) {
@@ -113,6 +145,7 @@ test('lists conversations for user', async () => {
   assert.equal(Array.isArray(data.conversations), true);
   assert.equal(data.conversations[0].otherName, 'Bob');
   assert.equal(data.conversations[0].animalType, 'Cow');
+  assert.equal(data.conversations[0].unreadCount, 2);
 });
 
 test('starts or retrieves conversation with animal context', async () => {
@@ -126,12 +159,24 @@ test('starts or retrieves conversation with animal context', async () => {
   assert.equal(data.conversation.otherName, 'Bob');
 });
 
+test('non-admin users cannot start conversations about pending submissions', async () => {
+  animalStatus = 'pending';
+  const res = await request('/api/chats', {
+    method: 'POST',
+    body: JSON.stringify({ animalId }),
+  });
+  animalStatus = 'approved';
+  assert.equal(res.status, 404);
+});
+
 test('reads messages for conversation', async () => {
   const res = await request(`/api/chats/${convId}/messages`);
   assert.equal(res.status, 200);
   const data = await res.json();
   assert.equal(Array.isArray(data.messages), true);
   assert.equal(data.messages[0].body, 'Is it still available?');
+  assert.equal(data.messages[0].senderName, 'Alice');
+  assert.equal(data.messages[0].senderRole, 'user');
 });
 
 test('sends a message in conversation', async () => {
