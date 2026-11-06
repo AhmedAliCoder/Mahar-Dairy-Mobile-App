@@ -1,5 +1,31 @@
 import 'dart:convert';
 
+class AnimalPricePrediction {
+  const AnimalPricePrediction({
+    required this.predictedPrice,
+    required this.modelVersion,
+    required this.predictedAt,
+  });
+
+  final double predictedPrice;
+  final String modelVersion;
+  final DateTime? predictedAt;
+
+  factory AnimalPricePrediction.fromJson(Map<String, dynamic> json) {
+    final price = double.tryParse(json['aiPredictedPrice']?.toString() ?? '');
+    if (price == null || !price.isFinite || price <= 0) {
+      throw const FormatException('AI model returned an invalid price.');
+    }
+    return AnimalPricePrediction(
+      predictedPrice: price,
+      modelVersion: json['aiModelVersion']?.toString() ?? '',
+      predictedAt: DateTime.tryParse(
+        json['aiPredictionDate']?.toString() ?? '',
+      ),
+    );
+  }
+}
+
 class AnimalCalf {
   const AnimalCalf({
     required this.gender,
@@ -112,6 +138,9 @@ class AnimalModel {
   // =========================================================
 
   final DateTime? createdAt;
+  final double? aiPredictedPrice;
+  final String aiModelVersion;
+  final DateTime? aiPredictionDate;
 
   const AnimalModel({
     required this.id,
@@ -156,6 +185,9 @@ class AnimalModel {
     this.moderationNote = '',
 
     this.createdAt,
+    this.aiPredictedPrice,
+    this.aiModelVersion = '',
+    this.aiPredictionDate,
   });
 
   // =========================================================
@@ -417,7 +449,17 @@ class AnimalModel {
 
       // Created
       createdAt: parsedCreatedAt,
+      aiPredictedPrice: _parsePositivePrice(json['aiPredictedPrice']),
+      aiModelVersion: json['aiModelVersion']?.toString() ?? '',
+      aiPredictionDate: DateTime.tryParse(
+        json['aiPredictionDate']?.toString() ?? '',
+      ),
     );
+  }
+
+  static double? _parsePositivePrice(dynamic value) {
+    final price = double.tryParse(value?.toString() ?? '');
+    return price != null && price.isFinite && price > 0 ? price : null;
   }
 
   // =========================================================
@@ -467,6 +509,9 @@ class AnimalModel {
     String? moderationNote,
 
     DateTime? createdAt,
+    double? aiPredictedPrice,
+    String? aiModelVersion,
+    DateTime? aiPredictionDate,
   }) {
     return AnimalModel(
       id: id ?? this.id,
@@ -512,6 +557,9 @@ class AnimalModel {
       moderationNote: moderationNote ?? this.moderationNote,
 
       createdAt: createdAt ?? this.createdAt,
+      aiPredictedPrice: aiPredictedPrice ?? this.aiPredictedPrice,
+      aiModelVersion: aiModelVersion ?? this.aiModelVersion,
+      aiPredictionDate: aiPredictionDate ?? this.aiPredictionDate,
     );
   }
 }

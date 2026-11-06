@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 import 'package:mahar_dairy_farm/animals/widgets/bid_list_box.dart';
@@ -16,10 +17,13 @@ import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 import 'package:readmore/readmore.dart';
 import 'package:video_player/video_player.dart';
 
+typedef AnimalLoader = Future<AnimalModel> Function(String animalId);
+
 class CattleDetailScreen extends StatefulWidget {
-  const CattleDetailScreen({super.key, this.animal});
+  const CattleDetailScreen({super.key, this.animal, this.loadAnimal});
 
   final AnimalModel? animal;
+  final AnimalLoader? loadAnimal;
 
   @override
   State<CattleDetailScreen> createState() => _CattleDetailScreenState();
@@ -32,6 +36,7 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
   bool _isLoading = true;
   bool _videoFailed = false;
   VideoPlayerController? _videoController;
+  final NumberFormat _priceFormat = NumberFormat('#,##0.##', 'en_US');
 
   @override
   void initState() {
@@ -54,7 +59,8 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
       _errorMessage = null;
     });
     try {
-      final animal = await AnimalRepository.instance.getAnimal(animalId);
+      final animal = await (widget.loadAnimal ??
+          AnimalRepository.instance.getAnimal)(animalId);
       if (!mounted) return;
       setState(() {
         _animal = animal;
@@ -134,6 +140,65 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
     }
   }
 
+  Widget _aiPricePredictionSection(AnimalModel animal) {
+    final predictedPrice = animal.aiPredictedPrice;
+    if (predictedPrice == null ||
+        !predictedPrice.isFinite ||
+        predictedPrice <= 0) {
+      return const SizedBox.shrink();
+    }
+    final askingPrice = double.tryParse(animal.salePrice);
+    final priceDifference =
+        askingPrice != null && askingPrice > 0
+            ? askingPrice - predictedPrice
+            : null;
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: TSizes.spaceBtwItems),
+      padding: const EdgeInsets.all(TSizes.md),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F5E9),
+        border: Border.all(color: TColors.primaryColor),
+        borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'AI Price Prediction',
+            style: TextStyle(
+              color: Color(0xFF14532D),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: TSizes.xs),
+          Text('Predicted price: Rs. ${_priceFormat.format(predictedPrice)}'),
+          Text(
+            '${animal.saleType == 'auction' ? 'Seller starting price' : 'Seller asking price'}: '
+            '${askingPrice == null ? 'Not available' : 'Rs. ${_priceFormat.format(askingPrice)}'}',
+          ),
+          if (priceDifference != null)
+            Text(
+              'Asking price difference: ${priceDifference >= 0 ? '+' : '-'}'
+              'Rs. ${_priceFormat.format(priceDifference.abs())}',
+            ),
+          const SizedBox(height: TSizes.xs),
+          const Text(
+            'Estimated price generated using animal characteristics.',
+            style: TextStyle(color: Colors.black54),
+          ),
+          if (animal.aiModelVersion.isNotEmpty)
+            Text(
+              'Model: ${animal.aiModelVersion}'
+              '${animal.aiPredictionDate == null ? '' : ' · ${DateFormat.yMMMd().format(animal.aiPredictionDate!.toLocal())}'}',
+              style: const TextStyle(color: Colors.black54, fontSize: 12),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -192,6 +257,7 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   TProductMetaData(animal: animal),
+                  _aiPricePredictionSection(animal),
                   if (isSold) ...[
                     const SizedBox(height: TSizes.spaceBtwItems),
                     Container(

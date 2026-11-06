@@ -45,6 +45,7 @@ Counts are database aggregates, not transaction, revenue, or payment reports.
 | GET | `/api/animals` | Optional | Public approved listings; admins can filter status |
 | GET | `/api/animals?mine=true` | Yes | Authenticated user's listings |
 | GET | `/api/animals/:id` | Optional | Approved detail; owner/admin may read private listing |
+| POST | `/api/animals/price-prediction` | Yes | Estimate `{ animalType, breed, age, weight, location }` with the trained model |
 | POST | `/api/animals` | Yes | Create listing with main image, optional images/video |
 | PUT | `/api/animals/:id` | Owner/Admin | Edit according to listing status and ownership |
 | POST | `/api/animals/:id/submit` | Owner | Submit eligible draft/rejected listing |
@@ -55,6 +56,12 @@ List parameters include `type`, `saleType`, `city`, `search`, `status` (admin),
 `limit` (1–200), and `offset`. Public listing responses are restricted to
 approved records. Upload fields are `mainImage` (required), `extraImages` (up
 to four), and `video` (optional).
+
+Price-prediction responses include `aiPredictedPrice`, `aiModelVersion`, and
+`aiPredictionDate`. The model only supports its saved animal-type, breed, and
+location categories; unsupported values return a validation error. Listing
+creation recalculates and persists a supported prediction independently of
+seller asking/start price.
 
 ## Auction bids
 
@@ -71,8 +78,8 @@ own bidder identity.
 
 ## Operational limitations
 
-- No order, payment, payout, complaint, chat, notification, or prediction
-  endpoints are currently registered in the canonical API.
+- No order, payment, payout, complaint, chat, or notification endpoints are
+  currently registered in the canonical API.
 - Media URLs reference local API-server disk storage; configure durable storage
   and a public base URL before production.
 - Access tokens last seven days by default; server-side logout/revocation and

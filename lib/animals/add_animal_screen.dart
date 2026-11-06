@@ -1,13 +1,16 @@
 import 'dart:io' as io;
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mahar_dairy_farm/animals/controllers/animal_controller.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
+import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
+import 'package:intl/intl.dart';
 
 class AddAnimalScreen extends StatefulWidget {
   const AddAnimalScreen({super.key});
@@ -25,16 +28,37 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
   final List<Map<String, TextEditingController>> calfControllers = [];
   final List<String> calfGenders = [];
+  final NumberFormat _priceFormat = NumberFormat('#,##0.##', 'en_US');
+  final List<TextEditingController> _predictionInputControllers = [];
+  Timer? _predictionDebounce;
+  int _predictionRequestId = 0;
+  bool _isPricePredictionLoading = false;
+  AnimalPricePrediction? _pricePrediction;
+  String? _pricePredictionError;
 
   @override
   void initState() {
     super.initState();
 
     controller = AddAnimalController();
+    _predictionInputControllers.addAll([
+      controller.animalType,
+      controller.breed,
+      controller.age,
+      controller.weight,
+      controller.city,
+    ]);
+    for (final input in _predictionInputControllers) {
+      input.addListener(_schedulePricePrediction);
+    }
   }
 
   @override
   void dispose() {
+    _predictionDebounce?.cancel();
+    for (final input in _predictionInputControllers) {
+      input.removeListener(_schedulePricePrediction);
+    }
     controller.dispose();
 
     for (final calf in calfControllers) {
@@ -44,6 +68,118 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
     }
 
     super.dispose();
+  }
+
+  void _schedulePricePrediction() {
+    _predictionDebounce?.cancel();
+    final requestId = ++_predictionRequestId;
+    final animalType = controller.animalType.text.trim();
+    final breed = controller.breed.text.trim();
+    final age = controller.age.text.trim();
+    final weight = controller.weight.text.trim();
+    final location = controller.city.text.trim();
+    final isReady = [
+      animalType,
+      breed,
+      age,
+      weight,
+      location,
+    ].every((value) => value.isNotEmpty);
+
+    setState(() {
+      _pricePrediction = null;
+      _pricePredictionError = null;
+      _isPricePredictionLoading = isReady;
+    });
+    if (!isReady) return;
+
+    _predictionDebounce = Timer(const Duration(milliseconds: 650), () async {
+      try {
+        final prediction = await AnimalRepository.instance.predictAnimalPrice(
+          animalType: animalType,
+          breed: breed,
+          age: age,
+          weight: weight,
+          location: location,
+        );
+        if (!mounted || requestId != _predictionRequestId) return;
+        setState(() {
+          _pricePrediction = prediction;
+          _isPricePredictionLoading = false;
+        });
+      } catch (error) {
+        if (!mounted || requestId != _predictionRequestId) return;
+        setState(() {
+          _pricePredictionError = error.toString().replaceFirst(
+            'Exception: ',
+            '',
+          );
+          _isPricePredictionLoading = false;
+        });
+      }
+    });
+  }
+
+  Widget _pricePredictionCard() {
+    final prediction = _pricePrediction;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F5E9),
+        border: Border.all(color: const Color(0xFF198754)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'AI Price Prediction',
+            style: TextStyle(
+              color: Color(0xFF14532D),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 6),
+          if (_isPricePredictionLoading)
+            const Row(
+              children: [
+                SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                SizedBox(width: 8),
+                Text('Estimating market value...'),
+              ],
+            )
+          else if (prediction != null)
+            Text(
+              'Rs. ${_priceFormat.format(prediction.predictedPrice)}',
+              style: const TextStyle(
+                color: Color(0xFF14532D),
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            )
+          else if (_pricePredictionError != null)
+            Text(
+              'Prediction unavailable: $_pricePredictionError. You can still add this animal.',
+              style: const TextStyle(color: Colors.black87),
+            )
+          else
+            const Text(
+              'Enter animal type, breed, age, weight, and a supported city to get an estimate.',
+            ),
+          const SizedBox(height: 4),
+          const Text(
+            'Estimated price generated from the trained model; your seller price stays separate.',
+            style: TextStyle(fontSize: 12, color: Colors.black54),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget buildImage(XFile file, {double? width, double? height}) {
@@ -842,7 +978,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
               // =================================================
               buildTextField(
                 controller: controller.age,
-                label: 'Age',
+                label: 'Age (Years)',
                 keyboardType: TextInputType.number,
               ),
 
@@ -863,7 +999,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
               buildTextField(
                 controller: controller.weight,
-                label: 'Weight',
+                label: 'Weight (Kg)',
                 keyboardType: TextInputType.number,
               ),
 
@@ -996,7 +1132,11 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
               // =================================================
               sectionTitle('Location'),
 
-              buildTextField(controller: controller.city, label: 'Address'),
+              buildTextField(
+                controller: controller.city,
+                label: 'City / Location',
+              ),
+              _pricePredictionCard(),
 
               // =================================================
               // DESCRIPTION

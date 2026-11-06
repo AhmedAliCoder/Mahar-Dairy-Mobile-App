@@ -9,6 +9,7 @@ import {
 } from '../middleware/animal-upload.js';
 import { config } from '../config.js';
 import { minimumNextBid, requiredBidIncrement } from '../auction.js';
+import { predictAnimalPrice } from '../price-prediction.js';
 
 const animalTypes = new Set(['Cow', 'Buffalo', 'Goat', 'Sheep']);
 const saleTypes = new Set(['auction', 'fixed']);
@@ -143,6 +144,12 @@ function serializeAnimal(request, row) {
     reviewedAt: row.reviewed_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    aiPredictedPrice: row.ai_predicted_price === null ||
+      row.ai_predicted_price === undefined
+      ? null
+      : Number(row.ai_predicted_price),
+    aiModelVersion: row.ai_model_version || '',
+    aiPredictionDate: row.ai_prediction_date,
   };
 }
 
@@ -253,7 +260,31 @@ function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
     discountPrice,
     status,
     reviewedBy,
+    aiPredictedPrice: null,
+    aiModelVersion: null,
   };
+}
+
+function pricePredictionInput(body) {
+  const animalType = string(body.animalType ?? body.animal_type);
+  const breed = string(body.breed);
+  const age = string(body.ageYears ?? body.age_years ?? body.age);
+  const weight = string(body.weightKg ?? body.weight_kg ?? body.weight);
+  const location = string(body.location ?? body.city ?? body.area);
+  if (!animalType || !breed || !age || !weight || !location) {
+    throw httpError(
+      400,
+      'Animal type, breed, age, weight, and city/location are required for prediction.',
+    );
+  }
+  return { animalType, breed, age, weight, location };
+}
+
+function hasPricePredictionInputs(animal) {
+  return Boolean(
+    animal.animalType && animal.breed && animal.age && animal.weight &&
+    (animal.city || animal.area),
+  );
 }
 
 export function createAnimalRouter({
@@ -262,11 +293,31 @@ export function createAnimalRouter({
   optionalAuthenticate,
   requireRole,
   notificationService,
+  pricePredictor = predictAnimalPrice,
 }) {
   if (!pool || !authenticate || !optionalAuthenticate || !requireRole) {
     throw new Error('Animal routes require the database pool and auth middleware.');
   }
   const router = Router();
+
+  router.post('/price-prediction', authenticate, asyncRoute(async (request, response) => {
+    const input = pricePredictionInput(request.body || {});
+    let prediction;
+    try {
+      prediction = await pricePredictor(input);
+    } catch (error) {
+      if (error.code === 'MODEL_INPUT_ERROR') {
+        throw httpError(422, error.message);
+      }
+      console.error('Animal price prediction is unavailable:', error.message);
+      throw httpError(503, 'AI price prediction is temporarily unavailable.');
+    }
+    return response.json({
+      aiPredictedPrice: prediction.predictedPrice,
+      aiModelVersion: prediction.modelVersion,
+      aiPredictionDate: new Date().toISOString(),
+    });
+  }));
 
   router.get('/:id/bids', optionalAuthenticate, asyncRoute(async (request, response) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(request.params.id)) {
@@ -474,7 +525,7 @@ export function createAnimalRouter({
       await removeUploadedFiles(uploadedPaths);
       throw error;
     }
-    const client = await pool.connect();
+    let client;
     try {
       const isOwner = request.auth.role === 'admin';
       const draft = string(request.body.draft).toLowerCase() === 'true';
@@ -484,6 +535,22 @@ export function createAnimalRouter({
         status,
         reviewedBy: status === 'approved' ? request.auth.sub : null,
       });
+      if (hasPricePredictionInputs(animal)) {
+        try {
+          const prediction = await pricePredictor({
+            animalType: animal.animalType,
+            breed: animal.breed,
+            age: animal.age,
+            weight: animal.weight,
+            location: animal.city || animal.area,
+          });
+          animal.aiPredictedPrice = prediction.predictedPrice;
+          animal.aiModelVersion = prediction.modelVersion;
+        } catch (error) {
+          console.error('Animal price prediction was not saved:', error.message);
+        }
+      }
+      client = await pool.connect();
       await client.query('BEGIN');
       const { rows } = await client.query(
         `INSERT INTO animals
@@ -491,11 +558,11 @@ export function createAnimalRouter({
            vaccination_status, vaccination_details, milk, lactation, breeding_info,
            sale_type, start_price, auction_duration, auction_end_at,
            fixed_price, discount_price, city, area, description, status, reviewed_at, reviewed_by,
-           calves)
+           calves, ai_predicted_price, ai_model_version, ai_prediction_date)
          VALUES
           ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
            $18,$19,$20,$21,$22,$23,CASE WHEN $23 = 'approved' THEN NOW() ELSE NULL END,$24,
-           $25)
+           $25,$26,$27,CASE WHEN $26 IS NULL THEN NULL ELSE NOW() END)
          RETURNING id`,
         [
           animal.ownerId,
@@ -523,6 +590,8 @@ export function createAnimalRouter({
           animal.status,
           animal.reviewedBy,
           JSON.stringify(animal.calves),
+          animal.aiPredictedPrice,
+          animal.aiModelVersion,
         ],
       );
       await addMediaQuery(client, rows[0].id, files);
@@ -538,14 +607,16 @@ export function createAnimalRouter({
             : 'Listing submitted for Owner approval.',
       });
     } catch (error) {
-      await client.query('ROLLBACK').catch((rollbackError) => {
-        console.error('Failed to roll back animal creation:', rollbackError);
-      });
+      if (client) {
+        await client.query('ROLLBACK').catch((rollbackError) => {
+          console.error('Failed to roll back animal creation:', rollbackError);
+        });
+      }
       await removeUploadedFiles(uploadedPaths);
       if (error.code === '23503') throw httpError(401, 'The account is no longer available.');
       throw error;
     } finally {
-      client.release();
+      client?.release();
     }
   }));
 

@@ -8,19 +8,26 @@ Flutter application with a Node.js/Express API and PostgreSQL database hosted on
 2. Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` and a long,
    random `JWT_SECRET`. The example file contains placeholders only. Keep `.env`
    out of source control.
-3. From `server/`, run `npm ci`, then `npm run migrate` to apply the versioned
-   PostgreSQL migrations. The original [`server/db/schema.sql`](server/db/schema.sql)
-   remains available for manual/bootstrap inspection.
-   For an existing legacy database without `schema_migrations`, do not run
-   `npm run migrate` directly. Review and back up the database first; the
-   guarded `npm run migrate:legacy -- --confirm-legacy-upgrade` command is only
-   for the inspected legacy schema and must not be run without explicit
-   approval.
+3. From `server/`, run `npm ci`. The API applies pending versioned PostgreSQL
+   migrations before it begins listening. You can also run `npm run migrate`
+   explicitly before deployment. The original
+   [`server/db/schema.sql`](server/db/schema.sql) remains available for
+   manual/bootstrap inspection. For an existing legacy database without
+   `schema_migrations`, the API and normal migration command refuse to migrate
+   it. Review and back up the database first; the guarded
+   `npm run migrate:legacy -- --confirm-legacy-upgrade` command is only for the
+   inspected legacy schema and must not be run without explicit approval.
 4. For email verification and password-reset email, configure `SMTP_HOST`,
    `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`.
    Set `EMAIL_VERIFICATION_ENABLED=true` to require email verification during
    registration. Password-reset codes are available whenever SMTP is configured.
-5. From `server/`, run `npm run dev` for local development. This enables and
+5. Install the AI inference runtime before starting the API:
+   `python -m pip install -r "ai model/requirements.txt"`. Keep the three model
+   artifacts and `predict_price.py` deployed beside the repository's `ai model`
+   directory. Set `AI_PYTHON_EXECUTABLE` or `AI_MODEL_DIRECTORY` if their
+   defaults do not match the host. Animal listings can still be submitted when
+   inference is unavailable, but no estimate will be stored for that listing.
+6. From `server/`, run `npm run dev` for local development. This enables and
    seeds the development-only demo accounts. Use `npm start` for deployment;
    demo accounts are disabled in production. The API listens on port 5000 by
    default; `/api/health` is a liveness check and `/api/health/ready` checks

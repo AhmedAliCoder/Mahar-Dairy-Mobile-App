@@ -37,6 +37,9 @@ void main() {
         'status': 'approved',
         'moderationNote': '',
         'createdAt': createdAt.toIso8601String(),
+        'aiPredictedPrice': 185000,
+        'aiModelVersion': 'livestock-price-rf-1a75c66',
+        'aiPredictionDate': '2026-11-06T10:00:00.000Z',
       });
 
       expect(animal.toJson(), {
@@ -72,6 +75,9 @@ void main() {
         'moderationNote': '',
         'createdAt': createdAt.toIso8601String(),
       });
+      expect(animal.aiPredictedPrice, 185000);
+      expect(animal.aiModelVersion, 'livestock-price-rf-1a75c66');
+      expect(animal.aiPredictionDate, DateTime.utc(2026, 11, 6, 10));
     },
   );
 

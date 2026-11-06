@@ -42,6 +42,41 @@ class AnimalRepository {
 
   String get baseUrl => _apiBaseUrl;
 
+  Future<AnimalPricePrediction> predictAnimalPrice({
+    required String animalType,
+    required String breed,
+    required String age,
+    required String weight,
+    required String location,
+  }) async {
+    try {
+      final response = await _client
+          .post(
+            Uri.parse('$baseUrl/animals/price-prediction'),
+            headers: await _jsonHeaders(),
+            body: jsonEncode({
+              'animalType': animalType,
+              'breed': breed,
+              'age': age,
+              'weight': weight,
+              'location': location,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+      final decoded = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+      if (response.statusCode == 200) {
+        return AnimalPricePrediction.fromJson(
+          Map<String, dynamic>.from(decoded),
+        );
+      }
+      final message =
+          decoded is Map<String, dynamic> ? decoded['error']?.toString() : null;
+      throw Exception(message ?? 'AI price prediction is unavailable.');
+    } catch (error) {
+      throw Exception(error.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
   // =========================================================
   // SAVE ANIMAL + UPLOAD MEDIA
   // =========================================================

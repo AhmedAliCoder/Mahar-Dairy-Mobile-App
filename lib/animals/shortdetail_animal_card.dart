@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:mahar_dairy_farm/animals/cattle_detail_screen.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/common/styles/shadow.dart';
@@ -188,6 +189,8 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
     final imageUrl =
         widget.image.isNotEmpty ? widget.image : cardAnimal.mainImage;
     final isNetworkImage = Uri.tryParse(imageUrl)?.hasScheme ?? false;
+    final predictedPrice =
+        cardAnimal.aiPredictedPrice ?? double.tryParse(widget.aiPrice);
 
     return GestureDetector(
       onTap: () {
@@ -416,6 +419,33 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                 ),
               ],
             ),
+            if (predictedPrice != null &&
+                predictedPrice.isFinite &&
+                predictedPrice > 0)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(
+                  TSizes.sm,
+                  0,
+                  TSizes.sm,
+                  TSizes.sm,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: TSizes.sm,
+                  vertical: TSizes.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F5E9),
+                  borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
+                ),
+                child: Text(
+                  'AI price: Rs. ${NumberFormat('#,##0.##', 'en_US').format(predictedPrice)}',
+                  style: const TextStyle(
+                    color: Color(0xFF14532D),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

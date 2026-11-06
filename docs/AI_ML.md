@@ -1,29 +1,58 @@
-# AI/ML status
+# Animal price prediction
 
-No dataset, trained model, preprocessing artifact, training script, or
-prediction API was found in this worktree. A repository scan found no model
-artifact or CSV training dataset.
+The canonical `server/` API invokes the recovered trained scikit-learn models
+in `ai model/`. The inference path uses `health_model.pkl`,
+`price_model.pkl`, and `label_encoders.pkl`; it does not use a separate
+database or the deprecated `backend/` service.
 
-## Animal price prediction
+## Model input contract
 
-Not implemented. Do not display an animal's asking price or starting bid as an
-"AI price." A model cannot be responsibly trained or evaluated without a
-documented source of representative historical sale-price data and normalized
-features.
+The saved models expect these features:
 
-Before implementation, collect a lawful dataset with source/provenance and
-units, remove duplicates, handle missingness/outliers, split train/test data
-without leakage, compare a baseline against a documented model, and report
-MAE/RMSE/R² where meaningful. Treat any result as an estimate, not a guaranteed
-market value.
+| Model feature | Flutter field | Preprocessing |
+|---|---|---|
+| `Animal_Type` | Animal type | Case-insensitive match to a trained label |
+| `Breed` | Breed | Case-insensitive match to a trained label |
+| `Age_Years` | Age (Years) | Numeric years; month units are converted to years |
+| `Weight_Kg` | Weight (Kg) | Positive numeric kilograms |
+| `Location` | City / Location | Case-insensitive match to a trained location; a unique city prefix is accepted |
 
-## Health prediction
+The health classifier's predicted class is also supplied to the price regressor
+as `Health_Condition_Encoded`. Seller-entered gender, color, health, milk,
+lactation, and pregnancy details are not model features and are not passed to
+the inference script. The saved type labels do not include Sheep; requests for
+unsupported types, breeds, or locations return no prediction rather than an
+invented estimate.
 
-Not implemented. Recorded health/vaccination text is not a medical diagnosis.
-No health labels or validated feature dataset was found. Do not infer "healthy"
-from missing symptoms and do not claim model accuracy.
+The model's trained categories include Cow, Buffalo, and Goat; breeds include
+Sahiwal, Nili-Ravi, and Kamori. Its location categories are Faisalabad Mandi,
+Hyderabad Mandi, Karachi Mandi, Lahore Shahpur Kanjra, Multan Mandi, and
+Peshawar Mandi. This is a model limitation: a seller can still list an animal
+when a feature is unsupported or the Python model is unavailable, but the
+listing will have no AI estimate.
 
-## Integration
+## API and persistence
 
-No prediction route, history table, or Flutter API integration exists. Model
-training/inference infrastructure and data provenance remain prerequisites.
+`POST /api/animals/price-prediction` requires authentication and accepts
+`animalType`, `breed`, `age`, `weight`, and `location`. It returns
+`aiPredictedPrice` (PKR), `aiModelVersion`, and `aiPredictionDate`.
+The Flutter Add Animal form debounces changes and shows errors/loading state;
+prediction failure does not block listing submission.
+
+On listing creation the API runs the model again and saves its result, model
+version, and timestamp on that animal. The client cannot set or overwrite the
+stored prediction. Migration 009 adds the nullable prediction columns. Listings
+without a prediction remain valid. Admin moderation does not modify the stored
+fields; list and detail responses read them from the selected animal row.
+
+## Runtime requirements and limitations
+
+Install the matching Python dependencies with
+`python -m pip install -r "ai model/requirements.txt"` and configure
+`AI_PYTHON_EXECUTABLE` if the Python executable is not on `PATH`.
+`AI_MODEL_DIRECTORY` can override the default `ai model` directory. Deploy the
+three `.pkl` files and `predict_price.py` with the Node API.
+
+The prediction is an estimate, not a guaranteed sale price. The model's
+training data provenance and independent accuracy have not been verified.
+Seller asking price and auction starting price remain separate and unchanged.

@@ -63,8 +63,11 @@ class AddAnimalService {
 
       return result;
     } catch (e) {
+      final message = e.toString().replaceFirst('Exception: ', '');
       throw Exception(
-        'Failed to save animal: ${e.toString().replaceFirst('Exception: ', '')}',
+        message.startsWith('Failed to save animal:')
+            ? message
+            : 'Failed to save animal: $message',
       );
     }
   }

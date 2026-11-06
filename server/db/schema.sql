@@ -64,12 +64,21 @@ CREATE TABLE IF NOT EXISTS animals (
     moderation_note TEXT NOT NULL DEFAULT '',
     reviewed_at TIMESTAMPTZ,
     reviewed_by UUID REFERENCES users(id) ON DELETE SET NULL,
+    ai_predicted_price NUMERIC(14, 2)
+        CHECK (ai_predicted_price IS NULL OR ai_predicted_price > 0),
+    ai_model_version TEXT,
+    ai_prediction_date TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CHECK (
         (sale_type = 'auction' AND start_price IS NOT NULL AND auction_duration IS NOT NULL
             AND auction_end_at IS NOT NULL)
         OR (sale_type = 'fixed' AND fixed_price IS NOT NULL)
+    ),
+    CHECK (
+        (ai_predicted_price IS NULL AND ai_model_version IS NULL AND ai_prediction_date IS NULL)
+        OR
+        (ai_predicted_price IS NOT NULL AND ai_model_version IS NOT NULL AND ai_prediction_date IS NOT NULL)
     )
 );
 
