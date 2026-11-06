@@ -1017,7 +1017,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
                 decoration: const InputDecoration(
                   labelText: 'Description',
-                  alignLabelWithHint: true,
+                  //alignLabelWithHint: true,
                 ),
               ),
 
