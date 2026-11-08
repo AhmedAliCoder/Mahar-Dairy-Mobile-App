@@ -4,6 +4,11 @@ import 'package:flutter/material.dart';
 
 String formatAuctionRemaining(Duration remaining) {
   if (remaining <= Duration.zero) return 'Auction Ended';
+  remaining = Duration(
+    seconds:
+        (remaining.inMicroseconds + Duration.microsecondsPerSecond - 1) ~/
+        Duration.microsecondsPerSecond,
+  );
   if (remaining.inDays >= 1) {
     final days = remaining.inDays;
     return '$days ${days == 1 ? 'Day' : 'Days'}';

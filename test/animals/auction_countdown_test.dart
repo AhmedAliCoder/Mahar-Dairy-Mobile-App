@@ -22,6 +22,16 @@ void main() {
     expect(formatAuctionRemaining(const Duration(seconds: 35)), '35s');
   });
 
+  test('rounds a partial second up for an active auction', () {
+    expect(
+      formatAuctionRemaining(
+        const Duration(hours: 23) - const Duration(microseconds: 1),
+      ),
+      '23h 0m 0s',
+    );
+    expect(formatAuctionRemaining(const Duration(microseconds: 1)), '1s');
+  });
+
   test('shows ended auctions', () {
     expect(formatAuctionRemaining(Duration.zero), 'Auction Ended');
     expect(

@@ -22,11 +22,18 @@ Flutter application with a Node.js/Express API and PostgreSQL database hosted on
    Set `EMAIL_VERIFICATION_ENABLED=true` to require email verification during
    registration. Password-reset codes are available whenever SMTP is configured.
 5. Install the AI inference runtime before starting the API:
-   `python -m pip install -r "ai model/requirements.txt"`. Keep the three model
-   artifacts and `predict_price.py` deployed beside the repository's `ai model`
-   directory. Set `AI_PYTHON_EXECUTABLE` or `AI_MODEL_DIRECTORY` if their
-   defaults do not match the host. Animal listings can still be submitted when
-   inference is unavailable, but no estimate will be stored for that listing.
+   `python -m pip install -r "ai model/requirements.txt"`. Deploy the original
+   `ai trained model/` directory, including its three model artifacts and
+   `livestock_price_dataset_v2.xlsx`, beside the repository. Set
+   `AI_PYTHON_EXECUTABLE` or `AI_MODEL_DIRECTORY` if the Python executable or
+   original model directory differs on the host. `ai model/predict_price.py`
+   is only the API adapter; inference loads the original artifacts. Animal
+   listings can still be submitted when inference is unavailable, but no
+   estimate will be stored for that listing.
+   The original training and standalone FastAPI scripts have a separate
+   dependency list at `ai trained model/requirements.txt`; the standalone
+   service is not used by the Mahar Dairy API. Set `DATABASE_URL` in the
+   environment before starting that legacy service.
 6. From `server/`, run `npm run dev` for local development. This enables and
    seeds the development-only demo accounts. Use `npm start` for deployment;
    demo accounts are disabled in production. The API listens on port 5000 by
@@ -201,11 +208,10 @@ provide a physical-device host (the emulator fallback is `10.0.2.2`). Never put
 Neon credentials, SMTP credentials, JWT secrets, or other backend secrets in
 the Flutter app.
 
-The separate Python `ai model/` directory currently contains no application
-source, and the Flutter app/canonical `server/` API do not implement an AI
-price-prediction endpoint. Physical-device networking is configured for the
-canonical Node API; price prediction requires a backend endpoint and Flutter
-integration before that feature can be tested.
+Animal price predictions use the saved models and label encoders in the
+original `ai trained model/` project through the canonical Node API. The
+Flutter Add Animal form requests a debounced estimate; the server computes and
+persists it with the animal on submission.
 
 Choose **Appearance** from either User or Admin Settings to select Light, Dark,
 or System default. The selection is stored locally and restored on app launch.

@@ -1,5 +1,6 @@
 import json
 import math
+import os
 import re
 import sys
 from pathlib import Path
@@ -8,7 +9,10 @@ import joblib
 import pandas as pd
 
 
-MODEL_DIR = Path(__file__).resolve().parent
+MODEL_DIR = Path(
+    os.environ.get("AI_MODEL_DIRECTORY")
+    or Path(__file__).resolve().parents[1] / "ai trained model"
+)
 MODEL_VERSION = "livestock-price-rf-1a75c66"
 
 
