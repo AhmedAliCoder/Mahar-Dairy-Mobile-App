@@ -92,6 +92,13 @@ export function createPricePredictor({
         );
         return;
       }
+      if (input.requestId && result.requestId !== input.requestId) {
+        finish(
+          reject,
+          new PricePredictionError('AI model returned a mismatched request identifier.'),
+        );
+        return;
+      }
       if (
         typeof result.predictedPrice !== 'number' ||
         !Number.isFinite(result.predictedPrice) ||
@@ -102,6 +109,16 @@ export function createPricePredictor({
         finish(reject, new PricePredictionError('AI model returned an invalid price.'));
         return;
       }
+      console.info('Animal model inference completed:', {
+        requestId: result.requestId || 'unspecified',
+        animalType: input.animalType,
+        breed: input.breed,
+        age: input.ageYears ?? input.age,
+        weight: input.weightKg ?? input.weight,
+        location: input.location,
+        modelVersion: result.modelVersion,
+        predictedPrice: result.predictedPrice,
+      });
       finish(resolve, result);
     });
     child.stdin.on('error', () => {

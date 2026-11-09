@@ -77,6 +77,19 @@ def predict(payload):
         "weight",
     )
     location = _required_text(payload, "location", "city", "area")
+    request_id = str(payload.get("requestId") or "unspecified")[:100]
+    print(
+        json.dumps({
+            "event": "price_prediction_input",
+            "requestId": request_id,
+            "animalType": animal_type,
+            "breed": breed,
+            "ageYears": age,
+            "weightKg": weight,
+            "location": location,
+        }),
+        file=sys.stderr,
+    )
 
     health_model = joblib.load(MODEL_DIR / "health_model.pkl")
     price_model = joblib.load(MODEL_DIR / "price_model.pkl")
@@ -106,9 +119,19 @@ def predict(payload):
     if not math.isfinite(predicted_price) or predicted_price <= 0:
         raise ValueError("The model did not return a valid positive price.")
 
+    print(
+        json.dumps({
+            "event": "price_prediction_result",
+            "requestId": request_id,
+            "modelVersion": MODEL_VERSION,
+            "predictedPrice": round(predicted_price, 2),
+        }),
+        file=sys.stderr,
+    )
     return {
         "predictedPrice": round(predicted_price, 2),
         "modelVersion": MODEL_VERSION,
+        "requestId": request_id,
     }
 
 

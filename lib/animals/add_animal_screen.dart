@@ -73,6 +73,8 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
   void _schedulePricePrediction() {
     _predictionDebounce?.cancel();
     final requestId = ++_predictionRequestId;
+    final correlationId =
+        'add-animal-${DateTime.now().microsecondsSinceEpoch}-$requestId';
     final animalType = controller.animalType.text.trim();
     final breed = controller.breed.text.trim();
     final age = controller.age.text.trim();
@@ -101,8 +103,13 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
           age: age,
           weight: weight,
           location: location,
+          requestId: correlationId,
         );
-        if (!mounted || requestId != _predictionRequestId) return;
+        if (!mounted ||
+            requestId != _predictionRequestId ||
+            prediction.requestId != correlationId) {
+          return;
+        }
         setState(() {
           _pricePrediction = prediction;
           _isPricePredictionLoading = false;

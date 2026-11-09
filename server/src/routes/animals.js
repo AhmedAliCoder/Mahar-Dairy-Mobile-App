@@ -302,9 +302,11 @@ export function createAnimalRouter({
 
   router.post('/price-prediction', authenticate, asyncRoute(async (request, response) => {
     const input = pricePredictionInput(request.body || {});
+    const requestId = string(request.body?.requestId).slice(0, 100) || 'unspecified';
+    console.info('Animal price prediction request:', { requestId, ...input });
     let prediction;
     try {
-      prediction = await pricePredictor(input);
+      prediction = await pricePredictor({ ...input, requestId });
     } catch (error) {
       if (error.code === 'MODEL_INPUT_ERROR') {
         throw httpError(422, error.message);
@@ -312,10 +314,19 @@ export function createAnimalRouter({
       console.error('Animal price prediction is unavailable:', error.message);
       throw httpError(503, 'AI price prediction is temporarily unavailable.');
     }
+    console.info('Animal price prediction result:', {
+      requestId,
+      modelVersion: prediction.modelVersion,
+      predictedPrice: prediction.predictedPrice,
+    });
+    if (requestId !== 'unspecified' && prediction.requestId !== requestId) {
+      throw httpError(502, 'AI prediction response did not match the current request.');
+    }
     return response.json({
       aiPredictedPrice: prediction.predictedPrice,
       aiModelVersion: prediction.modelVersion,
       aiPredictionDate: new Date().toISOString(),
+      requestId,
     });
   }));
 

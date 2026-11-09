@@ -136,6 +136,7 @@ void main() {
           'aiPredictedPrice': 185000,
           'aiModelVersion': 'livestock-price-rf-1a75c66',
           'aiPredictionDate': '2026-11-06T10:00:00.000Z',
+          'requestId': 'prediction-1',
         }),
         200,
         headers: {'content-type': 'application/json'},
@@ -158,6 +159,7 @@ void main() {
       age: '3',
       weight: '400',
       location: 'Karachi',
+      requestId: 'prediction-1',
     );
 
     expect(sentRequest.method, 'POST');
@@ -169,6 +171,7 @@ void main() {
       'age': '3',
       'weight': '400',
       'location': 'Karachi',
+      'requestId': 'prediction-1',
     });
     expect(prediction.predictedPrice, 185000);
     expect(prediction.modelVersion, 'livestock-price-rf-1a75c66');

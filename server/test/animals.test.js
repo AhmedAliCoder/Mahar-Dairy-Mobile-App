@@ -181,6 +181,7 @@ test('authenticated price prediction uses the model input contract', async () =>
     method: 'POST',
     token,
     body: {
+      requestId: 'prediction-test-1',
       animalType: 'Cow',
       breed: 'Sahiwal',
       age: '3 years',
@@ -197,7 +198,9 @@ test('authenticated price prediction uses the model input contract', async () =>
   assert.equal(prediction.aiPredictedPrice, 185000);
   assert.equal(prediction.aiModelVersion, 'livestock-price-rf-1a75c66');
   assert.ok(prediction.aiPredictionDate);
+  assert.equal(prediction.requestId, 'prediction-test-1');
   assert.deepEqual(requestedPredictions, [{
+    requestId: 'prediction-test-1',
     animalType: 'Cow',
     breed: 'Sahiwal',
     age: '3 years',

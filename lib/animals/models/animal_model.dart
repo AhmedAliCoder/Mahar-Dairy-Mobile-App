@@ -5,11 +5,13 @@ class AnimalPricePrediction {
     required this.predictedPrice,
     required this.modelVersion,
     required this.predictedAt,
+    this.requestId,
   });
 
   final double predictedPrice;
   final String modelVersion;
   final DateTime? predictedAt;
+  final String? requestId;
 
   factory AnimalPricePrediction.fromJson(Map<String, dynamic> json) {
     final price = double.tryParse(json['aiPredictedPrice']?.toString() ?? '');
@@ -22,6 +24,7 @@ class AnimalPricePrediction {
       predictedAt: DateTime.tryParse(
         json['aiPredictionDate']?.toString() ?? '',
       ),
+      requestId: json['requestId']?.toString(),
     );
   }
 }
