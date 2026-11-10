@@ -12,83 +12,27 @@ class BidListBox extends StatefulWidget {
     super.key,
     required this.animalId,
     this.auctionEndAt,
+    this.onAuctionEnd,
   });
 
   final String animalId;
   final DateTime? auctionEndAt;
+  final VoidCallback? onAuctionEnd;
 
   @override
   State<BidListBox> createState() => _BidListBoxState();
 }
 
 class _BidListBoxState extends State<BidListBox> {
-  final TextEditingController _amountController = TextEditingController();
   Future<List<Map<String, dynamic>>> _bids = Future.value(const []);
   num? _minimumNextBid;
+  num? _currentHighestBid;
   bool _isSnapshotLoading = true;
-  bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
     _loadSnapshot();
-  }
-
-  @override
-  void dispose() {
-    _amountController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _placeBid() async {
-    final input = _amountController.text.trim();
-    final amount =
-        RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(input)
-            ? num.tryParse(input)
-            : null;
-    if (amount == null || amount <= 0 || amount >= 1000000000000) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid bid amount.')),
-      );
-      return;
-    }
-    final minimumNextBid = _minimumNextBid;
-    if (minimumNextBid != null && amount < minimumNextBid) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'The minimum next bid is Rs. ${_formatAmount(minimumNextBid)}.',
-          ),
-        ),
-      );
-      return;
-    }
-
-    setState(() => _isSubmitting = true);
-    try {
-      await AnimalRepository.instance.placeBid(
-        animalId: widget.animalId,
-        amount: amount,
-      );
-      _amountController.clear();
-      await _loadSnapshot();
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Your bid was placed.')));
-      }
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(error.toString().replaceFirst('Exception: ', '')),
-          ),
-        );
-        await _loadSnapshot();
-      }
-    } finally {
-      if (mounted) setState(() => _isSubmitting = false);
-    }
   }
 
   Future<void> _loadSnapshot() async {
@@ -98,6 +42,9 @@ class _BidListBoxState extends State<BidListBox> {
       );
       if (!mounted) return;
       setState(() {
+        _currentHighestBid = num.tryParse(
+          snapshot['currentHighestBid']?.toString() ?? '',
+        );
         _minimumNextBid = num.tryParse(
           snapshot['minimumNextBid']?.toString() ?? '',
         );
@@ -122,51 +69,28 @@ class _BidListBoxState extends State<BidListBox> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _amountController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  labelText: 'Your bid',
-                  prefixText: 'Rs. ',
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            ElevatedButton(
-              onPressed: _isSubmitting ? null : _placeBid,
-              child:
-                  _isSubmitting
-                      ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                      : const Text('Place bid'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        if (widget.auctionEndAt != null)
-          Row(
-            children: [
-              const Text('Auction ends in: '),
-              AuctionCountdown(endAt: widget.auctionEndAt),
-            ],
-          ),
         if (_isSnapshotLoading)
           const LinearProgressIndicator()
-        else if (_minimumNextBid != null)
+        else
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Text(
-              'Minimum next bid: PKR ${_formatAmount(_minimumNextBid!)}',
+              'Current highest bid: ${_currentHighestBid == null ? 'No bids yet' : 'PKR ${_formatAmount(_currentHighestBid!)}'}'
+              '${_minimumNextBid == null ? '' : '\nMinimum next bid: PKR ${_formatAmount(_minimumNextBid!)}'}',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ),
+        if (widget.auctionEndAt != null)
+          Row(
+            children: [
+              const Text('Remaining time: '),
+              AuctionCountdown(
+                endAt: widget.auctionEndAt,
+                onEnded: widget.onAuctionEnd,
+              ),
+            ],
+          ),
+        const SizedBox(height: 12),
         Container(
           height: 250,
           padding: const EdgeInsets.all(10),

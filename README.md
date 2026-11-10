@@ -70,9 +70,11 @@ API token.
 
 The canonical API includes account/profile management, animal listings and
 moderation, database-backed dashboard counts, transactional auction bidding
-with server-calculated increments, basic cash-on-delivery orders, admin purchase
-offers with seller acceptance and separate purchase confirmation,
-animal-specific admin/seller chat, and persisted notifications. Online payment
+with server-calculated increments and outbid notifications, owner-scoped listing
+management, early seller settlement to the highest bidder, basic
+cash-on-delivery orders, admin purchase offers with seller acceptance and
+separate purchase confirmation, animal-specific admin/seller chat with persisted
+messages and unread counts, and persisted notifications. Online payment
 verification, seller payouts, complaints/disputes, user suspension, and
 payment-backed order completion are not implemented. Orders remain pending
 after creation; the app does not verify COD collection or store a separate
@@ -84,6 +86,13 @@ The migration set includes purchase offers and confirmed animal purchase records
 For bids, the API derives the minimum increment from the current highest bid
 (PKR 2,000 below 50,000; PKR 5,000 from 50,000; PKR 10,000 from 200,000; and
 PKR 20,000 from 500,000) and serializes the actual auction end timestamp.
+`GET /api/animals?mine=true` returns the authenticated user's own listings,
+including their current highest bid. `DELETE /api/animals/:id` permanently
+removes an eligible listing without bids; listings with bids are closed and
+archived to preserve bidding history. `POST /api/orders/from-auction` lets the
+seller settle an auction before expiry only when a valid highest bid exists;
+after expiry, only the seller, an Admin, or the winning bidder can settle it.
+Settlement creates one order and notifies the seller and winning bidder.
 
 Admins create offers with `POST /api/purchase-offers` and an `animalId`. The
 seller reads the linked offer notification and responds through

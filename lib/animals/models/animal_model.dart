@@ -98,6 +98,7 @@ class AnimalModel {
   final String startPrice;
   final String bidIncrement;
   final String auctionDuration;
+  final double? currentHighestBid;
 
   // Actual auction schedule
   final DateTime? auctionStartDateTime;
@@ -169,6 +170,7 @@ class AnimalModel {
     required this.startPrice,
     required this.bidIncrement,
     required this.auctionDuration,
+    this.currentHighestBid,
 
     required this.auctionStartDateTime,
     required this.auctionEndDateTime,
@@ -428,6 +430,7 @@ class AnimalModel {
       startPrice: json['startPrice']?.toString() ?? '',
       bidIncrement: json['bidIncrement']?.toString() ?? '',
       auctionDuration: json['auctionDuration']?.toString() ?? '',
+      currentHighestBid: _parsePositivePrice(json['currentHighestBid']),
 
       auctionStartDateTime: parsedAuctionStartDateTime,
       auctionEndDateTime: parsedAuctionEndDateTime,
@@ -493,6 +496,7 @@ class AnimalModel {
     String? startPrice,
     String? bidIncrement,
     String? auctionDuration,
+    double? currentHighestBid,
 
     DateTime? auctionStartDateTime,
     DateTime? auctionEndDateTime,
@@ -540,6 +544,7 @@ class AnimalModel {
       startPrice: startPrice ?? this.startPrice,
       bidIncrement: bidIncrement ?? this.bidIncrement,
       auctionDuration: auctionDuration ?? this.auctionDuration,
+      currentHighestBid: currentHighestBid ?? this.currentHighestBid,
 
       auctionStartDateTime: auctionStartDateTime ?? this.auctionStartDateTime,
 

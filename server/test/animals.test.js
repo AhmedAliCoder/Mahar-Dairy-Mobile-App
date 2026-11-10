@@ -26,6 +26,7 @@ function animalRow(status, animalOwnerId = sellerId) {
     breeding_info: '',
     sale_type: 'fixed',
     start_price: null,
+    current_highest_bid: '175000.00',
     bid_increment: null,
     auction_duration: null,
     auction_end_at: null,
@@ -106,6 +107,7 @@ before(async () => {
       return {
         predictedPrice: 185000,
         modelVersion: 'livestock-price-rf-1a75c66',
+        requestId: features.requestId,
       };
     },
   }));
@@ -217,7 +219,9 @@ test('private listings are hidden from other visitors but visible to their selle
   const sellerToken = createAccessToken({ id: sellerId, role: 'user' });
   const seller = await request(`/api/animals/${animalId}`, { token: sellerToken });
   assert.equal(seller.status, 200);
-  assert.equal((await seller.json()).animal.status, 'pending');
+  const sellerAnimal = (await seller.json()).animal;
+  assert.equal(sellerAnimal.status, 'pending');
+  assert.equal(sellerAnimal.currentHighestBid, 175000);
 
   const otherUserToken = createAccessToken({ id: ownerId, role: 'user' });
   const otherUser = await request(`/api/animals/${animalId}`, { token: otherUserToken });

@@ -53,6 +53,9 @@ const editableFields = new Set([
 
 const selectAnimal = `
   SELECT a.*,
+    (
+      SELECT MAX(b.amount) FROM bids b WHERE b.animal_id = a.id
+    ) AS current_highest_bid,
     COALESCE((
       SELECT m.file_path FROM animal_media m
       WHERE m.animal_id = a.id AND m.media_type = 'main_image'
@@ -128,6 +131,10 @@ function serializeAnimal(request, row) {
     breedingInfo: row.breeding_info,
     saleType: row.sale_type,
     startPrice: row.start_price === null ? '' : String(row.start_price),
+    currentHighestBid: row.current_highest_bid === null ||
+      row.current_highest_bid === undefined
+      ? null
+      : Number(row.current_highest_bid),
     bidIncrement: '',
     auctionDuration: row.auction_duration === null ? '' : String(row.auction_duration),
     auctionEndAt: row.auction_end_at,
@@ -359,7 +366,11 @@ export function createAnimalRouter({
     );
     const hasBids = rows.length > 0;
     const highestBid = hasBids ? Number(rows[0].amount) : null;
-    const bidBasis = highestBid ?? Number(animal.start_price);
+    const startingPrice = Number(animal.start_price ?? 0);
+    if (!Number.isFinite(startingPrice) || startingPrice < 0) {
+      throw httpError(400, 'This listing has an invalid starting price.');
+    }
+    const bidBasis = highestBid ?? startingPrice;
     const minimumBid = minimumNextBid(bidBasis, hasBids);
     const endAt = auctionEndTime(animal);
     return response.json({
@@ -368,6 +379,7 @@ export function createAnimalRouter({
       auctionEndAt: endAt?.toISOString() ?? null,
       biddingAllowed: animal.sale_type === 'auction' &&
         animal.status === 'approved' &&
+        request.auth?.sub !== animal.owner_id &&
         endAt !== null &&
         endAt > new Date(),
       bids: rows.map((row) => ({
@@ -375,7 +387,9 @@ export function createAnimalRouter({
         bidderId: request.auth?.role === 'admin' || request.auth?.sub === row.bidder_id
           ? row.bidder_id
           : '',
-        bidderName: request.auth?.role === 'admin' || request.auth?.sub === row.bidder_id
+        bidderName: request.auth?.role === 'admin' ||
+          request.auth?.sub === animal.owner_id ||
+          request.auth?.sub === row.bidder_id
           ? row.full_name
           : 'Bidder',
         amount: Number(row.amount),
@@ -421,13 +435,24 @@ export function createAnimalRouter({
       }
 
       const topResult = await client.query(
-        'SELECT MAX(amount) AS highest_bid FROM bids WHERE animal_id = $1',
+        `SELECT MAX(amount) AS highest_bid,
+                (ARRAY_AGG(bidder_id ORDER BY amount DESC, created_at ASC))[1]
+                  AS highest_bidder_id
+         FROM bids WHERE animal_id = $1`,
         [animal.id],
       );
-      const highestBid = topResult.rows[0].highest_bid;
-      const currentBid = highestBid === null
-        ? Number(animal.start_price)
-        : Number(highestBid);
+      const row = topResult.rows[0] ?? {};
+      const highestBidValue = row.highest_bid ?? row.amount ?? null;
+      const previousBidderId = row.highest_bidder_id ?? row.bidder_id ?? null;
+      const highestBid = highestBidValue == null ? null : Number(highestBidValue);
+      const startingPrice = Number(animal.start_price ?? 0);
+      if (!Number.isFinite(startingPrice) || startingPrice < 0) {
+        throw httpError(400, 'This listing has an invalid starting price.');
+      }
+      if (highestBid !== null && !Number.isFinite(highestBid)) {
+        throw httpError(400, 'This listing has an invalid current bid.');
+      }
+      const currentBid = highestBid ?? startingPrice;
       const minimumBid = minimumNextBid(currentBid, highestBid !== null);
       if (amount < minimumBid) {
         throw httpError(
@@ -444,6 +469,21 @@ export function createAnimalRouter({
       );
       await client.query('COMMIT');
       const bid = bidResult.rows[0];
+      const previousBidderId = topResult.rows[0].highest_bidder_id;
+      if (
+        previousBidderId &&
+        previousBidderId !== request.auth.sub &&
+        notificationService
+      ) {
+        await notificationService.notify(previousBidderId, {
+          title: 'You have been outbid',
+          body: `A higher bid has been placed on ${animal.breed || animal.animal_type}.`,
+          type: 'auction',
+          relatedType: 'animal',
+          relatedId: animal.id,
+          dedupeKey: `outbid:${animal.id}:${bid.id}`,
+        });
+      }
       return response.status(201).json({
         message: 'Bid placed.',
         bid: {
@@ -784,7 +824,11 @@ export function createAnimalRouter({
     try {
       await client.query('BEGIN');
       const current = await client.query(
-        `SELECT a.owner_id, m.file_path
+        `SELECT a.owner_id, a.status,
+                EXISTS (SELECT 1 FROM bids b WHERE b.animal_id = a.id) AS has_bids,
+                EXISTS (SELECT 1 FROM orders o WHERE o.animal_id = a.id)
+                  AS has_orders,
+                m.file_path
          FROM animals a LEFT JOIN animal_media m ON m.animal_id = a.id
          WHERE a.id = $1 FOR UPDATE OF a`,
         [request.params.id],
@@ -793,6 +837,24 @@ export function createAnimalRouter({
       if (request.auth.role !== 'admin' &&
           current.rows[0].owner_id !== request.auth.sub) {
         throw httpError(403, 'You cannot delete this listing.');
+      }
+      if (current.rows[0].status === 'sold') {
+          throw httpError(409, 'Sold animal listings cannot be deleted.');
+      }
+      if (current.rows[0].has_orders) {
+          throw httpError(409, 'This listing has an order and cannot be deleted.');
+      }
+      if (current.rows[0].has_bids) {
+          await client.query(
+            `UPDATE animals SET status = 'closed', updated_at = NOW()
+             WHERE id = $1`,
+            [request.params.id],
+          );
+          await client.query('COMMIT');
+          return response.status(200).json({
+            archived: true,
+            message: 'Listing archived. Its bidding history has been preserved.',
+          });
       }
       const paths = current.rows.map((row) => row.file_path)
         .filter((filePath) => filePath && filePath.startsWith('/uploads/'))

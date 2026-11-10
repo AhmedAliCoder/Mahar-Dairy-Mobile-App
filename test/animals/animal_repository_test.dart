@@ -74,6 +74,39 @@ void main() {
     expect(animal.auctionEndDateTime, DateTime.utc(2026, 10, 25));
   });
 
+  test('fetches private seller listings and their current highest bids', () async {
+    late Uri requestedUri;
+    final client = MockClient((request) async {
+      requestedUri = request.url;
+      return http.Response(
+        jsonEncode({
+          'animals': [
+            _animalJson(
+              id: 'my-animal',
+              status: 'pending',
+              currentHighestBid: 475000,
+            ),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    addTearDown(client.close);
+    final repository = AnimalRepository(
+      client: client,
+      apiBaseUrl: 'http://localhost:5000',
+      jsonHeaders: () async => {'Authorization': '******'},
+    );
+
+    final animals = await repository.fetchAnimals(mine: true);
+
+    expect(requestedUri.queryParameters['mine'], 'true');
+    expect(requestedUri.queryParameters.containsKey('status'), isFalse);
+    expect(animals.single.status, 'pending');
+    expect(animals.single.currentHighestBid, 475000);
+  });
+
   test('reports a missing animal detail returned by the API', () async {
     final client = MockClient(
       (request) async => http.Response(
@@ -385,6 +418,7 @@ AnimalModel _animal() => const AnimalModel(
 Map<String, dynamic> _animalJson({
   required String id,
   String status = 'pending',
+  num? currentHighestBid,
 }) => {
   'id': id,
   'ownerId': 'owner-1',
@@ -398,6 +432,7 @@ Map<String, dynamic> _animalJson({
   'milk': '12 L',
   'saleType': 'auction',
   'startPrice': '250000',
+  'currentHighestBid': currentHighestBid,
   'bidIncrement': '1000',
   'auctionDuration': '7',
   'auctionEndAt': '2026-10-25T00:00:00.000Z',

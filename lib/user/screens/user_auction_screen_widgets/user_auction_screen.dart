@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/add_animal_screen.dart';
+import 'package:mahar_dairy_farm/animals/my_listings_screen.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/icon/notification_icon.dart';
 import 'package:mahar_dairy_farm/user/screens/notification/notification_screen.dart';
@@ -19,6 +20,18 @@ class UserAuctionScreen extends StatelessWidget {
         title: "Auction",
         backgroundColor: TColors.primaryColor,
         actions: [
+          TextButton.icon(
+            onPressed:
+                () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const MyListingsScreen()),
+                ),
+            icon: const Icon(Icons.inventory_2_outlined, color: Colors.white),
+            label: const Text(
+              'My Listings',
+              style: TextStyle(color: Colors.white),
+            ),
+          ),
           TNotificationIcon(
             onPressed:
                 () => Navigator.push(

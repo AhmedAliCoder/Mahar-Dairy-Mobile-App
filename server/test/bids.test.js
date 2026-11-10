@@ -114,6 +114,15 @@ test('approved auction bid history is returned in the app response format', asyn
   assert.equal(payload.biddingAllowed, true);
 });
 
+test('the seller can see bidder details but cannot bid on their own listing', async () => {
+  const token = createAccessToken({ id: sellerId, role: 'user' });
+  const response = await request(`/api/animals/${animalId}/bids`, { token });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.bids[0].bidderName, 'Test Bidder');
+  assert.equal(payload.biddingAllowed, false);
+});
+
 test('a signed-in user can place a bid meeting the starting price', async () => {
   statements.length = 0;
   const token = createAccessToken({ id: bidderId, role: 'user' });
