@@ -198,7 +198,7 @@ void main() {
 
     await pumpCard(const Duration(hours: 26));
     expect(find.text('1 Day'), findsOneWidget);
-    await pumpCard(const Duration(hours: 23));
+    await pumpCard(const Duration(hours: 23, minutes: 1));
     expect(find.textContaining('23h '), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
