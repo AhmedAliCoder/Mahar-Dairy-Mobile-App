@@ -301,6 +301,10 @@ class AnimalModel {
 
       // Created
       'createdAt': createdAt?.toIso8601String(),
+      if (aiPredictedPrice != null) 'aiPredictedPrice': aiPredictedPrice,
+      if (aiModelVersion.isNotEmpty) 'aiModelVersion': aiModelVersion,
+      if (aiPredictionDate != null)
+        'aiPredictionDate': aiPredictionDate!.toIso8601String(),
     };
   }
 

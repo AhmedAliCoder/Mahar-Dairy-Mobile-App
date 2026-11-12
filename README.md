@@ -22,14 +22,15 @@ Flutter application with a Node.js/Express API and PostgreSQL database hosted on
    Set `EMAIL_VERIFICATION_ENABLED=true` to require email verification during
    registration. Password-reset codes are available whenever SMTP is configured.
 5. Install the AI inference runtime before starting the API:
-   `python -m pip install -r "ai model/requirements.txt"`. Deploy the original
-   `ai trained model/` directory, including its three model artifacts and
-   `livestock_price_dataset_v2.xlsx`, beside the repository. Set
-   `AI_PYTHON_EXECUTABLE` or `AI_MODEL_DIRECTORY` if the Python executable or
-   original model directory differs on the host. `ai model/predict_price.py`
-   is only the API adapter; inference loads the original artifacts. Animal
-   listings can still be submitted when inference is unavailable, but no
-   estimate will be stored for that listing.
+   `python -m pip install -r "ai trained model/requirements.txt"`. Deploy the
+   `ai trained model/` directory, including `predict_price.py` and its three
+   model artifacts, with the repository. Set `AI_PYTHON_EXECUTABLE` if the
+   Python executable differs on the host. The Node API adapter loads the
+   original artifacts from this directory. Animal listings can still be
+   submitted when inference is unavailable, but no estimate will be stored
+   for that listing.
+   `AI_MODEL_DIRECTORY` may point to the deployed artifact directory; by
+   default, inference uses the repository's `ai trained model/` directory.
    The original training and standalone FastAPI scripts have a separate
    dependency list at `ai trained model/requirements.txt`; the standalone
    service is not used by the Mahar Dairy API. Set `DATABASE_URL` in the
@@ -104,12 +105,13 @@ Animal-specific chat uses the existing `/api/chats` and
 ## Run and debug on Android, Web, or an emulator
 
 The Android application ID is `com.mahar.dairy`. Android `minSdk` is API 23
-(required by `flutter_secure_storage`); compile and target SDK versions follow
-the installed Flutter SDK (`flutter.compileSdkVersion` and
-`flutter.targetSdkVersion`): with Flutter 3.29.0 they are both API 35. The
-Android build uses Java 11 bytecode, Android Gradle Plugin 8.7, Gradle 8.10.2,
-and NDK 27.0.12077973. The app has the `INTERNET` permission. Cleartext HTTP is
-enabled only by the debug manifest; use HTTPS for release/production APIs.
+(required by `flutter_secure_storage`), `compileSdk` is API 36, and `targetSdk`
+follows `flutter.targetSdkVersion`. The checked-in Gradle configuration uses
+Java 11 bytecode, Android Gradle Plugin 8.10.1, Gradle 8.11.1, and NDK
+26.3.11579264. Flutter supplies the app version from `pubspec.yaml`:
+`versionName` 1.0.0 and `versionCode` 1. The app has the `INTERNET` permission.
+Cleartext HTTP is enabled only by the debug manifest; use HTTPS for
+release/production APIs.
 
 ### Start the development API
 

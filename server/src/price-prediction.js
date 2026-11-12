@@ -8,7 +8,7 @@ const sourceModelDirectory = path.resolve(
 );
 const predictorScript = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  '../../ai model/predict_price.py',
+  '../../ai trained model/predict_price.py',
 );
 
 export class PricePredictionError extends Error {
@@ -22,7 +22,6 @@ export class PricePredictionError extends Error {
 export function createPricePredictor({
   python = process.env.AI_PYTHON_EXECUTABLE ||
     (process.platform === 'win32' ? 'python' : 'python3'),
-  modelDirectory = process.env.AI_MODEL_DIRECTORY || sourceModelDirectory,
   spawnProcess = spawn,
   timeoutMs = 45000,
 } = {}) {
@@ -33,9 +32,9 @@ export function createPricePredictor({
         python,
         [predictorScript],
         {
-          cwd: modelDirectory,
+          cwd: sourceModelDirectory,
           windowsHide: true,
-          env: { ...process.env, AI_MODEL_DIRECTORY: modelDirectory },
+          env: process.env,
         },
       );
     } catch (error) {
@@ -83,6 +82,12 @@ export function createPricePredictor({
         return;
       }
       if (exitCode !== 0 || result.error) {
+        if (result.code !== 'invalid_input') {
+          console.error(
+            'Animal price prediction process failed:',
+            stderr.trim() || result.error || `exit code ${exitCode}`,
+          );
+        }
         finish(
           reject,
           new PricePredictionError(

@@ -10,9 +10,8 @@ import pandas as pd
 
 
 MODEL_DIR = Path(
-    os.environ.get("AI_MODEL_DIRECTORY")
-    or Path(__file__).resolve().parents[1] / "ai trained model"
-)
+    os.environ.get("AI_MODEL_DIRECTORY") or Path(__file__).resolve().parent
+).resolve()
 MODEL_VERSION = "livestock-price-rf-1a75c66"
 
 
@@ -91,9 +90,14 @@ def predict(payload):
         file=sys.stderr,
     )
 
-    health_model = joblib.load(MODEL_DIR / "health_model.pkl")
-    price_model = joblib.load(MODEL_DIR / "price_model.pkl")
-    label_encoders = joblib.load(MODEL_DIR / "label_encoders.pkl")
+    try:
+        health_model = joblib.load(MODEL_DIR / "health_model.pkl")
+        price_model = joblib.load(MODEL_DIR / "price_model.pkl")
+        label_encoders = joblib.load(MODEL_DIR / "label_encoders.pkl")
+    except Exception as error:
+        raise RuntimeError(
+            f"Unable to load trained model artifacts from '{MODEL_DIR}': {error}"
+        ) from error
 
     features = {
         "Animal_Type": _encode(label_encoders["Animal_Type"], animal_type, "animal type"),
@@ -141,7 +145,14 @@ def main():
     except ValueError as error:
         print(json.dumps({"code": "invalid_input", "error": str(error)}))
         raise SystemExit(1)
-    except Exception:
+    except Exception as error:
+        print(
+            json.dumps({
+                "event": "price_prediction_error",
+                "error": str(error),
+            }),
+            file=sys.stderr,
+        )
         print(json.dumps({
             "code": "model_unavailable",
             "error": "AI price prediction is unavailable.",

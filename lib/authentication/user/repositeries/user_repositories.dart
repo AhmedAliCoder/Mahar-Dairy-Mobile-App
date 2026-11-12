@@ -1,134 +1,69 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-import 'package:mahar_dairy_farm/utils/http/api_client.dart';
-import '../models/user_model.dart';
+import 'package:mahar_dairy_farm/authentication/user/models/user_model.dart';
+import 'package:mahar_dairy_farm/data/services/api_client.dart' as api;
 
 /// Repository class for user-related API operations.
 class UserRepository {
-  static String get baseUrl => ApiClient.baseUrl;
-
-  /// Save user data to PostgreSQL through Node.js API
-  Future<UserModel> saveUserRecord(UserModel user) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/users'),
-        headers: await ApiClient.jsonHeaders(),
-        body: jsonEncode(user.toJson()),
-      );
-
-      final data = jsonDecode(response.body);
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        return UserModel.fromJson(data['user'] ?? data);
-      }
-
-      throw Exception(
-        data['message'] ?? 'Something went wrong while saving user.',
-      );
-    } catch (e) {
-      throw Exception('Unable to save user: $e');
-    }
+  /// Account creation must use the registration flow, which requires credentials.
+  Future<UserModel> saveUserRecord(UserModel _) async {
+    throw const api.ApiException(
+      'Create accounts through the registration flow.',
+    );
   }
 
-  /// Fetch single user by ID
+  /// Fetch the signed-in user and ensure it matches the requested account.
   Future<UserModel> fetchUserDetails(String userId) async {
-    try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/users/$userId'),
-        headers: await ApiClient.jsonHeaders(),
+    final response = await api.ApiClient.get('auth/me', authenticated: true);
+    final userData = response['user'];
+    if (userData is! Map<String, dynamic>) {
+      throw const api.ApiException(
+        'The server returned an invalid user profile.',
       );
-
-      final data = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return UserModel.fromJson(data['user'] ?? data);
-      }
-
-      if (response.statusCode == 404) {
-        throw Exception('User not found');
-      }
-
-      throw Exception(
-        data['message'] ?? 'Something went wrong while fetching user.',
-      );
-    } catch (e) {
-      throw Exception('Unable to fetch user: $e');
     }
+    final user = UserModel.fromJson(userData);
+    if (user.id != userId) {
+      throw const api.ApiException(
+        'The requested user does not match the session.',
+      );
+    }
+    return user;
   }
 
-  /// Update user data
+  /// Update the signed-in user's editable profile fields.
   Future<UserModel> updateUserRecord(UserModel user) async {
-    try {
-      final response = await http.put(
-        Uri.parse('$baseUrl/users/${user.id}'),
-        headers: await ApiClient.jsonHeaders(),
-        body: jsonEncode(user.toJson()),
+    final response = await api.ApiClient.patch('users/me', {
+      'fullName': user.fullName,
+      'username': user.username,
+      'phoneNumber': user.phoneNumber,
+      'profilePicture': user.profilePicture,
+    }, authenticated: true);
+    final userData = response['user'];
+    if (userData is! Map<String, dynamic>) {
+      throw const api.ApiException(
+        'The server returned an invalid user profile.',
       );
-
-      final data = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        return UserModel.fromJson(data['user'] ?? data);
-      }
-
-      if (response.statusCode == 404) {
-        throw Exception('User not found');
-      }
-
-      throw Exception(
-        data['message'] ?? 'Something went wrong while updating user.',
-      );
-    } catch (e) {
-      throw Exception('Unable to update user: $e');
     }
+    final savedUser = UserModel.fromJson(userData);
+    if (savedUser.id != user.id) {
+      throw const api.ApiException('The server updated a different user.');
+    }
+    return savedUser;
   }
 
-  /// Delete user
+  /// Delete a user account. The server restricts this endpoint to admins.
   Future<void> deleteUserRecord(String userId) async {
-    try {
-      final response = await http.delete(
-        Uri.parse('$baseUrl/users/$userId'),
-        headers: await ApiClient.jsonHeaders(),
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 204) {
-        return;
-      }
-
-      final data = jsonDecode(response.body);
-
-      throw Exception(
-        data['message'] ?? 'Something went wrong while deleting user.',
-      );
-    } catch (e) {
-      throw Exception('Unable to delete user: $e');
-    }
+    await api.ApiClient.delete('users/$userId', authenticated: true);
   }
 
-  /// Get all users
+  /// Fetch all users. The server restricts this endpoint to admins.
   Future<List<UserModel>> getAllUsers() async {
-    try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/users'),
-        headers: await ApiClient.jsonHeaders(),
-      );
-
-      final data = jsonDecode(response.body);
-
-      if (response.statusCode == 200) {
-        final List users = data['users'] ?? data;
-
-        return users
-            .map((user) => UserModel.fromJson(Map<String, dynamic>.from(user)))
-            .toList();
-      }
-
-      throw Exception(
-        data['message'] ?? 'Something went wrong while fetching users.',
-      );
-    } catch (e) {
-      throw Exception('Unable to fetch users: $e');
+    final response = await api.ApiClient.get('users', authenticated: true);
+    final users = response['users'];
+    if (users is! List) {
+      throw const api.ApiException('The server returned an invalid user list.');
     }
+    return users
+        .whereType<Map>()
+        .map((user) => UserModel.fromJson(Map<String, dynamic>.from(user)))
+        .toList();
   }
 }

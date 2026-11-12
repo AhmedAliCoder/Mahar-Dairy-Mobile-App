@@ -1,8 +1,8 @@
 # Original animal price model integration
 
 The single source of truth is the existing `ai trained model/` project. The
-Node API adapter in `ai model/predict_price.py` loads these original artifacts
-from that directory:
+Node API adapter at `ai trained model/predict_price.py` loads these original
+artifacts from that same directory:
 
 - `health_model.pkl` — original `RandomForestClassifier` for health.
 - `price_model.pkl` — original `RandomForestRegressor` for price.
@@ -16,10 +16,9 @@ from that directory:
   scripts. The standalone service has its own database configuration and is
   not started by the Mahar Dairy API.
 
-The same three `.pkl` files exist in the prior `ai model/` directory as
-byte-identical duplicates. They are retained, but the inference adapter does
-not load them. Do not retrain, overwrite, or replace the originals as part of
-application deployment.
+The application does not maintain a second copy of the trained artifacts.
+Do not retrain, overwrite, or replace the originals as part of application
+deployment.
 
 ## Original dataset inventory and model contract
 
@@ -72,13 +71,13 @@ from the selected animal row. Moderation does not recalculate or overwrite it.
 Migration 009 adds nullable prediction columns with positive-price and
 all-or-none metadata constraints.
 
-Install dependencies with `python -m pip install -r "ai model/requirements.txt"`.
+Install dependencies with `python -m pip install -r "ai trained model/requirements.txt"`.
 The runtime pins scikit-learn 1.9.1 to match the saved estimators and includes
 the Excel reader used by the dataset tests. `AI_PYTHON_EXECUTABLE` can select
-the Python executable. `AI_MODEL_DIRECTORY` defaults to and should point to
-the original `ai trained model/` directory. Deploy the original three model
-artifacts with the Node API; do not deploy the historical standalone database
-service as a second backend.
+the Python executable. `AI_MODEL_DIRECTORY` can select the deployed artifact
+directory; it defaults to the original `ai trained model/` directory. Deploy
+that directory with the Node API. Do not deploy the historical standalone
+database service as a second backend.
 
 The original training and historical standalone service dependencies are listed
 in `ai trained model/requirements.txt`. The standalone `main.py` requires its
