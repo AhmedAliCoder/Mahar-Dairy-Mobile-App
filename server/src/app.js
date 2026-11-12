@@ -505,7 +505,20 @@ export function createApp({
     if (res.headersSent) {
       return;
     }
-    console.error(error);
+    if (error.operation) {
+      const diagnostic = error.cause instanceof Error ? error.cause : error;
+      const redactDatabaseUrls = (value) => typeof value === 'string'
+        ? value.replace(/postgres(?:ql)?:\/\/[^\s"'`]+/gi, '[redacted database URL]')
+        : value;
+      console.error('Animal creation failed.', {
+        operation: error.operation,
+        message: redactDatabaseUrls(diagnostic.message),
+        stack: redactDatabaseUrls(diagnostic.stack),
+        code: diagnostic.code,
+      });
+    } else {
+      console.error(error);
+    }
     if (error.code === 'LIMIT_FILE_SIZE') {
       return res.status(400).json({ error: 'An uploaded file exceeds the 50 MB limit.' });
     }

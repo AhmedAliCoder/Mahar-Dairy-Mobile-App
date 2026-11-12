@@ -18,7 +18,7 @@ let baseUrl;
 let failAnimalInsert = false;
 let lastAnimalInsertValues;
 let insertedMediaValues = [];
-
+let transactionQueries = [];
 const pool = {
   async query(sql) {
     if (sql.includes('FROM animals a') && sql.includes('WHERE a.id = $1')) {
@@ -32,6 +32,7 @@ const pool = {
   async connect() {
     return {
       async query(sql, values = []) {
+        transactionQueries.push(sql);
         if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') {
           return { rows: [] };
         }
@@ -43,6 +44,9 @@ const pool = {
         if (sql.includes('INSERT INTO animal_media')) {
           insertedMediaValues.push(values);
           return { rows: [] };
+        }
+        if (sql.includes('FROM animals a') && sql.includes('WHERE a.id = $1')) {
+          return { rows: [animalRow()] };
         }
         throw new Error(`Unexpected transaction query in animal upload test: ${sql}`);
       },
@@ -101,6 +105,7 @@ before(async () => {
 afterEach(async () => {
   insertedMediaValues = [];
   lastAnimalInsertValues = undefined;
+  transactionQueries = [];
   await Promise.all(
     (await readdir(uploadDirectory)).map((filename) =>
       unlink(path.join(uploadDirectory, filename)),
@@ -206,6 +211,12 @@ test('stores the main image, extra images, and optional video with their media t
     insertedMediaValues.map((values) => values[1]),
     ['main_image', 'image', 'image', 'video'],
   );
+  const readCreatedAnimal = transactionQueries.findIndex((sql) =>
+    sql.includes('FROM animals a') && sql.includes('WHERE a.id = $1'),
+  );
+  const commit = transactionQueries.indexOf('COMMIT');
+  assert.ok(readCreatedAnimal >= 0);
+  assert.ok(commit > readCreatedAnimal);
 });
 
 test('returns an uploaded image URL that the listing owner can retrieve', async () => {
@@ -330,8 +341,11 @@ test('rejects unauthenticated animal creation', async () => {
   assert.equal(response.status, 401);
 });
 
-test('returns a sanitized server error if animal creation fails', async () => {
+test('logs the failing animal creation operation without exposing details to clients', async () => {
   failAnimalInsert = true;
+  const loggedErrors = [];
+  const originalConsoleError = console.error;
+  console.error = (...args) => loggedErrors.push(args);
   try {
     const response = await upload({ mainImage: jpg });
     assert.equal(response.status, 500);
@@ -340,7 +354,14 @@ test('returns a sanitized server error if animal creation fails', async () => {
     });
   } finally {
     failAnimalInsert = false;
+    console.error = originalConsoleError;
   }
+
+  assert.equal(loggedErrors.length, 1);
+  assert.equal(loggedErrors[0][0], 'Animal creation failed.');
+  assert.equal(loggedErrors[0][1].operation, 'insert animal record');
+  assert.equal(loggedErrors[0][1].message, 'simulated database failure');
+  assert.match(loggedErrors[0][1].stack, /simulated database failure/);
 });
 
 test('rejects unsupported media types', async () => {

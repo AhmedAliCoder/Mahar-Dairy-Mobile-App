@@ -79,6 +79,15 @@ function asyncRoute(handler) {
   };
 }
 
+function uploadAnimalMedia(request, response, next) {
+  animalUpload(request, response, (error) => {
+    if (error) {
+      error.operation = 'animal media upload';
+    }
+    next(error);
+  });
+}
+
 function string(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
@@ -461,30 +470,37 @@ export function createAnimalRouter({
     return response.json({ animal: serializeAnimal(request, row) });
   }));
 
-  router.post('/', authenticate, animalUpload, asyncRoute(async (request, response) => {
+  router.post('/', authenticate, uploadAnimalMedia, asyncRoute(async (request, response) => {
     const files = request.files || {};
     const uploadedPaths = uploadedMediaPaths(files);
-    if (!files.mainImage?.[0]) {
-      await removeUploadedFiles(uploadedPaths);
-      throw httpError(400, 'A main image is required.');
-    }
+    let client;
+    let transactionStarted = false;
+    let transactionCommitted = false;
+    let operation = 'validate uploaded media';
+
     try {
+      if (!files.mainImage?.[0]) {
+        throw httpError(400, 'A main image is required.');
+      }
       await validateUploadedMedia(files);
-    } catch (error) {
-      await removeUploadedFiles(uploadedPaths);
-      throw error;
-    }
-    const client = await pool.connect();
-    try {
+
       const isOwner = request.auth.role === 'admin';
       const draft = string(request.body.draft).toLowerCase() === 'true';
       const status = draft ? 'draft' : isOwner ? 'approved' : 'pending';
+      operation = 'validate animal fields';
       const animal = buildAnimalValues(request.body, {
         ownerId: request.auth.sub,
         status,
         reviewedBy: status === 'approved' ? request.auth.sub : null,
       });
+
+      operation = 'acquire database connection';
+      client = await pool.connect();
+      operation = 'begin animal creation transaction';
       await client.query('BEGIN');
+      transactionStarted = true;
+
+      operation = 'insert animal record';
       const { rows } = await client.query(
         `INSERT INTO animals
           (owner_id, animal_type, breed, gender, age, color, weight, health,
@@ -525,9 +541,24 @@ export function createAnimalRouter({
           JSON.stringify(animal.calves),
         ],
       );
+
+      operation = 'insert animal media records';
       await addMediaQuery(client, rows[0].id, files);
+
+      operation = 'read created animal';
+      const created = await client.query(
+        `${selectAnimal} WHERE a.id = $1`,
+        [rows[0].id],
+      );
+      if (!created.rows[0]) {
+        throw new Error('Inserted animal could not be read back.');
+      }
+
+      operation = 'commit animal creation transaction';
       await client.query('COMMIT');
-      const created = await pool.query(`${selectAnimal} WHERE a.id = $1`, [rows[0].id]);
+      transactionStarted = false;
+      transactionCommitted = true;
+
       return response.status(201).json({
         animalId: rows[0].id,
         animal: serializeAnimal(request, created.rows[0]),
@@ -538,14 +569,24 @@ export function createAnimalRouter({
             : 'Listing submitted for Owner approval.',
       });
     } catch (error) {
-      await client.query('ROLLBACK').catch((rollbackError) => {
-        console.error('Failed to roll back animal creation:', rollbackError);
-      });
-      await removeUploadedFiles(uploadedPaths);
-      if (error.code === '23503') throw httpError(401, 'The account is no longer available.');
+      if (transactionStarted) {
+        await client.query('ROLLBACK').catch((rollbackError) => {
+          console.error('Failed to roll back animal creation:', rollbackError);
+        });
+      }
+      if (!transactionCommitted) {
+        await removeUploadedFiles(uploadedPaths);
+      }
+      if (error.code === '23503') {
+        const accountError = httpError(401, 'The account is no longer available.');
+        accountError.operation = operation;
+        accountError.cause = error;
+        throw accountError;
+      }
+      error.operation = operation;
       throw error;
     } finally {
-      client.release();
+      client?.release();
     }
   }));
 
