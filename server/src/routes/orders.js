@@ -130,7 +130,10 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
       ? 'cod'
       : string(paymentMethod).toLowerCase();
     if (normalizedMethod !== 'cod') {
-      throw httpError(409, 'Online payment is unavailable. Choose cash on delivery.');
+      throw httpError(
+        409,
+        'Online payment is unavailable through orders. Use /api/payments/create for JazzCash Demo or Easypaisa Demo.',
+      );
     }
 
     const client = await pool.connect();

@@ -15,7 +15,9 @@ Audited 2026-10-19 against the canonical `server/` API. The deprecated
 | Admin dashboard | Counts rendered from authenticated API, with retry/error state | Protected aggregate counts for users and animals | Queries users and animals | Sales, orders, payments, and complaint metrics do not exist | Partially implemented |
 | Auction bid history and bidding | Bid history and bid submission on auction detail | Auth required for submissions; row lock; owner/status/time/increment checks | bids table and index in migration 003 | Mocked tests cover auth, starting price and increment; live DB unverified | Implemented but not fully verified |
 | Auction completion/winner selection | No completed-auction workflow | No close/finalize job or winner-order workflow | No auction result/order relationship | Bids alone do not settle an auction | Missing |
-| Direct purchase, orders, payments, payouts | Order screens exist but are not API-backed | No canonical order or payment routes | No canonical order/payment tables | Legacy `backend/` routes are deprecated and incompatible | Missing |
+| Direct purchase and orders | Fixed-price checkout and existing auction settlement | Buyer-scoped order endpoints with locked listing/bid validation | Existing orders migration | Online checkout uses demo-payment API; auction settlement remains available | Implemented but not fully verified |
+| Demo payments | JazzCash Demo, Easypaisa Demo, COD, payment history, admin payment management | Authenticated create/retry/simulate/history/admin/COD-collection routes | Additive migration 010; separate payment status and transaction records | No provider integration or money transfer; commission currently zero | Implemented but not fully verified |
+| Payouts and refunds | No UI | No payout/refund endpoint | No payout/refund ledger | Not part of simulated payment flow | Missing |
 | Chat, complaints, notifications | Unavailable notices; no sample records shown | No canonical routes | No canonical tables | Do not use legacy API as a production substitute | Missing |
 | Animal price prediction | Debounced Add Animal estimate; displayed on cards/details | Authenticated endpoint invokes the saved scikit-learn model | Nullable prediction, model version, and timestamp stored with animal | Trained categories are limited; runtime needs Python/model artifacts; live DB not verified | Implemented, requires deployment setup |
 | Firebase runtime integration | None found in app source/manifests | None | None | Migration guidance remains in README for historical accounts | Complete and verified |
@@ -25,8 +27,8 @@ Audited 2026-10-19 against the canonical `server/` API. The deprecated
 
 Order, chat, and notification entry points explain that their server workflows
 are unavailable instead of showing demo records. Settings entries for missing
-features are disabled. Orders, payments, chat, notifications, and ratings
-remain unimplemented on the server.
+features are disabled. Chat, notifications, and ratings remain unavailable in
+some frontend workflows.
 
 ## Security and privacy notes
 

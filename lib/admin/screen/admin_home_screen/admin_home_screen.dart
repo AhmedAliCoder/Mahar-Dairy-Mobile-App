@@ -3,6 +3,7 @@ import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/widgets/admin_da
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/widgets/admin_management.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_home_screen/widgets/admin_quickaction.dart';
 import 'package:mahar_dairy_farm/admin/screen/admin_order_screen/admin_order_screen.dart';
+import 'package:mahar_dairy_farm/admin/screen/admin_payment_screen/admin_payment_screen.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_container.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/curved_edges/curved_edges.dart';
 import 'package:mahar_dairy_farm/common/widgets/homeAppBar/home_appbar.dart';
@@ -113,12 +114,27 @@ class AdminHomeScreen extends StatelessWidget {
                         title: "Orders Management",
                         subtitle: "Track & fulfill customer orders",
                         color: Colors.orange,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const AdminOrderScreen(),
-                          ),
-                        ),
+                        onTap:
+                            () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AdminOrderScreen(),
+                              ),
+                            ),
+                      ),
+                      const SizedBox(height: 10),
+                      AdminManagement(
+                        icon: Icons.payments,
+                        title: "Payment Management",
+                        subtitle: "Review demo transactions & COD collection",
+                        color: TColors.darkGreen,
+                        onTap:
+                            () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AdminPaymentScreen(),
+                              ),
+                            ),
                       ),
                     ],
                   ),

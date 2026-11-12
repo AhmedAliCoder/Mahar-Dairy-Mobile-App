@@ -76,10 +76,36 @@ winner selection/order creation, and idempotency keys are not implemented.
 Public bid history masks bidder identity; an admin or the bidder may see their
 own bidder identity.
 
+## Orders and demo payments
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | `/api/payments/create` | Buyer | Create a fixed-price order and pending demo payment using `{ animalId, method, shippingName, shippingPhone, shippingCity, shippingAddress, notes }`; or retry with `{ orderId, method }` |
+| GET | `/api/payments/quote?animalId=:id` | Yes | Read server-calculated listing price, zero commission, total, seller, and image |
+| POST | `/api/payments/:id/simulate-success` | Owning buyer | Simulate successful JazzCash/Easypaisa demo payment |
+| POST | `/api/payments/:id/simulate-failure` | Owning buyer | Simulate failure; order remains unpaid and can be retried |
+| GET | `/api/payments/my-payments` | Buyer | List the buyer's payment records |
+| GET | `/api/payments/:id` | Buyer/Admin | Read a payment record |
+| GET | `/api/admin/payments` | Admin | List records; optional `status` and `method` filters |
+| PATCH | `/api/admin/payments/:id/cod-collected` | Admin | Mark an eligible COD payment collected |
+
+Demo methods are `jazzcash_demo`, `easypaisa_demo`, and `cod`. Every row is
+tagged demo-only and receives a unique `DEMO-` transaction reference. No payment
+provider or banking credential is used. Payment status is stored separately
+from order status. Simulated online success marks the order paid; simulated
+failure leaves it pending. COD remains `cod_pending` until an admin records
+collection. The configured commission is currently zero because the project
+has no commission policy/configuration.
+
+`POST /api/orders` remains for existing COD order clients; online demo checkouts
+must use `/api/payments/create`. Auction settlement remains available through
+`POST /api/orders/from-auction` and is not routed through the fixed-price demo
+checkout.
+
 ## Operational limitations
 
-- No order, payment, payout, complaint, chat, or notification endpoints are
-  currently registered in the canonical API.
+- Payouts and refunds are not implemented. Demo payments do not transfer money.
+- Complaints are not registered in the canonical API.
 - Media URLs reference local API-server disk storage; configure durable storage
   and a public base URL before production.
 - Access tokens last seven days by default; server-side logout/revocation and

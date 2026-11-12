@@ -14,6 +14,7 @@ import { createNotificationRouter } from './routes/notifications.js';
 import { createOrderRouter } from './routes/orders.js';
 import { createChatRouter } from './routes/chats.js';
 import { createPurchaseOfferRouter } from './routes/purchase-offers.js';
+import { createAdminPaymentRouter, createPaymentRouter } from './routes/payments.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const publicUserColumns = `
@@ -100,6 +101,12 @@ export function createApp({
     pool,
     authenticate,
     notificationService,
+  }));
+  app.use('/api/payments', createPaymentRouter({ pool, authenticate }));
+  app.use('/api/admin/payments', createAdminPaymentRouter({
+    pool,
+    authenticate,
+    requireRole,
   }));
   app.use('/api/chats', createChatRouter({
     pool,
