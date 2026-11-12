@@ -474,8 +474,13 @@ export function createAnimalRouter({
       await removeUploadedFiles(uploadedPaths);
       throw error;
     }
-    const client = await pool.connect();
+    let client;
+    let operation = 'connect to database';
+    let transactionStarted = false;
+    let transactionCommitted = false;
     try {
+      client = await pool.connect();
+      operation = 'build animal listing';
       const isOwner = request.auth.role === 'admin';
       const draft = string(request.body.draft).toLowerCase() === 'true';
       const status = draft ? 'draft' : isOwner ? 'approved' : 'pending';
@@ -484,7 +489,10 @@ export function createAnimalRouter({
         status,
         reviewedBy: status === 'approved' ? request.auth.sub : null,
       });
+      operation = 'begin transaction';
       await client.query('BEGIN');
+      transactionStarted = true;
+      operation = 'insert animal';
       const { rows } = await client.query(
         `INSERT INTO animals
           (owner_id, animal_type, breed, gender, age, color, weight, health,
@@ -525,12 +533,20 @@ export function createAnimalRouter({
           JSON.stringify(animal.calves),
         ],
       );
+      operation = 'save animal media';
       await addMediaQuery(client, rows[0].id, files);
+      operation = 'read created animal';
+      const created = await client.query(`${selectAnimal} WHERE a.id = $1`, [rows[0].id]);
+      if (!created.rows[0]) {
+        throw new Error('Created animal could not be read before commit.');
+      }
+      const serializedAnimal = serializeAnimal(request, created.rows[0]);
+      operation = 'commit transaction';
       await client.query('COMMIT');
-      const created = await pool.query(`${selectAnimal} WHERE a.id = $1`, [rows[0].id]);
+      transactionCommitted = true;
       return response.status(201).json({
         animalId: rows[0].id,
-        animal: serializeAnimal(request, created.rows[0]),
+        animal: serializedAnimal,
         message: status === 'approved'
           ? 'Owner listing published.'
           : status === 'draft'
@@ -538,14 +554,19 @@ export function createAnimalRouter({
             : 'Listing submitted for Owner approval.',
       });
     } catch (error) {
-      await client.query('ROLLBACK').catch((rollbackError) => {
-        console.error('Failed to roll back animal creation:', rollbackError);
-      });
-      await removeUploadedFiles(uploadedPaths);
+      error.operation = `animal creation: ${operation}`;
+      if (client && transactionStarted && !transactionCommitted) {
+        await client.query('ROLLBACK').catch((rollbackError) => {
+          console.error('Failed to roll back animal creation:', rollbackError);
+        });
+      }
+      if (!transactionCommitted) {
+        await removeUploadedFiles(uploadedPaths);
+      }
       if (error.code === '23503') throw httpError(401, 'The account is no longer available.');
       throw error;
     } finally {
-      client.release();
+      client?.release();
     }
   }));
 

@@ -505,7 +505,14 @@ export function createApp({
     if (res.headersSent) {
       return;
     }
-    console.error(error);
+    const redactDatabaseUrls = (value) => String(value ?? '')
+      .replace(/\bpostgres(?:ql)?:\/\/[^\s"'<>]+/gi, '[redacted database URL]');
+    console.error({
+      ...(error.operation ? { operation: error.operation } : {}),
+      message: redactDatabaseUrls(error.message || error),
+      ...(error.code ? { code: error.code } : {}),
+      ...(error.stack ? { stack: redactDatabaseUrls(error.stack) } : {}),
+    });
     if (error.code === 'LIMIT_FILE_SIZE') {
       return res.status(400).json({ error: 'An uploaded file exceeds the 50 MB limit.' });
     }

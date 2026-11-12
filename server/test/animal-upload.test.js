@@ -16,14 +16,13 @@ const animalId = '20971723-b855-4404-99c6-68525a4edab9';
 let server;
 let baseUrl;
 let failAnimalInsert = false;
+let failCreatedAnimalRead = false;
 let lastAnimalInsertValues;
 let insertedMediaValues = [];
+let transactionCommands = [];
 
 const pool = {
   async query(sql) {
-    if (sql.includes('FROM animals a') && sql.includes('WHERE a.id = $1')) {
-      return { rows: [animalRow()] };
-    }
     if (sql.includes('SELECT a.owner_id, a.status')) {
       return { rows: [{ owner_id: sellerId, status: 'pending' }] };
     }
@@ -33,16 +32,27 @@ const pool = {
     return {
       async query(sql, values = []) {
         if (sql === 'BEGIN' || sql === 'COMMIT' || sql === 'ROLLBACK') {
+          transactionCommands.push(sql);
           return { rows: [] };
         }
         if (sql.includes('INSERT INTO animals')) {
-          if (failAnimalInsert) throw new Error('simulated database failure');
+          if (failAnimalInsert) {
+            throw new Error(
+              'simulated database failure: postgres://db-user:db-password@db.example/mahar',
+            );
+          }
           lastAnimalInsertValues = values;
           return { rows: [{ id: animalId }] };
         }
         if (sql.includes('INSERT INTO animal_media')) {
           insertedMediaValues.push(values);
           return { rows: [] };
+        }
+        if (sql.includes('FROM animals a') && sql.includes('WHERE a.id = $1')) {
+          if (failCreatedAnimalRead) {
+            throw new Error('simulated created animal read failure');
+          }
+          return { rows: [animalRow()] };
         }
         throw new Error(`Unexpected transaction query in animal upload test: ${sql}`);
       },
@@ -101,6 +111,7 @@ before(async () => {
 afterEach(async () => {
   insertedMediaValues = [];
   lastAnimalInsertValues = undefined;
+  transactionCommands = [];
   await Promise.all(
     (await readdir(uploadDirectory)).map((filename) =>
       unlink(path.join(uploadDirectory, filename)),
@@ -331,6 +342,9 @@ test('rejects unauthenticated animal creation', async () => {
 });
 
 test('returns a sanitized server error if animal creation fails', async () => {
+  const loggedErrors = [];
+  const originalConsoleError = console.error;
+  console.error = (...args) => loggedErrors.push(args);
   failAnimalInsert = true;
   try {
     const response = await upload({ mainImage: jpg });
@@ -338,8 +352,26 @@ test('returns a sanitized server error if animal creation fails', async () => {
     assert.deepEqual(await response.json(), {
       error: 'An unexpected server error occurred.',
     });
+    const [details] = loggedErrors[0];
+    assert.equal(details.operation, 'animal creation: insert animal');
+    assert.match(details.message, /simulated database failure/);
+    assert.doesNotMatch(details.message, /db-password/);
+    assert.doesNotMatch(details.stack, /db-password/);
   } finally {
     failAnimalInsert = false;
+    console.error = originalConsoleError;
+  }
+});
+
+test('rolls back animal creation if the created listing cannot be read', async () => {
+  failCreatedAnimalRead = true;
+  try {
+    const response = await upload({ mainImage: jpg });
+    assert.equal(response.status, 500);
+    assert.deepEqual(transactionCommands, ['BEGIN', 'ROLLBACK']);
+    assert.equal((await readdir(uploadDirectory)).length, 0);
+  } finally {
+    failCreatedAnimalRead = false;
   }
 });
 
