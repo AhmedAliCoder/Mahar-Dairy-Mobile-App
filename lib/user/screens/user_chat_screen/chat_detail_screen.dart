@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:mahar_dairy_farm/animals/widgets/animal_network_image.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/user/screens/user_chat_screen/models/chat_models.dart';
 import 'package:mahar_dairy_farm/user/screens/user_chat_screen/repositories/chat_repository.dart';
@@ -129,6 +130,27 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       ),
       body: Column(
         children: [
+          ListTile(
+            leading: CircleAvatar(
+              backgroundColor: TColors.lightGreen,
+              child:
+                  widget.conversation.otherPicture.isEmpty
+                      ? const Icon(Icons.person, color: TColors.darkGreen)
+                      : ClipOval(
+                        child: AnimalNetworkImage(
+                          url: widget.conversation.otherPicture,
+                          width: 40,
+                          height: 40,
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+            ),
+            title: Text(
+              widget.conversation.otherName,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: const Text('Seller'),
+          ),
           // Animal Listing Context Bar (if attached)
           if (widget.conversation.animalId.isNotEmpty)
             Container(

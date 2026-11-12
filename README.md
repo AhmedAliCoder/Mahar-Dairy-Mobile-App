@@ -8,19 +8,33 @@ Flutter application with a Node.js/Express API and PostgreSQL database hosted on
 2. Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` and a long,
    random `JWT_SECRET`. The example file contains placeholders only. Keep `.env`
    out of source control.
-3. From `server/`, run `npm ci`, then `npm run migrate` to apply the versioned
-   PostgreSQL migrations. The original [`server/db/schema.sql`](server/db/schema.sql)
-   remains available for manual/bootstrap inspection.
-   For an existing legacy database without `schema_migrations`, do not run
-   `npm run migrate` directly. Review and back up the database first; the
-   guarded `npm run migrate:legacy -- --confirm-legacy-upgrade` command is only
-   for the inspected legacy schema and must not be run without explicit
-   approval.
+3. From `server/`, run `npm ci`. The API applies pending versioned PostgreSQL
+   migrations before it begins listening. You can also run `npm run migrate`
+   explicitly before deployment. The original
+   [`server/db/schema.sql`](server/db/schema.sql) remains available for
+   manual/bootstrap inspection. For an existing legacy database without
+   `schema_migrations`, the API and normal migration command refuse to migrate
+   it. Review and back up the database first; the guarded
+   `npm run migrate:legacy -- --confirm-legacy-upgrade` command is only for the
+   inspected legacy schema and must not be run without explicit approval.
 4. For email verification and password-reset email, configure `SMTP_HOST`,
    `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`.
    Set `EMAIL_VERIFICATION_ENABLED=true` to require email verification during
    registration. Password-reset codes are available whenever SMTP is configured.
-5. From `server/`, run `npm run dev` for local development. This enables and
+5. Install the AI inference runtime before starting the API:
+   `python -m pip install -r "ai model/requirements.txt"`. Deploy the original
+   `ai trained model/` directory, including its three model artifacts and
+   `livestock_price_dataset_v2.xlsx`, beside the repository. Set
+   `AI_PYTHON_EXECUTABLE` or `AI_MODEL_DIRECTORY` if the Python executable or
+   original model directory differs on the host. `ai model/predict_price.py`
+   is only the API adapter; inference loads the original artifacts. Animal
+   listings can still be submitted when inference is unavailable, but no
+   estimate will be stored for that listing.
+   The original training and standalone FastAPI scripts have a separate
+   dependency list at `ai trained model/requirements.txt`; the standalone
+   service is not used by the Mahar Dairy API. Set `DATABASE_URL` in the
+   environment before starting that legacy service.
+6. From `server/`, run `npm run dev` for local development. This enables and
    seeds the development-only demo accounts. Use `npm start` for deployment;
    demo accounts are disabled in production. The API listens on port 5000 by
    default; `/api/health` is a liveness check and `/api/health/ready` checks
@@ -56,9 +70,11 @@ API token.
 
 The canonical API includes account/profile management, animal listings and
 moderation, database-backed dashboard counts, transactional auction bidding
-with server-calculated increments, basic cash-on-delivery orders, admin purchase
-offers with seller acceptance and separate purchase confirmation,
-animal-specific admin/seller chat, and persisted notifications. Online payment
+with server-calculated increments and outbid notifications, owner-scoped listing
+management, early seller settlement to the highest bidder, basic
+cash-on-delivery orders, admin purchase offers with seller acceptance and
+separate purchase confirmation, animal-specific admin/seller chat with persisted
+messages and unread counts, and persisted notifications. Online payment
 verification, seller payouts, complaints/disputes, user suspension, and
 payment-backed order completion are not implemented. Orders remain pending
 after creation; the app does not verify COD collection or store a separate
@@ -70,6 +86,13 @@ The migration set includes purchase offers and confirmed animal purchase records
 For bids, the API derives the minimum increment from the current highest bid
 (PKR 2,000 below 50,000; PKR 5,000 from 50,000; PKR 10,000 from 200,000; and
 PKR 20,000 from 500,000) and serializes the actual auction end timestamp.
+`GET /api/animals?mine=true` returns the authenticated user's own listings,
+including their current highest bid. `DELETE /api/animals/:id` permanently
+removes an eligible listing without bids; listings with bids are closed and
+archived to preserve bidding history. `POST /api/orders/from-auction` lets the
+seller settle an auction before expiry only when a valid highest bid exists;
+after expiry, only the seller, an Admin, or the winning bidder can settle it.
+Settlement creates one order and notifies the seller and winning bidder.
 
 Admins create offers with `POST /api/purchase-offers` and an `animalId`. The
 seller reads the linked offer notification and responds through
@@ -194,11 +217,10 @@ provide a physical-device host (the emulator fallback is `10.0.2.2`). Never put
 Neon credentials, SMTP credentials, JWT secrets, or other backend secrets in
 the Flutter app.
 
-The separate Python `ai model/` directory currently contains no application
-source, and the Flutter app/canonical `server/` API do not implement an AI
-price-prediction endpoint. Physical-device networking is configured for the
-canonical Node API; price prediction requires a backend endpoint and Flutter
-integration before that feature can be tested.
+Animal price predictions use the saved models and label encoders in the
+original `ai trained model/` project through the canonical Node API. The
+Flutter Add Animal form requests a debounced estimate; the server computes and
+persists it with the animal on submission.
 
 Choose **Appearance** from either User or Admin Settings to select Light, Dark,
 or System default. The selection is stored locally and restored on app launch.

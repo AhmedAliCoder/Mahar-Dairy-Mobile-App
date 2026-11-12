@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
@@ -11,11 +9,13 @@ class BidListBox extends StatefulWidget {
   const BidListBox({
     super.key,
     required this.animalId,
-    required this.auctionEndAt,
+    this.auctionEndAt,
+    this.onAuctionEnd,
   });
 
   final String animalId;
   final DateTime? auctionEndAt;
+  final VoidCallback? onAuctionEnd;
 
   @override
   State<BidListBox> createState() => _BidListBoxState();
@@ -42,10 +42,12 @@ class _BidListBoxState extends State<BidListBox> {
   }
 
   Future<void> _loadSnapshot() async {
-    setState(() {
-      _isLoadingSnapshot = true;
-      _snapshotError = null;
-    });
+    if (mounted) {
+      setState(() {
+        _isLoadingSnapshot = true;
+        _snapshotError = null;
+      });
+    }
     try {
       final snapshot = await AnimalRepository.instance.getBidSnapshot(
         widget.animalId,
@@ -67,6 +69,9 @@ class _BidListBoxState extends State<BidListBox> {
 
   num? get _minimumNextBid =>
       num.tryParse(_snapshot?['minimumNextBid']?.toString() ?? '');
+
+  num? get _currentHighestBid =>
+      num.tryParse(_snapshot?['currentHighestBid']?.toString() ?? '');
 
   DateTime? get _auctionEndAt =>
       DateTime.tryParse(_snapshot?['auctionEndAt']?.toString() ?? '') ??
@@ -129,16 +134,38 @@ class _BidListBoxState extends State<BidListBox> {
   Widget build(BuildContext context) {
     final snapshot = _snapshot;
     final bidsData = snapshot?['bids'];
-    final bids = bidsData is List
-        ? bidsData
-            .whereType<Map>()
-            .map((bid) => Map<String, dynamic>.from(bid))
-            .toList()
-        : <Map<String, dynamic>>[];
+    final bids =
+        bidsData is List
+            ? bidsData
+                .whereType<Map>()
+                .map((bid) => Map<String, dynamic>.from(bid))
+                .toList()
+            : <Map<String, dynamic>>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_isLoadingSnapshot)
+          const LinearProgressIndicator()
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              'Current highest bid: ${_currentHighestBid == null ? 'No bids yet' : 'PKR ${_formatAmount(_currentHighestBid!)}'}',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+        if (_auctionEndAt != null)
+          Row(
+            children: [
+              const Text('Remaining time: '),
+              AuctionCountdown(
+                endAt: _auctionEndAt,
+                onEnded: widget.onAuctionEnd,
+              ),
+            ],
+          ),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
@@ -155,8 +182,7 @@ class _BidListBoxState extends State<BidListBox> {
             ),
             const SizedBox(width: 12),
             ElevatedButton(
-              onPressed:
-                  _isSubmitting || !_biddingAllowed ? null : _placeBid,
+              onPressed: _isSubmitting || !_biddingAllowed ? null : _placeBid,
               child:
                   _isSubmitting
                       ? const SizedBox.square(
@@ -174,15 +200,6 @@ class _BidListBoxState extends State<BidListBox> {
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ],
-        if (_auctionEndAt != null) ...[
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Text('Auction ends in: '),
-              AuctionCountdown(endAt: _auctionEndAt),
-            ],
-          ),
-        ],
         const SizedBox(height: 12),
         Container(
           height: 250,
@@ -192,37 +209,38 @@ class _BidListBoxState extends State<BidListBox> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: TColors.primaryColor),
           ),
-          child: _isLoadingSnapshot
-              ? const Center(child: CircularProgressIndicator())
-              : _snapshotError != null
+          child:
+              _isLoadingSnapshot
+                  ? const Center(child: CircularProgressIndicator())
+                  : _snapshotError != null
                   ? Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Could not load bids: $_snapshotError',
-                            textAlign: TextAlign.center,
-                          ),
-                          TextButton(
-                            onPressed: _loadSnapshot,
-                            child: const Text('Try again'),
-                          ),
-                        ],
-                      ),
-                    )
-                  : bids.isEmpty
-                      ? const Center(child: Text('No bids yet.'))
-                      : ListView.builder(
-                          padding: EdgeInsets.zero,
-                          itemCount: bids.length,
-                          itemBuilder: (context, index) {
-                            final bid = bids[index];
-                            return BidItem(
-                              name: bid['bidderName']?.toString() ?? 'Bidder',
-                              amount: bid['amount']?.toString() ?? '',
-                            );
-                          },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Could not load bids: $_snapshotError',
+                          textAlign: TextAlign.center,
                         ),
+                        TextButton(
+                          onPressed: _loadSnapshot,
+                          child: const Text('Try again'),
+                        ),
+                      ],
+                    ),
+                  )
+                  : bids.isEmpty
+                  ? const Center(child: Text('No bids yet.'))
+                  : ListView.builder(
+                    padding: EdgeInsets.zero,
+                    itemCount: bids.length,
+                    itemBuilder: (context, index) {
+                      final bid = bids[index];
+                      return BidItem(
+                        name: bid['bidderName']?.toString() ?? 'Bidder',
+                        amount: bid['amount']?.toString() ?? '',
+                      );
+                    },
+                  ),
         ),
       ],
     );

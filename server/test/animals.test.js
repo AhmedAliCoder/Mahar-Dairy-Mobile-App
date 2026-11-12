@@ -6,6 +6,7 @@ import { createAccessToken } from '../src/auth.js';
 const { createApp } = await import('../src/app.js');
 const sellerId = 'f67c26f5-49e9-4ccf-a82e-a25dc02cd491';
 const ownerId = 'f245289a-c4b1-45fb-9187-92689401f193';
+const requestedPredictions = [];
 
 function animalRow(status, animalOwnerId = sellerId) {
   return {
@@ -25,6 +26,7 @@ function animalRow(status, animalOwnerId = sellerId) {
     breeding_info: '',
     sale_type: 'fixed',
     start_price: null,
+    current_highest_bid: '175000.00',
     bid_increment: null,
     auction_duration: null,
     auction_end_at: null,
@@ -98,7 +100,17 @@ const pool = {
 };
 
 before(async () => {
-  server = createServer(createApp({ pool }));
+  server = createServer(createApp({
+    pool,
+    pricePredictor: async (features) => {
+      requestedPredictions.push(features);
+      return {
+        predictedPrice: 185000,
+        modelVersion: 'livestock-price-rf-1a75c66',
+        requestId: features.requestId,
+      };
+    },
+  }));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -164,6 +176,41 @@ test('an authenticated user can request only their own listings', async () => {
   assert.deepEqual(ownListingsQuery.parameters, [sellerId]);
 });
 
+test('authenticated price prediction uses the model input contract', async () => {
+  requestedPredictions.length = 0;
+  const token = createAccessToken({ id: sellerId, role: 'user' });
+  const response = await request('/api/animals/price-prediction', {
+    method: 'POST',
+    token,
+    body: {
+      requestId: 'prediction-test-1',
+      animalType: 'Cow',
+      breed: 'Sahiwal',
+      age: '3 years',
+      weight: '400 kg',
+      location: 'Karachi',
+      gender: 'Female',
+      color: 'Brown',
+      milk: '10 litres',
+    },
+  });
+
+  assert.equal(response.status, 200);
+  const prediction = await response.json();
+  assert.equal(prediction.aiPredictedPrice, 185000);
+  assert.equal(prediction.aiModelVersion, 'livestock-price-rf-1a75c66');
+  assert.ok(prediction.aiPredictionDate);
+  assert.equal(prediction.requestId, 'prediction-test-1');
+  assert.deepEqual(requestedPredictions, [{
+    requestId: 'prediction-test-1',
+    animalType: 'Cow',
+    breed: 'Sahiwal',
+    age: '3 years',
+    weight: '400 kg',
+    location: 'Karachi',
+  }]);
+});
+
 test('private listings are hidden from other visitors but visible to their seller', async () => {
   const animalId = animalRow('pending').id;
   const anonymous = await request(`/api/animals/${animalId}`);
@@ -172,7 +219,9 @@ test('private listings are hidden from other visitors but visible to their selle
   const sellerToken = createAccessToken({ id: sellerId, role: 'user' });
   const seller = await request(`/api/animals/${animalId}`, { token: sellerToken });
   assert.equal(seller.status, 200);
-  assert.equal((await seller.json()).animal.status, 'pending');
+  const sellerAnimal = (await seller.json()).animal;
+  assert.equal(sellerAnimal.status, 'pending');
+  assert.equal(sellerAnimal.currentHighestBid, 175000);
 
   const otherUserToken = createAccessToken({ id: ownerId, role: 'user' });
   const otherUser = await request(`/api/animals/${animalId}`, { token: otherUserToken });

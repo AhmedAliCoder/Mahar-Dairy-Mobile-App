@@ -49,10 +49,16 @@ class OrderRepository {
     return OrderModel.fromJson(Map<String, dynamic>.from(orderData));
   }
 
-  Future<OrderModel> settleAuction(String animalId) async {
+  Future<OrderModel> settleAuction(
+    String animalId, {
+    String? expectedBidId,
+  }) async {
     final response = await ApiClient.post(
       'orders/from-auction',
-      {'animalId': animalId},
+      {
+        'animalId': animalId,
+        if (expectedBidId != null) 'expectedBidId': expectedBidId,
+      },
       authenticated: true,
     );
     final orderData = response['order'] as Map<String, dynamic>? ?? response;

@@ -9,6 +9,7 @@ import {
 } from '../middleware/animal-upload.js';
 import { config } from '../config.js';
 import { minimumNextBid, requiredBidIncrement } from '../auction.js';
+import { predictAnimalPrice } from '../price-prediction.js';
 
 const animalTypes = new Set(['Cow', 'Buffalo', 'Goat', 'Sheep']);
 const saleTypes = new Set(['auction', 'fixed']);
@@ -52,6 +53,9 @@ const editableFields = new Set([
 
 const selectAnimal = `
   SELECT a.*,
+    (
+      SELECT MAX(b.amount) FROM bids b WHERE b.animal_id = a.id
+    ) AS current_highest_bid,
     COALESCE((
       SELECT m.file_path FROM animal_media m
       WHERE m.animal_id = a.id AND m.media_type = 'main_image'
@@ -127,6 +131,10 @@ function serializeAnimal(request, row) {
     breedingInfo: row.breeding_info,
     saleType: row.sale_type,
     startPrice: row.start_price === null ? '' : String(row.start_price),
+    currentHighestBid: row.current_highest_bid === null ||
+      row.current_highest_bid === undefined
+      ? null
+      : Number(row.current_highest_bid),
     bidIncrement: '',
     auctionDuration: row.auction_duration === null ? '' : String(row.auction_duration),
     auctionEndAt: row.auction_end_at,
@@ -143,6 +151,12 @@ function serializeAnimal(request, row) {
     reviewedAt: row.reviewed_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    aiPredictedPrice: row.ai_predicted_price === null ||
+      row.ai_predicted_price === undefined
+      ? null
+      : Number(row.ai_predicted_price),
+    aiModelVersion: row.ai_model_version || '',
+    aiPredictionDate: row.ai_prediction_date,
   };
 }
 
@@ -253,7 +267,31 @@ function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
     discountPrice,
     status,
     reviewedBy,
+    aiPredictedPrice: null,
+    aiModelVersion: null,
   };
+}
+
+function pricePredictionInput(body) {
+  const animalType = string(body.animalType ?? body.animal_type);
+  const breed = string(body.breed);
+  const age = string(body.ageYears ?? body.age_years ?? body.age);
+  const weight = string(body.weightKg ?? body.weight_kg ?? body.weight);
+  const location = string(body.location ?? body.city ?? body.area);
+  if (!animalType || !breed || !age || !weight || !location) {
+    throw httpError(
+      400,
+      'Animal type, breed, age, weight, and city/location are required for prediction.',
+    );
+  }
+  return { animalType, breed, age, weight, location };
+}
+
+function hasPricePredictionInputs(animal) {
+  return Boolean(
+    animal.animalType && animal.breed && animal.age && animal.weight &&
+    (animal.city || animal.area),
+  );
 }
 
 export function createAnimalRouter({
@@ -262,11 +300,42 @@ export function createAnimalRouter({
   optionalAuthenticate,
   requireRole,
   notificationService,
+  pricePredictor = predictAnimalPrice,
 }) {
   if (!pool || !authenticate || !optionalAuthenticate || !requireRole) {
     throw new Error('Animal routes require the database pool and auth middleware.');
   }
   const router = Router();
+
+  router.post('/price-prediction', authenticate, asyncRoute(async (request, response) => {
+    const input = pricePredictionInput(request.body || {});
+    const requestId = string(request.body?.requestId).slice(0, 100) || 'unspecified';
+    console.info('Animal price prediction request:', { requestId, ...input });
+    let prediction;
+    try {
+      prediction = await pricePredictor({ ...input, requestId });
+    } catch (error) {
+      if (error.code === 'MODEL_INPUT_ERROR') {
+        throw httpError(422, error.message);
+      }
+      console.error('Animal price prediction is unavailable:', error.message);
+      throw httpError(503, 'AI price prediction is temporarily unavailable.');
+    }
+    console.info('Animal price prediction result:', {
+      requestId,
+      modelVersion: prediction.modelVersion,
+      predictedPrice: prediction.predictedPrice,
+    });
+    if (requestId !== 'unspecified' && prediction.requestId !== requestId) {
+      throw httpError(502, 'AI prediction response did not match the current request.');
+    }
+    return response.json({
+      aiPredictedPrice: prediction.predictedPrice,
+      aiModelVersion: prediction.modelVersion,
+      aiPredictionDate: new Date().toISOString(),
+      requestId,
+    });
+  }));
 
   router.get('/:id/bids', optionalAuthenticate, asyncRoute(async (request, response) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(request.params.id)) {
@@ -297,7 +366,11 @@ export function createAnimalRouter({
     );
     const hasBids = rows.length > 0;
     const highestBid = hasBids ? Number(rows[0].amount) : null;
-    const bidBasis = highestBid ?? Number(animal.start_price);
+    const startingPrice = Number(animal.start_price ?? 0);
+    if (!Number.isFinite(startingPrice) || startingPrice < 0) {
+      throw httpError(400, 'This listing has an invalid starting price.');
+    }
+    const bidBasis = highestBid ?? startingPrice;
     const minimumBid = minimumNextBid(bidBasis, hasBids);
     const endAt = auctionEndTime(animal);
     return response.json({
@@ -306,6 +379,7 @@ export function createAnimalRouter({
       auctionEndAt: endAt?.toISOString() ?? null,
       biddingAllowed: animal.sale_type === 'auction' &&
         animal.status === 'approved' &&
+        request.auth?.sub !== animal.owner_id &&
         endAt !== null &&
         endAt > new Date(),
       bids: rows.map((row) => ({
@@ -313,7 +387,9 @@ export function createAnimalRouter({
         bidderId: request.auth?.role === 'admin' || request.auth?.sub === row.bidder_id
           ? row.bidder_id
           : '',
-        bidderName: request.auth?.role === 'admin' || request.auth?.sub === row.bidder_id
+        bidderName: request.auth?.role === 'admin' ||
+          request.auth?.sub === animal.owner_id ||
+          request.auth?.sub === row.bidder_id
           ? row.full_name
           : 'Bidder',
         amount: Number(row.amount),
@@ -359,13 +435,24 @@ export function createAnimalRouter({
       }
 
       const topResult = await client.query(
-        'SELECT MAX(amount) AS highest_bid FROM bids WHERE animal_id = $1',
+        `SELECT MAX(amount) AS highest_bid,
+                (ARRAY_AGG(bidder_id ORDER BY amount DESC, created_at ASC))[1]
+                  AS highest_bidder_id
+         FROM bids WHERE animal_id = $1`,
         [animal.id],
       );
-      const highestBid = topResult.rows[0].highest_bid;
-      const currentBid = highestBid === null
-        ? Number(animal.start_price)
-        : Number(highestBid);
+      const row = topResult.rows[0] ?? {};
+      const highestBidValue = row.highest_bid ?? row.amount ?? null;
+      const previousBidderId = row.highest_bidder_id ?? row.bidder_id ?? null;
+      const highestBid = highestBidValue == null ? null : Number(highestBidValue);
+      const startingPrice = Number(animal.start_price ?? 0);
+      if (!Number.isFinite(startingPrice) || startingPrice < 0) {
+        throw httpError(400, 'This listing has an invalid starting price.');
+      }
+      if (highestBid !== null && !Number.isFinite(highestBid)) {
+        throw httpError(400, 'This listing has an invalid current bid.');
+      }
+      const currentBid = highestBid ?? startingPrice;
       const minimumBid = minimumNextBid(currentBid, highestBid !== null);
       if (amount < minimumBid) {
         throw httpError(
@@ -382,6 +469,20 @@ export function createAnimalRouter({
       );
       await client.query('COMMIT');
       const bid = bidResult.rows[0];
+      if (
+        previousBidderId &&
+        previousBidderId !== request.auth.sub &&
+        notificationService
+      ) {
+        await notificationService.notify(previousBidderId, {
+          title: 'You have been outbid',
+          body: `A higher bid has been placed on ${animal.breed || animal.animal_type}.`,
+          type: 'auction',
+          relatedType: 'animal',
+          relatedId: animal.id,
+          dedupeKey: `outbid:${animal.id}:${bid.id}`,
+        });
+      }
       return response.status(201).json({
         message: 'Bid placed.',
         bid: {
@@ -475,12 +576,10 @@ export function createAnimalRouter({
       throw error;
     }
     let client;
-    let operation = 'connect to database';
+    let operation = 'build animal listing';
     let transactionStarted = false;
     let transactionCommitted = false;
     try {
-      client = await pool.connect();
-      operation = 'build animal listing';
       const isOwner = request.auth.role === 'admin';
       const draft = string(request.body.draft).toLowerCase() === 'true';
       const status = draft ? 'draft' : isOwner ? 'approved' : 'pending';
@@ -489,6 +588,23 @@ export function createAnimalRouter({
         status,
         reviewedBy: status === 'approved' ? request.auth.sub : null,
       });
+      if (hasPricePredictionInputs(animal)) {
+        try {
+          const prediction = await pricePredictor({
+            animalType: animal.animalType,
+            breed: animal.breed,
+            age: animal.age,
+            weight: animal.weight,
+            location: animal.city || animal.area,
+          });
+          animal.aiPredictedPrice = prediction.predictedPrice;
+          animal.aiModelVersion = prediction.modelVersion;
+        } catch (error) {
+          console.error('Animal price prediction was not saved:', error.message);
+        }
+      }
+      operation = 'connect to database';
+      client = await pool.connect();
       operation = 'begin transaction';
       await client.query('BEGIN');
       transactionStarted = true;
@@ -499,11 +615,11 @@ export function createAnimalRouter({
            vaccination_status, vaccination_details, milk, lactation, breeding_info,
            sale_type, start_price, auction_duration, auction_end_at,
            fixed_price, discount_price, city, area, description, status, reviewed_at, reviewed_by,
-           calves)
+           calves, ai_predicted_price, ai_model_version, ai_prediction_date)
          VALUES
           ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
            $18,$19,$20,$21,$22,$23,CASE WHEN $23 = 'approved' THEN NOW() ELSE NULL END,$24,
-           $25)
+           $25,$26,$27,CASE WHEN $26 IS NULL THEN NULL ELSE NOW() END)
          RETURNING id`,
         [
           animal.ownerId,
@@ -531,6 +647,8 @@ export function createAnimalRouter({
           animal.status,
           animal.reviewedBy,
           JSON.stringify(animal.calves),
+          animal.aiPredictedPrice,
+          animal.aiModelVersion,
         ],
       );
       operation = 'save animal media';
@@ -723,7 +841,11 @@ export function createAnimalRouter({
     try {
       await client.query('BEGIN');
       const current = await client.query(
-        `SELECT a.owner_id, m.file_path
+        `SELECT a.owner_id, a.status,
+                EXISTS (SELECT 1 FROM bids b WHERE b.animal_id = a.id) AS has_bids,
+                EXISTS (SELECT 1 FROM orders o WHERE o.animal_id = a.id)
+                  AS has_orders,
+                m.file_path
          FROM animals a LEFT JOIN animal_media m ON m.animal_id = a.id
          WHERE a.id = $1 FOR UPDATE OF a`,
         [request.params.id],
@@ -732,6 +854,24 @@ export function createAnimalRouter({
       if (request.auth.role !== 'admin' &&
           current.rows[0].owner_id !== request.auth.sub) {
         throw httpError(403, 'You cannot delete this listing.');
+      }
+      if (current.rows[0].status === 'sold') {
+          throw httpError(409, 'Sold animal listings cannot be deleted.');
+      }
+      if (current.rows[0].has_orders) {
+          throw httpError(409, 'This listing has an order and cannot be deleted.');
+      }
+      if (current.rows[0].has_bids) {
+          await client.query(
+            `UPDATE animals SET status = 'closed', updated_at = NOW()
+             WHERE id = $1`,
+            [request.params.id],
+          );
+          await client.query('COMMIT');
+          return response.status(200).json({
+            archived: true,
+            message: 'Listing archived. Its bidding history has been preserved.',
+          });
       }
       const paths = current.rows.map((row) => row.file_path)
         .filter((filePath) => filePath && filePath.startsWith('/uploads/'))

@@ -17,7 +17,7 @@ Audited 2026-10-19 against the canonical `server/` API. The deprecated
 | Auction completion/winner selection | No completed-auction workflow | No close/finalize job or winner-order workflow | No auction result/order relationship | Bids alone do not settle an auction | Missing |
 | Direct purchase, orders, payments, payouts | Order screens exist but are not API-backed | No canonical order or payment routes | No canonical order/payment tables | Legacy `backend/` routes are deprecated and incompatible | Missing |
 | Chat, complaints, notifications | Unavailable notices; no sample records shown | No canonical routes | No canonical tables | Do not use legacy API as a production substitute | Missing |
-| Price or health ML | No backed prediction flow | No prediction API or model service | No prediction history | No dataset or trained model found; no predictions are claimed | Missing |
+| Animal price prediction | Debounced Add Animal estimate; displayed on cards/details | Authenticated endpoint invokes the saved scikit-learn model | Nullable prediction, model version, and timestamp stored with animal | Trained categories are limited; runtime needs Python/model artifacts; live DB not verified | Implemented, requires deployment setup |
 | Firebase runtime integration | None found in app source/manifests | None | None | Migration guidance remains in README for historical accounts | Complete and verified |
 | PostgreSQL production operation | API clients target configured URL | TLS certificate validation enabled | Versioned migrations 001–003 | No `server/.env`/database URL in this worktree; migration not run against Neon | Blocked |
 

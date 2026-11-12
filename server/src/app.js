@@ -50,6 +50,7 @@ export function createApp({
   mailer = sendCodeEmail,
   realtime,
   enableDemoAccounts,
+  pricePredictor,
 } = {}) {
   const notificationService = createNotificationService({ pool, realtime });
   if (!pool) {
@@ -83,6 +84,7 @@ export function createApp({
     optionalAuthenticate,
     requireRole,
     notificationService,
+    pricePredictor,
   }));
   app.use('/api/purchase-offers', createPurchaseOfferRouter({
     pool,

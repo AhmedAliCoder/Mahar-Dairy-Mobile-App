@@ -216,8 +216,11 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
   }));
 
   router.post('/from-auction', authenticate, asyncRoute(async (request, response) => {
-    const { animalId } = request.body ?? {};
+    const { animalId, expectedBidId } = request.body ?? {};
     if (!isUuid(animalId)) throw httpError(400, 'A valid animalId is required.');
+    if (expectedBidId !== undefined && !isUuid(expectedBidId)) {
+      throw httpError(400, 'A valid expectedBidId is required.');
+    }
 
     const client = await pool.connect();
     try {
@@ -229,25 +232,44 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
       const animal = animalResult.rows[0];
       if (!animal) throw httpError(404, 'Animal not found.');
       if (animal.sale_type !== 'auction') throw httpError(400, 'This listing is not an auction.');
-      if (!['approved', 'closed'].includes(animal.status)) {
+      if (animal.status !== 'approved') {
         throw httpError(400, 'Auction is not ready to settle.');
       }
 
       const isOwner = animal.owner_id === request.auth.sub;
       const isAdmin = request.auth.role === 'admin';
-      const hasEnded = animal.auction_end_at && new Date(animal.auction_end_at) <= new Date();
+      const hasEnded = Boolean(
+        animal.auction_end_at &&
+        new Date(animal.auction_end_at) <= new Date(),
+      );
 
       if (!isOwner && !isAdmin && !hasEnded) {
         throw httpError(400, 'This auction has not ended yet.');
       }
 
-      const topBidResult = await client.query(
-        `SELECT * FROM bids WHERE animal_id = $1 ORDER BY amount DESC, created_at ASC LIMIT 1`,
+      const existingOrder = await client.query(
+        'SELECT id FROM orders WHERE animal_id = $1 LIMIT 1',
         [animalId],
+      );
+      if (existingOrder.rows[0]) {
+        throw httpError(409, 'An order already exists for this auction listing.');
+      }
+
+      const topBidResult = await client.query(
+        `SELECT * FROM bids
+         WHERE animal_id = $1 AND bidder_id <> $2 AND amount >= $3
+         ORDER BY amount DESC, created_at ASC LIMIT 1`,
+        [animalId, animal.owner_id, Number(animal.start_price)],
       );
       const topBid = topBidResult.rows[0];
 
       if (!topBid) {
+        if (!hasEnded) {
+          throw httpError(409, 'This auction has no valid bids to sell.');
+        }
+        if (!isOwner && !isAdmin) {
+          throw httpError(403, 'Only the seller or Admin can close an auction with no bids.');
+        }
         await client.query(
           `UPDATE animals SET status = 'closed', updated_at = NOW() WHERE id = $1`,
           [animalId],
@@ -259,12 +281,28 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
         });
       }
 
-      const existingOrder = await client.query(
-        'SELECT id FROM orders WHERE animal_id = $1 LIMIT 1',
-        [animalId],
-      );
-      if (existingOrder.rows[0]) {
-        throw httpError(409, 'An order already exists for this auction listing.');
+      if (
+        Number(topBid.amount) <= 0 ||
+        topBid.bidder_id === animal.owner_id
+      ) {
+        throw httpError(409, 'This auction has no valid highest bidder.');
+      }
+      if (expectedBidId && topBid.id !== expectedBidId) {
+        throw httpError(
+          409,
+          'The highest bid changed. Review the current bidder and confirm again.',
+        );
+      }
+      if (!hasEnded && !isOwner) {
+        throw httpError(403, 'Only the seller can sell an active auction early.');
+      }
+      if (
+        hasEnded &&
+        !isOwner &&
+        !isAdmin &&
+        topBid.bidder_id !== request.auth.sub
+      ) {
+        throw httpError(403, 'Only the winning bidder can settle this auction.');
       }
 
       const orderResult = await client.query(

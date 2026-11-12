@@ -1,10 +1,12 @@
 # Database schema and migrations
 
 PostgreSQL is accessed through the `pg` connection pool in `server/src/db.js`.
-TLS certificate verification is enabled. Migrations are applied from
-`server/db/migrations/` in lexical order using `npm run migrate` from `server/`.
-The runner records checksums, takes an advisory lock, and runs each migration
-transactionally.
+TLS certificate verification is enabled. The API applies pending migrations
+from `server/db/migrations/` in lexical order before it starts listening;
+`npm run migrate` can also be run explicitly. The runner records checksums,
+takes an advisory lock, and runs each migration transactionally. It refuses to
+migrate existing application tables without migration history; use the guarded
+legacy upgrade procedure only after reviewing and backing up that database.
 
 ## Tables
 
@@ -24,6 +26,8 @@ unconsumed codes.
 
 References the listing owner and reviewer. Checks animal type, sale type,
 positive sale prices, discount bounds, auction duration, and lifecycle status.
+Migration 009 adds the nullable trained-model price estimate, model version,
+and prediction timestamp; the estimate remains separate from seller prices.
 Indexes support owner history, approved marketplace filters, and moderation
 queues.
 

@@ -2,10 +2,13 @@ import { createApp } from './app.js';
 import { config } from './config.js';
 import { pool } from './db.js';
 import { demoAccountsEnabled, seedDemoAccounts } from './demo-accounts.js';
+import { runMigrations } from '../scripts/migrate.js';
 
 const app = createApp({ pool });
 
 async function start() {
+  await runMigrations(pool);
+
   if (demoAccountsEnabled()) {
     await seedDemoAccounts(pool);
     console.log('Development demo login is enabled for usernames admin and user.');

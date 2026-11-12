@@ -2,6 +2,10 @@
 *.class
 *.log
 *.pyc
+*.pyo
+**/.env
+**/.env.*
+!**/.env.example
 *.swp
 .DS_Store
 .atom/
@@ -32,6 +36,10 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+
+# Original animal model source excludes its machine-specific environment.
+/ai trained model/venv/
+**/__pycache__/
 
 # Symbolication related
 app.*.symbols

@@ -17,7 +17,11 @@ void main() {
         'color': 'Brown',
         'weight': '400 kg',
         'health': 'Good',
+        'vaccinationStatus': 'Vaccinated',
+        'vaccinationDetails': 'Annual booster',
         'milk': '10 litres',
+        'lactation': 'Second lactation',
+        'breedingInfo': 'Healthy',
         'saleType': 'auction',
         'startPrice': '250000.00',
         'bidIncrement': '1000.00',
@@ -33,6 +37,9 @@ void main() {
         'status': 'approved',
         'moderationNote': '',
         'createdAt': createdAt.toIso8601String(),
+        'aiPredictedPrice': 185000,
+        'aiModelVersion': 'livestock-price-rf-1a75c66',
+        'aiPredictionDate': '2026-11-06T10:00:00.000Z',
       });
 
       expect(animal.toJson(), {
@@ -45,7 +52,11 @@ void main() {
         'color': 'Brown',
         'weight': '400 kg',
         'health': 'Good',
+        'vaccinationStatus': 'Vaccinated',
+        'vaccinationDetails': 'Annual booster',
         'milk': '10 litres',
+        'lactation': 'Second lactation',
+        'breedingInfo': 'Healthy',
         'saleType': 'auction',
         'startPrice': '250000.00',
         'bidIncrement': '1000.00',
@@ -64,6 +75,9 @@ void main() {
         'moderationNote': '',
         'createdAt': createdAt.toIso8601String(),
       });
+      expect(animal.aiPredictedPrice, 185000);
+      expect(animal.aiModelVersion, 'livestock-price-rf-1a75c66');
+      expect(animal.aiPredictionDate, DateTime.utc(2026, 11, 6, 10));
     },
   );
 
@@ -89,7 +103,11 @@ void main() {
         'color': 'Brown',
         'weight': '400 kg',
         'health': 'Good',
+        'vaccinationStatus': '',
+        'vaccinationDetails': '',
         'milk': '10 litres',
+        'lactation': '',
+        'breedingInfo': '',
         'saleType': 'auction',
         'startPrice': '250000.00',
         'bidIncrement': '1000.00',
@@ -210,7 +228,11 @@ AnimalModel _animal() => const AnimalModel(
   color: 'Brown',
   weight: '400 kg',
   health: 'Good',
+  vaccinationStatus: '',
+  vaccinationDetails: '',
   milk: '10 litres',
+  lactation: '',
+  breedingInfo: '',
   saleType: 'auction',
   startPrice: '250000.00',
   bidIncrement: '1000.00',

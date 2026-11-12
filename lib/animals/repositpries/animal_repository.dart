@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:mahar_dairy_farm/utils/http/api_client.dart';
@@ -41,6 +42,62 @@ class AnimalRepository {
   // =========================================================
 
   String get baseUrl => _apiBaseUrl;
+
+  Future<AnimalPricePrediction> predictAnimalPrice({
+    required String animalType,
+    required String breed,
+    required String age,
+    required String weight,
+    required String location,
+    required String requestId,
+  }) async {
+    try {
+      final payload = {
+        'animalType': animalType,
+        'breed': breed,
+        'age': age,
+        'weight': weight,
+        'location': location,
+        'requestId': requestId,
+      };
+      if (kDebugMode) {
+        debugPrint('Animal price request $requestId: ${jsonEncode(payload)}');
+      }
+      final response = await _client
+          .post(
+            Uri.parse('$baseUrl/animals/price-prediction'),
+            headers: await _jsonHeaders(),
+            body: jsonEncode(payload),
+          )
+          .timeout(const Duration(seconds: 20));
+      final decoded = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+      if (response.statusCode == 200) {
+        final prediction = AnimalPricePrediction.fromJson(
+          Map<String, dynamic>.from(decoded),
+        );
+        if (prediction.requestId != requestId) {
+          throw Exception(
+            'AI prediction response did not match the current request.',
+          );
+        }
+        if (kDebugMode) {
+          debugPrint(
+            'Animal price response $requestId: '
+            'Rs. ${prediction.predictedPrice} (${prediction.modelVersion})',
+          );
+        }
+        return prediction;
+      }
+      final message =
+          decoded is Map<String, dynamic> ? decoded['error']?.toString() : null;
+      throw Exception(message ?? 'AI price prediction is unavailable.');
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('Animal price request $requestId failed: $error');
+      }
+      throw Exception(error.toString().replaceFirst('Exception: ', ''));
+    }
+  }
 
   // =========================================================
   // SAVE ANIMAL + UPLOAD MEDIA
@@ -162,8 +219,11 @@ class AnimalRepository {
             'Failed to save animal',
       );
     } catch (e) {
+      final message = e.toString().replaceFirst('Exception: ', '');
       throw Exception(
-        'Failed to save animal: ${e.toString().replaceFirst('Exception: ', '')}',
+        message.startsWith('Failed to save animal:')
+            ? message
+            : 'Failed to save animal: $message',
       );
     }
   }
@@ -217,10 +277,12 @@ class AnimalRepository {
     int limit = 50,
     int offset = 0,
     bool publicOnly = true,
+    bool mine = false,
   }) async {
     try {
-      final effectiveStatus = publicOnly ? 'approved' : status;
+      final effectiveStatus = publicOnly && !mine ? 'approved' : status;
       final queryParameters = <String, String>{
+        if (mine) 'mine': 'true',
         if (effectiveStatus != null && effectiveStatus.isNotEmpty)
           'status': effectiveStatus,
         if (saleType != null && saleType.isNotEmpty) 'saleType': saleType,

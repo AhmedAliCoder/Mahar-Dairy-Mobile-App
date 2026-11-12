@@ -128,7 +128,7 @@ configured in this worktree.
 | Admin dashboard | Partial | User and animal listing counts come from the admin API; sales/order metrics are not available yet. |
 | Orders/payments | Missing | Entry points now show an unavailable notice; no canonical order/payment flow or provider exists. |
 | Chat/notifications/complaints | Missing | Chat and notification entry points show an unavailable notice; no canonical routes/tables exist. |
-| AI price/health prediction | Missing | No model, dataset, or inference service found. |
+| AI price prediction | Implemented at API/client contract level | Saved Random Forest artifacts are invoked through the canonical API and predictions are stored with each animal; model data provenance/accuracy and live DB behavior remain unverified. |
 | Firebase removal | Complete for runtime dependencies | No Firebase packages or code found; migration guidance remains in docs. |
 | Automated verification | Partial | Flutter/API tests cover key flows; no live PostgreSQL or full-device build is configured. |
 
@@ -159,8 +159,8 @@ configured in this worktree.
    orders, and accurately labelled payment behavior.
 4. **Remaining marketplace workflows:** orders, complaints/evidence, notifications,
    favorites, and role-specific user management.
-6. **AI modules:** only add predictions after obtaining documented data and
-   measuring model performance; otherwise expose an honest not-trained state.
+6. **AI model validation:** verify the recovered model's dataset provenance,
+   independent accuracy, and supported categories before relying on estimates.
 7. **Final verification/docs:** add API and workflow tests, configure a real
    PostgreSQL test environment, address lint findings, verify Android run, and
    document deployment/manual configuration.

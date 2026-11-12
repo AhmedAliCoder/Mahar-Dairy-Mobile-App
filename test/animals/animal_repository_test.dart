@@ -74,6 +74,39 @@ void main() {
     expect(animal.auctionEndDateTime, DateTime.utc(2026, 10, 25));
   });
 
+  test('fetches private seller listings and their current highest bids', () async {
+    late Uri requestedUri;
+    final client = MockClient((request) async {
+      requestedUri = request.url;
+      return http.Response(
+        jsonEncode({
+          'animals': [
+            _animalJson(
+              id: 'my-animal',
+              status: 'pending',
+              currentHighestBid: 475000,
+            ),
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    addTearDown(client.close);
+    final repository = AnimalRepository(
+      client: client,
+      apiBaseUrl: 'http://localhost:5000',
+      jsonHeaders: () async => {'Authorization': '******'},
+    );
+
+    final animals = await repository.fetchAnimals(mine: true);
+
+    expect(requestedUri.queryParameters['mine'], 'true');
+    expect(requestedUri.queryParameters.containsKey('status'), isFalse);
+    expect(animals.single.status, 'pending');
+    expect(animals.single.currentHighestBid, 475000);
+  });
+
   test('reports a missing animal detail returned by the API', () async {
     final client = MockClient(
       (request) async => http.Response(
@@ -125,6 +158,56 @@ void main() {
     expect(summary['currentHighestBid'], 120);
     expect(summary['minimumNextBid'], 2120);
     expect(summary['biddingAllowed'], true);
+  });
+
+  test('requests a model-backed animal price prediction', () async {
+    late http.Request sentRequest;
+    final client = MockClient((request) async {
+      sentRequest = request;
+      return http.Response(
+        jsonEncode({
+          'aiPredictedPrice': 185000,
+          'aiModelVersion': 'livestock-price-rf-1a75c66',
+          'aiPredictionDate': '2026-11-06T10:00:00.000Z',
+          'requestId': 'prediction-1',
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    addTearDown(client.close);
+    final repository = AnimalRepository(
+      client: client,
+      apiBaseUrl: 'http://localhost:5000',
+      jsonHeaders:
+          () async => {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer token',
+          },
+    );
+
+    final prediction = await repository.predictAnimalPrice(
+      animalType: 'Cow',
+      breed: 'Sahiwal',
+      age: '3',
+      weight: '400',
+      location: 'Karachi',
+      requestId: 'prediction-1',
+    );
+
+    expect(sentRequest.method, 'POST');
+    expect(sentRequest.url.path, '/api/animals/price-prediction');
+    expect(sentRequest.headers['authorization'], 'Bearer token');
+    expect(jsonDecode(sentRequest.body), {
+      'animalType': 'Cow',
+      'breed': 'Sahiwal',
+      'age': '3',
+      'weight': '400',
+      'location': 'Karachi',
+      'requestId': 'prediction-1',
+    });
+    expect(prediction.predictedPrice, 185000);
+    expect(prediction.modelVersion, 'livestock-price-rf-1a75c66');
   });
 
   test(
@@ -312,7 +395,11 @@ AnimalModel _animal() => const AnimalModel(
   color: 'Brown',
   weight: '400 kg',
   health: 'Good',
+  vaccinationStatus: '',
+  vaccinationDetails: '',
   milk: '10 litres',
+  lactation: '',
+  breedingInfo: '',
   saleType: 'fixed',
   startPrice: '',
   bidIncrement: '',
@@ -331,6 +418,7 @@ AnimalModel _animal() => const AnimalModel(
 Map<String, dynamic> _animalJson({
   required String id,
   String status = 'pending',
+  num? currentHighestBid,
 }) => {
   'id': id,
   'ownerId': 'owner-1',
@@ -344,6 +432,7 @@ Map<String, dynamic> _animalJson({
   'milk': '12 L',
   'saleType': 'auction',
   'startPrice': '250000',
+  'currentHighestBid': currentHighestBid,
   'bidIncrement': '1000',
   'auctionDuration': '7',
   'auctionEndAt': '2026-10-25T00:00:00.000Z',

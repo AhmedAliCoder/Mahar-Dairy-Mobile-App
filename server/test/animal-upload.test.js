@@ -20,6 +20,10 @@ let failCreatedAnimalRead = false;
 let lastAnimalInsertValues;
 let insertedMediaValues = [];
 let transactionCommands = [];
+const pricePredictor = async () => ({
+  predictedPrice: 123456,
+  modelVersion: 'test-model-version',
+});
 
 const pool = {
   async query(sql) {
@@ -99,11 +103,16 @@ function animalRow() {
       '/uploads/cow.jpg',
     extra_images: [],
     video_url: '',
+    ai_predicted_price: lastAnimalInsertValues?.[25] ?? null,
+    ai_model_version: lastAnimalInsertValues?.[26] ?? null,
+    ai_prediction_date: lastAnimalInsertValues?.[25] == null
+      ? null
+      : new Date().toISOString(),
   };
 }
 
 before(async () => {
-  server = createServer(createApp({ pool }));
+  server = createServer(createApp({ pool, pricePredictor }));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -290,6 +299,26 @@ test('stores calf details with the animal listing', async () => {
   assert.equal(response.status, 201);
   assert.deepEqual(JSON.parse(lastAnimalInsertValues[24]), calves);
   assert.deepEqual((await response.json()).animal.calves, calves);
+});
+
+test('stores the server-generated prediction alongside its animal', async () => {
+  const response = await upload({
+    mainImage: jpg,
+    fields: {
+      breed: 'Sahiwal',
+      age: '3',
+      weight: '400',
+      city: 'Karachi',
+    },
+  });
+
+  assert.equal(response.status, 201);
+  assert.equal(lastAnimalInsertValues[25], 123456);
+  assert.equal(lastAnimalInsertValues[26], 'test-model-version');
+  const { animal } = await response.json();
+  assert.equal(animal.aiPredictedPrice, 123456);
+  assert.equal(animal.aiModelVersion, 'test-model-version');
+  assert.ok(animal.aiPredictionDate);
 });
 
 test('rejects malformed calf data before inserting a listing', async () => {
