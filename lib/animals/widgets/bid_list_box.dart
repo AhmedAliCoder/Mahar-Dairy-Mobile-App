@@ -8,7 +8,11 @@ import 'package:mahar_dairy_farm/animals/widgets/bid_card.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
 class BidListBox extends StatefulWidget {
-  const BidListBox({super.key, required this.animalId});
+  const BidListBox({
+    super.key,
+    required this.animalId,
+    required this.auctionEndAt,
+  });
 
   final String animalId;
   final DateTime? auctionEndAt;
@@ -19,13 +23,16 @@ class BidListBox extends StatefulWidget {
 
 class _BidListBoxState extends State<BidListBox> {
   final TextEditingController _amountController = TextEditingController();
-  late Future<List<Map<String, dynamic>>> _bids;
   bool _isSubmitting = false;
+  bool _isLoadingSnapshot = true;
+  bool _biddingAllowed = false;
+  Object? _snapshotError;
+  Map<String, dynamic>? _snapshot;
 
   @override
   void initState() {
     super.initState();
-    _bids = AnimalRepository.instance.getBids(widget.animalId);
+    _loadSnapshot();
   }
 
   @override
@@ -33,6 +40,39 @@ class _BidListBoxState extends State<BidListBox> {
     _amountController.dispose();
     super.dispose();
   }
+
+  Future<void> _loadSnapshot() async {
+    setState(() {
+      _isLoadingSnapshot = true;
+      _snapshotError = null;
+    });
+    try {
+      final snapshot = await AnimalRepository.instance.getBidSnapshot(
+        widget.animalId,
+      );
+      if (!mounted) return;
+      setState(() {
+        _snapshot = snapshot;
+        _biddingAllowed = snapshot['biddingAllowed'] == true;
+        _isLoadingSnapshot = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _snapshotError = error;
+        _isLoadingSnapshot = false;
+      });
+    }
+  }
+
+  num? get _minimumNextBid =>
+      num.tryParse(_snapshot?['minimumNextBid']?.toString() ?? '');
+
+  DateTime? get _auctionEndAt =>
+      DateTime.tryParse(_snapshot?['auctionEndAt']?.toString() ?? '') ??
+      widget.auctionEndAt;
+
+  String _formatAmount(num amount) => NumberFormat('#,##0.##').format(amount);
 
   Future<void> _placeBid() async {
     final input = _amountController.text.trim();
@@ -46,6 +86,7 @@ class _BidListBoxState extends State<BidListBox> {
       );
       return;
     }
+    final minimumNextBid = _minimumNextBid;
     if (minimumNextBid != null && amount < minimumNextBid) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -64,7 +105,7 @@ class _BidListBoxState extends State<BidListBox> {
         amount: amount,
       );
       _amountController.clear();
-      _bids = AnimalRepository.instance.getBids(widget.animalId);
+      await _loadSnapshot();
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -77,7 +118,7 @@ class _BidListBoxState extends State<BidListBox> {
             content: Text(error.toString().replaceFirst('Exception: ', '')),
           ),
         );
-        _loadSnapshot();
+        await _loadSnapshot();
       }
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
@@ -86,6 +127,15 @@ class _BidListBoxState extends State<BidListBox> {
 
   @override
   Widget build(BuildContext context) {
+    final snapshot = _snapshot;
+    final bidsData = snapshot?['bids'];
+    final bids = bidsData is List
+        ? bidsData
+            .whereType<Map>()
+            .map((bid) => Map<String, dynamic>.from(bid))
+            .toList()
+        : <Map<String, dynamic>>[];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -105,7 +155,8 @@ class _BidListBoxState extends State<BidListBox> {
             ),
             const SizedBox(width: 12),
             ElevatedButton(
-              onPressed: _isSubmitting ? null : _placeBid,
+              onPressed:
+                  _isSubmitting || !_biddingAllowed ? null : _placeBid,
               child:
                   _isSubmitting
                       ? const SizedBox.square(
@@ -116,6 +167,22 @@ class _BidListBoxState extends State<BidListBox> {
             ),
           ],
         ),
+        if (_minimumNextBid != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Minimum next bid: Rs. ${_formatAmount(_minimumNextBid!)}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ],
+        if (_auctionEndAt != null) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Text('Auction ends in: '),
+              AuctionCountdown(endAt: _auctionEndAt),
+            ],
+          ),
+        ],
         const SizedBox(height: 12),
         Container(
           height: 250,
@@ -125,36 +192,37 @@ class _BidListBoxState extends State<BidListBox> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: TColors.primaryColor),
           ),
-          child: FutureBuilder<List<Map<String, dynamic>>>(
-            future: _bids,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return Center(
-                  child: Text(
-                    'Could not load bids: ${snapshot.error}',
-                    textAlign: TextAlign.center,
-                  ),
-                );
-              }
-              if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snapshot.data!.isEmpty) {
-                return const Center(child: Text('No bids yet.'));
-              }
-              return ListView.builder(
-                padding: EdgeInsets.zero,
-                itemCount: snapshot.data!.length,
-                itemBuilder: (context, index) {
-                  final bid = snapshot.data![index];
-                  return BidItem(
-                    name: bid['bidderName']?.toString() ?? 'Bidder',
-                    amount: bid['amount']?.toString() ?? '',
-                  );
-                },
-              );
-            },
-          ),
+          child: _isLoadingSnapshot
+              ? const Center(child: CircularProgressIndicator())
+              : _snapshotError != null
+                  ? Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Could not load bids: $_snapshotError',
+                            textAlign: TextAlign.center,
+                          ),
+                          TextButton(
+                            onPressed: _loadSnapshot,
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                    )
+                  : bids.isEmpty
+                      ? const Center(child: Text('No bids yet.'))
+                      : ListView.builder(
+                          padding: EdgeInsets.zero,
+                          itemCount: bids.length,
+                          itemBuilder: (context, index) {
+                            final bid = bids[index];
+                            return BidItem(
+                              name: bid['bidderName']?.toString() ?? 'Bidder',
+                              amount: bid['amount']?.toString() ?? '',
+                            );
+                          },
+                        ),
         ),
       ],
     );
