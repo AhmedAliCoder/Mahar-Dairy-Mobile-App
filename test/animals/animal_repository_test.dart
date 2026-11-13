@@ -127,6 +127,107 @@ void main() {
     expect(summary['biddingAllowed'], true);
   });
 
+  test('requests a model-backed animal price prediction', () async {
+    late http.Request sentRequest;
+    final client = MockClient((request) async {
+      sentRequest = request;
+      return http.Response(
+        jsonEncode({
+          'aiPredictedPrice': 185000,
+          'aiModelVersion': 'livestock-price-rf-1a75c66',
+          'aiPredictionDate': '2026-11-06T10:00:00.000Z',
+          'requestId': 'prediction-1',
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    addTearDown(client.close);
+    final repository = AnimalRepository(
+      client: client,
+      apiBaseUrl: 'http://localhost:5000',
+      jsonHeaders:
+          () async => {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer token',
+          },
+    );
+
+    final prediction = await repository.predictAnimalPrice(
+      animalType: 'Cow',
+      breed: 'Sahiwal',
+      age: '3',
+      weight: '400',
+      location: 'Karachi',
+      requestId: 'prediction-1',
+    );
+
+    expect(sentRequest.method, 'POST');
+    expect(sentRequest.url.path, '/api/animals/price-prediction');
+    expect(sentRequest.headers['authorization'], 'Bearer token');
+    expect(jsonDecode(sentRequest.body), {
+      'animalType': 'Cow',
+      'breed': 'Sahiwal',
+      'age': '3',
+      'weight': '400',
+      'location': 'Karachi',
+      'requestId': 'prediction-1',
+    });
+    expect(prediction.predictedPrice, 185000);
+    expect(prediction.modelVersion, 'livestock-price-rf-1a75c66');
+  });
+
+  test('requests an authenticated model-backed health prediction', () async {
+    late http.Request sentRequest;
+    final client = MockClient((request) async {
+      sentRequest = request;
+      return http.Response(
+        jsonEncode({
+          'aiPredictedHealth': 'Excellent',
+          'aiHealthConfidence': 0.79,
+          'aiHealthModelVersion': 'livestock-health-rf-test',
+          'aiHealthPredictionDate': '2026-11-06T10:00:00.000Z',
+          'requestId': 'health-1',
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    addTearDown(client.close);
+    final repository = AnimalRepository(
+      client: client,
+      apiBaseUrl: 'http://localhost:5000',
+      jsonHeaders:
+          () async => {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer test-token',
+          },
+    );
+
+    final prediction = await repository.predictAnimalHealth(
+      animalType: 'Cow',
+      breed: 'Sahiwal',
+      age: '3 years',
+      weight: '400 kg',
+      location: 'Karachi',
+      requestId: 'health-1',
+    );
+
+    expect(sentRequest.method, 'POST');
+    expect(sentRequest.url.path, '/api/animals/health-prediction');
+    expect(sentRequest.headers['authorization'], 'Bearer test-token');
+    expect(jsonDecode(sentRequest.body), {
+      'animalType': 'Cow',
+      'breed': 'Sahiwal',
+      'age': '3 years',
+      'weight': '400 kg',
+      'location': 'Karachi',
+      'requestId': 'health-1',
+    });
+    expect(prediction.predictedHealth, 'Excellent');
+    expect(prediction.confidence, 0.79);
+  });
+
   test(
     'sends an authenticated multipart create request with optional media',
     () async {

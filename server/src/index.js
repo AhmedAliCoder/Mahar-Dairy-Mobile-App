@@ -2,10 +2,14 @@ import { createApp } from './app.js';
 import { config } from './config.js';
 import { pool } from './db.js';
 import { demoAccountsEnabled, seedDemoAccounts } from './demo-accounts.js';
+import { runMigrations } from '../scripts/migrate.js';
 
 const app = createApp({ pool });
+let stopPricePredictionService = async () => {};
 
 async function start() {
+  await runMigrations(pool);
+
   if (demoAccountsEnabled()) {
     await seedDemoAccounts(pool);
     console.log('Development demo login is enabled for usernames admin and user.');
@@ -25,9 +29,13 @@ async function start() {
   async function shutdown(signal) {
     console.log(`${signal} received; shutting down.`);
     server.close(async (error) => {
-      await pool.end();
+      try {
+        await stopPricePredictionService();
+      } finally {
+        await pool.end();
+      }
       if (error) {
-        console.error(error);
+        console.error('API shutdown failed:', error);
         process.exitCode = 1;
       }
     });
@@ -37,8 +45,13 @@ async function start() {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-start().catch((error) => {
+start().catch(async (error) => {
   console.error('API failed to start:', error);
   process.exitCode = 1;
-  pool.end();
+  try {
+    await Promise.all([stopPricePredictionService(), pool.end()]);
+  } catch (shutdownError) {
+    console.error('API startup cleanup failed:', shutdownError);
+    process.exitCode = 1;
+  }
 });

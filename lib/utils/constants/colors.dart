@@ -4,7 +4,9 @@ class TColors {
   TColors._();
 
   //App Basic Color
-  static const Color primaryColor = Colors.green;
+  static const Color primaryColor = Color(0xFF198754);
+  static const Color darkGreen = Color(0xFF14532D);
+  static const Color lightGreen = Color(0xFFE8F5E9);
   static const Color secondaryColor = Color.fromARGB(255, 247, 224, 192);
   static const Color accent = Colors.lightGreenAccent;
 

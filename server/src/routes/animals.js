@@ -268,6 +268,73 @@ export function createAnimalRouter({
   }
   const router = Router();
 
+  router.post('/price-prediction', authenticate, asyncRoute(async (request, response) => {
+    const input = pricePredictionInput(request.body || {});
+    const requestId = string(request.body?.requestId).slice(0, 100) || 'unspecified';
+    console.info('Animal price prediction request:', { requestId, ...input });
+    let prediction;
+    try {
+      prediction = await pricePredictor({ ...input, requestId });
+    } catch (error) {
+      if (error.code === 'MODEL_INPUT_ERROR') {
+        throw httpError(422, error.message);
+      }
+      console.error('Animal price prediction is unavailable:', error.message);
+      throw httpError(503, 'AI price prediction is temporarily unavailable.');
+    }
+    console.info('Animal price prediction result:', {
+      requestId,
+      modelVersion: prediction.modelVersion,
+      predictedPrice: prediction.predictedPrice,
+    });
+    if (requestId !== 'unspecified' && prediction.requestId !== requestId) {
+      throw httpError(502, 'AI prediction response did not match the current request.');
+    }
+    return response.json({
+      aiPredictedPrice: prediction.predictedPrice,
+      aiModelVersion: prediction.modelVersion,
+      aiPredictionDate: new Date().toISOString(),
+      requestId,
+    });
+  }));
+
+  router.post('/health-prediction', authenticate, asyncRoute(async (request, response) => {
+    const input = pricePredictionInput(request.body || {});
+    const requestId = string(request.body?.requestId).slice(0, 100) || 'unspecified';
+    let prediction;
+    try {
+      prediction = await healthPredictor({ ...input, requestId });
+    } catch (error) {
+      if (error.code === 'MODEL_INPUT_ERROR') {
+        throw httpError(422, error.message);
+      }
+      console.error('Animal health prediction is unavailable:', error.message);
+      throw httpError(503, 'AI health prediction is temporarily unavailable.');
+    }
+    if (requestId !== 'unspecified' && prediction.requestId !== requestId) {
+      throw httpError(502, 'AI health response did not match the current request.');
+    }
+    if (
+      typeof prediction.predictedHealth !== 'string' ||
+      !prediction.predictedHealth.trim() ||
+      typeof prediction.modelVersion !== 'string' ||
+      !prediction.modelVersion ||
+      (prediction.confidence !== null &&
+        (!Number.isFinite(prediction.confidence) ||
+          prediction.confidence < 0 ||
+          prediction.confidence > 1))
+    ) {
+      throw httpError(502, 'AI model returned an invalid health prediction.');
+    }
+    return response.json({
+      aiPredictedHealth: prediction.predictedHealth,
+      aiHealthConfidence: prediction.confidence,
+      aiHealthModelVersion: prediction.modelVersion,
+      aiHealthPredictionDate: new Date().toISOString(),
+      requestId,
+    });
+  }));
+
   router.get('/:id/bids', optionalAuthenticate, asyncRoute(async (request, response) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(request.params.id)) {
       throw httpError(404, 'Animal not found.');
