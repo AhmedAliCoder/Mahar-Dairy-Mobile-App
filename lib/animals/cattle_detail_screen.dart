@@ -425,6 +425,65 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
     );
   }
 
+  Widget _aiHealthPredictionSection(AnimalModel animal) {
+    if (animal.aiPredictedHealth.isEmpty) return const SizedBox.shrink();
+    final confidence = animal.aiHealthConfidence;
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: TSizes.spaceBtwItems),
+      padding: const EdgeInsets.all(TSizes.md),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F5E9),
+        border: Border.all(color: TColors.primaryColor),
+        borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'AI Health Prediction',
+            style: TextStyle(
+              color: Color(0xFF14532D),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: TSizes.xs),
+          Row(
+            children: [
+              const Icon(
+                Icons.health_and_safety_outlined,
+                color: Color(0xFF14532D),
+              ),
+              const SizedBox(width: TSizes.xs),
+              Expanded(
+                child: Text(
+                  'Predicted health: ${animal.aiPredictedHealth}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          if (confidence != null)
+            Text(
+              'Model probability: ${(confidence * 100).toStringAsFixed(0)}%',
+            ),
+          if (animal.aiHealthModelVersion.isNotEmpty)
+            Text(
+              'Model: ${animal.aiHealthModelVersion}'
+              '${animal.aiHealthPredictionDate == null ? '' : ' · ${DateFormat.yMMMd().add_jm().format(animal.aiHealthPredictionDate!.toLocal())}'}',
+              style: const TextStyle(color: Colors.black54, fontSize: 12),
+            ),
+          const SizedBox(height: TSizes.xs),
+          const Text(
+            'AI-generated estimate for information only; it does not replace a veterinary examination.',
+            style: TextStyle(color: Colors.black54),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -490,6 +549,7 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                 children: [
                   TProductMetaData(animal: animal),
                   _aiPricePredictionSection(animal),
+                  _aiHealthPredictionSection(animal),
                   if (isSold) ...[
                     const SizedBox(height: TSizes.spaceBtwItems),
                     Container(

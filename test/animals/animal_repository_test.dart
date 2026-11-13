@@ -74,38 +74,41 @@ void main() {
     expect(animal.auctionEndDateTime, DateTime.utc(2026, 10, 25));
   });
 
-  test('fetches private seller listings and their current highest bids', () async {
-    late Uri requestedUri;
-    final client = MockClient((request) async {
-      requestedUri = request.url;
-      return http.Response(
-        jsonEncode({
-          'animals': [
-            _animalJson(
-              id: 'my-animal',
-              status: 'pending',
-              currentHighestBid: 475000,
-            ),
-          ],
-        }),
-        200,
-        headers: {'content-type': 'application/json'},
+  test(
+    'fetches private seller listings and their current highest bids',
+    () async {
+      late Uri requestedUri;
+      final client = MockClient((request) async {
+        requestedUri = request.url;
+        return http.Response(
+          jsonEncode({
+            'animals': [
+              _animalJson(
+                id: 'my-animal',
+                status: 'pending',
+                currentHighestBid: 475000,
+              ),
+            ],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      addTearDown(client.close);
+      final repository = AnimalRepository(
+        client: client,
+        apiBaseUrl: 'http://localhost:5000',
+        jsonHeaders: () async => {'Authorization': '******'},
       );
-    });
-    addTearDown(client.close);
-    final repository = AnimalRepository(
-      client: client,
-      apiBaseUrl: 'http://localhost:5000',
-      jsonHeaders: () async => {'Authorization': '******'},
-    );
 
-    final animals = await repository.fetchAnimals(mine: true);
+      final animals = await repository.fetchAnimals(mine: true);
 
-    expect(requestedUri.queryParameters['mine'], 'true');
-    expect(requestedUri.queryParameters.containsKey('status'), isFalse);
-    expect(animals.single.status, 'pending');
-    expect(animals.single.currentHighestBid, 475000);
-  });
+      expect(requestedUri.queryParameters['mine'], 'true');
+      expect(requestedUri.queryParameters.containsKey('status'), isFalse);
+      expect(animals.single.status, 'pending');
+      expect(animals.single.currentHighestBid, 475000);
+    },
+  );
 
   test('reports a missing animal detail returned by the API', () async {
     final client = MockClient(
@@ -208,6 +211,57 @@ void main() {
     });
     expect(prediction.predictedPrice, 185000);
     expect(prediction.modelVersion, 'livestock-price-rf-1a75c66');
+  });
+
+  test('requests an authenticated model-backed health prediction', () async {
+    late http.Request sentRequest;
+    final client = MockClient((request) async {
+      sentRequest = request;
+      return http.Response(
+        jsonEncode({
+          'aiPredictedHealth': 'Excellent',
+          'aiHealthConfidence': 0.79,
+          'aiHealthModelVersion': 'livestock-health-rf-test',
+          'aiHealthPredictionDate': '2026-11-06T10:00:00.000Z',
+          'requestId': 'health-1',
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    addTearDown(client.close);
+    final repository = AnimalRepository(
+      client: client,
+      apiBaseUrl: 'http://localhost:5000',
+      jsonHeaders:
+          () async => {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer test-token',
+          },
+    );
+
+    final prediction = await repository.predictAnimalHealth(
+      animalType: 'Cow',
+      breed: 'Sahiwal',
+      age: '3 years',
+      weight: '400 kg',
+      location: 'Karachi',
+      requestId: 'health-1',
+    );
+
+    expect(sentRequest.method, 'POST');
+    expect(sentRequest.url.path, '/api/animals/health-prediction');
+    expect(sentRequest.headers['authorization'], 'Bearer test-token');
+    expect(jsonDecode(sentRequest.body), {
+      'animalType': 'Cow',
+      'breed': 'Sahiwal',
+      'age': '3 years',
+      'weight': '400 kg',
+      'location': 'Karachi',
+      'requestId': 'health-1',
+    });
+    expect(prediction.predictedHealth, 'Excellent');
+    expect(prediction.confidence, 0.79);
   });
 
   test(

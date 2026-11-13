@@ -46,6 +46,10 @@ void main() {
             extraImages: const [],
             videoUrl: '',
             status: 'approved',
+            aiPredictedHealth: 'Excellent',
+            aiHealthConfidence: 0.79,
+            aiHealthModelVersion: 'livestock-health-rf-test',
+            aiHealthPredictionDate: DateTime.utc(2026, 11, 6),
           ),
         ];
       },
@@ -56,6 +60,8 @@ void main() {
     expect(provider.animals.length, 1);
     expect(provider.errorMessage, isNull);
     expect(provider.animals.first.id, 'animal-1');
+    expect(provider.animals.first.aiPredictedHealth, 'Excellent');
+    expect(provider.animals.first.aiHealthConfidence, 0.79);
   });
 
   test('stores the fetch error when the API call fails', () async {

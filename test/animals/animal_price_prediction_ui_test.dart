@@ -12,7 +12,9 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: AddAnimalScreen()));
 
     expect(find.text('AI Price Prediction'), findsOneWidget);
+    expect(find.text('AI Health Prediction'), findsOneWidget);
     expect(find.textContaining('trained model'), findsOneWidget);
+    expect(find.textContaining('veterinary examination'), findsOneWidget);
   });
 
   testWidgets('animal cards show their saved model prediction', (tester) async {
@@ -38,6 +40,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('AI price: Rs. 185,000'), findsOneWidget);
+    expect(find.text('AI health: Excellent'), findsOneWidget);
     expect(find.textContaining('Asking price'), findsOneWidget);
   });
 
@@ -58,6 +61,11 @@ void main() {
     expect(find.text('AI Price Prediction'), findsOneWidget);
     expect(find.text('Predicted price: Rs. 185,000'), findsOneWidget);
     expect(find.text('Seller asking price: Rs. 200,000'), findsOneWidget);
+    expect(find.text('Predicted health: Excellent'), findsOneWidget);
+    expect(find.text('Seller-reported health'), findsOneWidget);
+    expect(find.text('Good'), findsOneWidget);
+    expect(find.text('Model probability: 79%'), findsOneWidget);
+    expect(find.textContaining('veterinary examination'), findsOneWidget);
     expect(
       find.textContaining('Model: livestock-price-rf-1a75c66'),
       findsOneWidget,
@@ -97,4 +105,8 @@ AnimalModel _animal() => AnimalModel(
   aiPredictedPrice: 185000,
   aiModelVersion: 'livestock-price-rf-1a75c66',
   aiPredictionDate: DateTime.utc(2026, 11, 6),
+  aiPredictedHealth: 'Excellent',
+  aiHealthConfidence: 0.79,
+  aiHealthModelVersion: 'livestock-health-rf-test',
+  aiHealthPredictionDate: DateTime.utc(2026, 11, 6, 10),
 );

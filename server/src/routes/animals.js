@@ -10,6 +10,7 @@ import {
 import { config } from '../config.js';
 import { minimumNextBid, requiredBidIncrement } from '../auction.js';
 import { predictAnimalPrice } from '../price-prediction.js';
+import { predictAnimalHealth } from '../health-prediction.js';
 
 const animalTypes = new Set(['Cow', 'Buffalo', 'Goat', 'Sheep']);
 const saleTypes = new Set(['auction', 'fixed']);
@@ -157,6 +158,13 @@ function serializeAnimal(request, row) {
       : Number(row.ai_predicted_price),
     aiModelVersion: row.ai_model_version || '',
     aiPredictionDate: row.ai_prediction_date,
+    aiPredictedHealth: row.ai_predicted_health || '',
+    aiHealthConfidence: row.ai_health_confidence === null ||
+      row.ai_health_confidence === undefined
+      ? null
+      : Number(row.ai_health_confidence),
+    aiHealthModelVersion: row.ai_health_model_version || '',
+    aiHealthPredictionDate: row.ai_health_prediction_date,
   };
 }
 
@@ -301,6 +309,7 @@ export function createAnimalRouter({
   requireRole,
   notificationService,
   pricePredictor = predictAnimalPrice,
+  healthPredictor = predictAnimalHealth,
 }) {
   if (!pool || !authenticate || !optionalAuthenticate || !requireRole) {
     throw new Error('Animal routes require the database pool and auth middleware.');
@@ -333,6 +342,43 @@ export function createAnimalRouter({
       aiPredictedPrice: prediction.predictedPrice,
       aiModelVersion: prediction.modelVersion,
       aiPredictionDate: new Date().toISOString(),
+      requestId,
+    });
+  }));
+
+  router.post('/health-prediction', authenticate, asyncRoute(async (request, response) => {
+    const input = pricePredictionInput(request.body || {});
+    const requestId = string(request.body?.requestId).slice(0, 100) || 'unspecified';
+    let prediction;
+    try {
+      prediction = await healthPredictor({ ...input, requestId });
+    } catch (error) {
+      if (error.code === 'MODEL_INPUT_ERROR') {
+        throw httpError(422, error.message);
+      }
+      console.error('Animal health prediction is unavailable:', error.message);
+      throw httpError(503, 'AI health prediction is temporarily unavailable.');
+    }
+    if (requestId !== 'unspecified' && prediction.requestId !== requestId) {
+      throw httpError(502, 'AI health response did not match the current request.');
+    }
+    if (
+      typeof prediction.predictedHealth !== 'string' ||
+      !prediction.predictedHealth.trim() ||
+      typeof prediction.modelVersion !== 'string' ||
+      !prediction.modelVersion ||
+      (prediction.confidence !== null &&
+        (!Number.isFinite(prediction.confidence) ||
+          prediction.confidence < 0 ||
+          prediction.confidence > 1))
+    ) {
+      throw httpError(502, 'AI model returned an invalid health prediction.');
+    }
+    return response.json({
+      aiPredictedHealth: prediction.predictedHealth,
+      aiHealthConfidence: prediction.confidence,
+      aiHealthModelVersion: prediction.modelVersion,
+      aiHealthPredictionDate: new Date().toISOString(),
       requestId,
     });
   }));
@@ -602,6 +648,20 @@ export function createAnimalRouter({
         } catch (error) {
           console.error('Animal price prediction was not saved:', error.message);
         }
+        try {
+          const prediction = await healthPredictor({
+            animalType: animal.animalType,
+            breed: animal.breed,
+            age: animal.age,
+            weight: animal.weight,
+            location: animal.city || animal.area,
+          });
+          animal.aiPredictedHealth = prediction.predictedHealth;
+          animal.aiHealthConfidence = prediction.confidence;
+          animal.aiHealthModelVersion = prediction.modelVersion;
+        } catch (error) {
+          console.error('Animal health prediction was not saved:', error.message);
+        }
       }
       operation = 'connect to database';
       client = await pool.connect();
@@ -615,11 +675,14 @@ export function createAnimalRouter({
            vaccination_status, vaccination_details, milk, lactation, breeding_info,
            sale_type, start_price, auction_duration, auction_end_at,
            fixed_price, discount_price, city, area, description, status, reviewed_at, reviewed_by,
-           calves, ai_predicted_price, ai_model_version, ai_prediction_date)
+           calves, ai_predicted_price, ai_model_version, ai_prediction_date,
+           ai_predicted_health, ai_health_confidence, ai_health_model_version,
+           ai_health_prediction_date)
          VALUES
           ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
            $18,$19,$20,$21,$22,$23,CASE WHEN $23 = 'approved' THEN NOW() ELSE NULL END,$24,
-           $25,$26,$27,CASE WHEN $26 IS NULL THEN NULL ELSE NOW() END)
+           $25,$26,$27,CASE WHEN $26 IS NULL THEN NULL ELSE NOW() END,
+           $28,$29,$30,CASE WHEN $30 IS NULL THEN NULL ELSE NOW() END)
          RETURNING id`,
         [
           animal.ownerId,
@@ -649,6 +712,9 @@ export function createAnimalRouter({
           JSON.stringify(animal.calves),
           animal.aiPredictedPrice,
           animal.aiModelVersion,
+          animal.aiPredictedHealth,
+          animal.aiHealthConfidence,
+          animal.aiHealthModelVersion,
         ],
       );
       operation = 'save animal media';

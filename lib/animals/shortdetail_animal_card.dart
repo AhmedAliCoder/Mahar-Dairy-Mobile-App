@@ -446,6 +446,43 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                   ),
                 ),
               ),
+            if (cardAnimal.aiPredictedHealth.isNotEmpty)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.fromLTRB(
+                  TSizes.sm,
+                  0,
+                  TSizes.sm,
+                  TSizes.sm,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: TSizes.sm,
+                  vertical: TSizes.xs,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE8F5E9),
+                  borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.health_and_safety_outlined,
+                      size: TSizes.iconSm,
+                      color: Color(0xFF14532D),
+                    ),
+                    const SizedBox(width: TSizes.xs),
+                    Expanded(
+                      child: Text(
+                        'AI health: ${cardAnimal.aiPredictedHealth}',
+                        style: const TextStyle(
+                          color: Color(0xFF14532D),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),

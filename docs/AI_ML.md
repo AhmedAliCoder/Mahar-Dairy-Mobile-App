@@ -17,8 +17,9 @@ artifacts from that same directory:
   not started by the Mahar Dairy API.
 
 The application does not maintain a second copy of the trained artifacts.
-Do not retrain, overwrite, or replace the originals as part of application
-deployment.
+The Node API adapters load the original price and health artifacts from this
+directory. Do not retrain, overwrite, or replace the originals as part of
+application deployment.
 
 ## Original dataset inventory and model contract
 
@@ -66,10 +67,31 @@ fails. The server independently predicts on create and saves the result with
 that animal ID; the client cannot overwrite it with its preview value.
 Seller price and auction starting price remain separate.
 
-Admin listings, buyer cards, and animal detail responses read the prediction
-from the selected animal row. Moderation does not recalculate or overwrite it.
-Migration 009 adds nullable prediction columns with positive-price and
-all-or-none metadata constraints.
+Authenticated `POST /api/animals/health-prediction` accepts the same input
+fields and runs the existing `health_model.pkl` classifier through
+`ai trained model/predict_health.py`. The health model uses the exact ordered
+features `Animal_Type`, `Breed`, `Age_Years`, `Weight_Kg`, and `Location`;
+the health encoder maps its output to `Excellent`, `Fair`, or `Good`. The
+classifier supports `predict_proba`, so the response includes the probability
+for its predicted class. This is a model probability, not a calibrated measure
+of veterinary certainty. The saved classification, nullable probability,
+model version, and prediction timestamp are stored separately from seller
+reported `animals.health` in migration 011. Listing creation re-runs both
+models server-side; client previews cannot overwrite the stored results.
+
+The health UI labels its result as an AI estimate, keeps it separate from the
+seller-reported health field, and notes that it does not replace a veterinary
+examination. Unsupported encoder values (including Sheep and breeds or
+locations outside the original training encoders) produce an unavailable
+prediction; they are not mapped to invented classes. The health estimate does
+not prevent listing submission if the model runtime is unavailable.
+
+Admin listings, buyer cards, and animal detail responses read the predictions
+from the selected animal row. Moderation and listing edits do not recalculate
+or overwrite the stored prediction metadata. Migration 009 adds nullable price
+prediction columns with positive-price and all-or-none metadata constraints;
+migration 011 adds nullable health prediction columns with probability range
+and metadata consistency constraints.
 
 Install dependencies with `python -m pip install -r "ai trained model/requirements.txt"`.
 The runtime pins scikit-learn 1.9.1 to match the saved estimators and includes

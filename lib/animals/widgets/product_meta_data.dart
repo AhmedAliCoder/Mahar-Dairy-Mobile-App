@@ -100,6 +100,12 @@ class TProductMetaData extends StatelessWidget {
               title: "Color",
               value: animal.color,
             ),
+            if (animal.health.isNotEmpty)
+              AttributeCard(
+                icon: Icons.health_and_safety_outlined,
+                title: "Seller-reported health",
+                value: animal.health,
+              ),
             if (animal.calves.isNotEmpty)
               AttributeCard(
                 icon: Icons.pets,

@@ -1,5 +1,15 @@
 import 'dart:convert';
 
+double? _parseProbability(dynamic value) {
+  final probability = double.tryParse(value?.toString() ?? '');
+  return probability != null &&
+          probability.isFinite &&
+          probability >= 0 &&
+          probability <= 1
+      ? probability
+      : null;
+}
+
 class AnimalPricePrediction {
   const AnimalPricePrediction({
     required this.predictedPrice,
@@ -23,6 +33,42 @@ class AnimalPricePrediction {
       modelVersion: json['aiModelVersion']?.toString() ?? '',
       predictedAt: DateTime.tryParse(
         json['aiPredictionDate']?.toString() ?? '',
+      ),
+      requestId: json['requestId']?.toString(),
+    );
+  }
+}
+
+class AnimalHealthPrediction {
+  const AnimalHealthPrediction({
+    required this.predictedHealth,
+    required this.modelVersion,
+    required this.predictedAt,
+    this.confidence,
+    this.requestId,
+  });
+
+  final String predictedHealth;
+  final String modelVersion;
+  final DateTime? predictedAt;
+  final double? confidence;
+  final String? requestId;
+
+  factory AnimalHealthPrediction.fromJson(Map<String, dynamic> json) {
+    final predictedHealth = json['aiPredictedHealth']?.toString().trim() ?? '';
+    final confidence = _parseProbability(json['aiHealthConfidence']);
+    if (predictedHealth.isEmpty ||
+        (json['aiHealthConfidence'] != null && confidence == null)) {
+      throw const FormatException(
+        'AI model returned an invalid health prediction.',
+      );
+    }
+    return AnimalHealthPrediction(
+      predictedHealth: predictedHealth,
+      confidence: confidence,
+      modelVersion: json['aiHealthModelVersion']?.toString() ?? '',
+      predictedAt: DateTime.tryParse(
+        json['aiHealthPredictionDate']?.toString() ?? '',
       ),
       requestId: json['requestId']?.toString(),
     );
@@ -145,6 +191,10 @@ class AnimalModel {
   final double? aiPredictedPrice;
   final String aiModelVersion;
   final DateTime? aiPredictionDate;
+  final String aiPredictedHealth;
+  final double? aiHealthConfidence;
+  final String aiHealthModelVersion;
+  final DateTime? aiHealthPredictionDate;
 
   const AnimalModel({
     required this.id,
@@ -193,6 +243,10 @@ class AnimalModel {
     this.aiPredictedPrice,
     this.aiModelVersion = '',
     this.aiPredictionDate,
+    this.aiPredictedHealth = '',
+    this.aiHealthConfidence,
+    this.aiHealthModelVersion = '',
+    this.aiHealthPredictionDate,
   });
 
   // =========================================================
@@ -305,6 +359,12 @@ class AnimalModel {
       if (aiModelVersion.isNotEmpty) 'aiModelVersion': aiModelVersion,
       if (aiPredictionDate != null)
         'aiPredictionDate': aiPredictionDate!.toIso8601String(),
+      if (aiPredictedHealth.isNotEmpty) 'aiPredictedHealth': aiPredictedHealth,
+      if (aiHealthConfidence != null) 'aiHealthConfidence': aiHealthConfidence,
+      if (aiHealthModelVersion.isNotEmpty)
+        'aiHealthModelVersion': aiHealthModelVersion,
+      if (aiHealthPredictionDate != null)
+        'aiHealthPredictionDate': aiHealthPredictionDate!.toIso8601String(),
     };
   }
 
@@ -464,6 +524,12 @@ class AnimalModel {
       aiPredictionDate: DateTime.tryParse(
         json['aiPredictionDate']?.toString() ?? '',
       ),
+      aiPredictedHealth: json['aiPredictedHealth']?.toString() ?? '',
+      aiHealthConfidence: _parseProbability(json['aiHealthConfidence']),
+      aiHealthModelVersion: json['aiHealthModelVersion']?.toString() ?? '',
+      aiHealthPredictionDate: DateTime.tryParse(
+        json['aiHealthPredictionDate']?.toString() ?? '',
+      ),
     );
   }
 
@@ -523,6 +589,10 @@ class AnimalModel {
     double? aiPredictedPrice,
     String? aiModelVersion,
     DateTime? aiPredictionDate,
+    String? aiPredictedHealth,
+    double? aiHealthConfidence,
+    String? aiHealthModelVersion,
+    DateTime? aiHealthPredictionDate,
   }) {
     return AnimalModel(
       id: id ?? this.id,
@@ -572,6 +642,11 @@ class AnimalModel {
       aiPredictedPrice: aiPredictedPrice ?? this.aiPredictedPrice,
       aiModelVersion: aiModelVersion ?? this.aiModelVersion,
       aiPredictionDate: aiPredictionDate ?? this.aiPredictionDate,
+      aiPredictedHealth: aiPredictedHealth ?? this.aiPredictedHealth,
+      aiHealthConfidence: aiHealthConfidence ?? this.aiHealthConfidence,
+      aiHealthModelVersion: aiHealthModelVersion ?? this.aiHealthModelVersion,
+      aiHealthPredictionDate:
+          aiHealthPredictionDate ?? this.aiHealthPredictionDate,
     );
   }
 }

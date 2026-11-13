@@ -40,6 +40,10 @@ void main() {
         'aiPredictedPrice': 185000,
         'aiModelVersion': 'livestock-price-rf-1a75c66',
         'aiPredictionDate': '2026-11-06T10:00:00.000Z',
+        'aiPredictedHealth': 'Excellent',
+        'aiHealthConfidence': 0.79,
+        'aiHealthModelVersion': 'livestock-health-rf-test',
+        'aiHealthPredictionDate': '2026-11-06T10:05:00.000Z',
       });
 
       expect(animal.toJson(), {
@@ -77,10 +81,42 @@ void main() {
         'aiPredictedPrice': 185000,
         'aiModelVersion': 'livestock-price-rf-1a75c66',
         'aiPredictionDate': '2026-11-06T10:00:00.000Z',
+        'aiPredictedHealth': 'Excellent',
+        'aiHealthConfidence': 0.79,
+        'aiHealthModelVersion': 'livestock-health-rf-test',
+        'aiHealthPredictionDate': '2026-11-06T10:05:00.000Z',
       });
       expect(animal.aiPredictedPrice, 185000);
       expect(animal.aiModelVersion, 'livestock-price-rf-1a75c66');
       expect(animal.aiPredictionDate, DateTime.utc(2026, 11, 6, 10));
+      expect(animal.aiPredictedHealth, 'Excellent');
+      expect(animal.aiHealthConfidence, 0.79);
+      expect(animal.aiHealthModelVersion, 'livestock-health-rf-test');
+      expect(animal.aiHealthPredictionDate, DateTime.utc(2026, 11, 6, 10, 5));
+    },
+  );
+
+  test(
+    'parses health prediction responses and rejects invalid probability',
+    () {
+      final prediction = AnimalHealthPrediction.fromJson({
+        'aiPredictedHealth': 'Good',
+        'aiHealthConfidence': 0.62,
+        'aiHealthModelVersion': 'livestock-health-rf-test',
+        'aiHealthPredictionDate': '2026-11-06T10:05:00.000Z',
+        'requestId': 'health-1',
+      });
+
+      expect(prediction.predictedHealth, 'Good');
+      expect(prediction.confidence, 0.62);
+      expect(prediction.requestId, 'health-1');
+      expect(
+        () => AnimalHealthPrediction.fromJson({
+          'aiPredictedHealth': 'Good',
+          'aiHealthConfidence': 1.2,
+        }),
+        throwsFormatException,
+      );
     },
   );
 

@@ -68,6 +68,14 @@ CREATE TABLE IF NOT EXISTS animals (
         CHECK (ai_predicted_price IS NULL OR ai_predicted_price > 0),
     ai_model_version TEXT,
     ai_prediction_date TIMESTAMPTZ,
+    ai_predicted_health TEXT,
+    ai_health_confidence NUMERIC(6, 5)
+        CHECK (
+            ai_health_confidence IS NULL OR
+            (ai_health_confidence >= 0 AND ai_health_confidence <= 1)
+        ),
+    ai_health_model_version TEXT,
+    ai_health_prediction_date TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CHECK (
@@ -79,6 +87,20 @@ CREATE TABLE IF NOT EXISTS animals (
         (ai_predicted_price IS NULL AND ai_model_version IS NULL AND ai_prediction_date IS NULL)
         OR
         (ai_predicted_price IS NOT NULL AND ai_model_version IS NOT NULL AND ai_prediction_date IS NOT NULL)
+    ),
+    CHECK (
+        (
+            ai_predicted_health IS NULL AND
+            ai_health_confidence IS NULL AND
+            ai_health_model_version IS NULL AND
+            ai_health_prediction_date IS NULL
+        )
+        OR
+        (
+            ai_predicted_health IS NOT NULL AND
+            ai_health_model_version IS NOT NULL AND
+            ai_health_prediction_date IS NOT NULL
+        )
     )
 );
 

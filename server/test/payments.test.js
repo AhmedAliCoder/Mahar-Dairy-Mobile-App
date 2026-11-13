@@ -102,6 +102,10 @@ function makePool() {
             animal.status = 'sold';
             return { rows: [{ id: animalId }] };
           }
+          if (sql.includes("UPDATE animals SET status = 'approved'")) {
+            animal.status = 'approved';
+            return { rows: [{ id: animalId }] };
+          }
           if (sql.includes('INSERT INTO payments')) {
             const payment = {
               id: `55555555-5555-4555-8555-${String(nextPaymentId++).padStart(12, '0')}`,
@@ -136,10 +140,19 @@ function makePool() {
             payment.status = values[0];
             return { rows: [{ id: payment.id }] };
           }
+          if (sql.includes("UPDATE payments\n           SET status = 'failed'")) {
+            const payment = payments.find((item) => item.order_id === values[0]);
+            if (payment) payment.status = 'failed';
+            return { rows: payment ? [{ id: payment.id }] : [] };
+          }
           if (sql.includes("UPDATE payments SET status = 'cod_collected'")) {
             const payment = payments.find((item) => item.id === values[0]);
             if (payment) payment.status = 'cod_collected';
             return { rows: payment ? [{ id: payment.id }] : [] };
+          }
+          if (sql.includes('UPDATE orders SET status = $1')) {
+            if (order) order.status = values[0];
+            return { rows: [{ id: order.id }] };
           }
           if (sql.includes("UPDATE orders SET status = 'paid'")) {
             if (sql.includes("status IN ('pending', 'shipped')")) {
@@ -321,6 +334,30 @@ test('COD is recorded as cod_pending and only an admin can mark collection', asy
   assert.equal(collected.status, 200);
   assert.equal((await collected.json()).payment.status, 'cod_collected');
   assert.equal(order.status, 'paid');
+});
+
+test('cancelled orders close any pending payment and block a retry', async () => {
+  const created = await request('/api/payments/create', {
+    method: 'POST',
+    body: JSON.stringify({ animalId, method: 'jazzcash_demo', ...shipping }),
+  });
+  assert.equal(created.status, 201);
+  const { payment } = await created.json();
+  assert.equal(payment.status, 'pending');
+
+  const cancelled = await request(`/api/orders/${order.id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'cancelled' }),
+  });
+  assert.equal(cancelled.status, 200);
+  assert.equal(payments.at(-1)?.status, 'failed');
+
+  const retry = await request('/api/payments/create', {
+    method: 'POST',
+    body: JSON.stringify({ orderId: order.id, method: 'jazzcash_demo' }),
+  });
+  assert.equal(retry.status, 409);
+  assert.match((await retry.json()).error, /only unpaid pending orders can be retried/i);
 });
 
 test('buyer ownership and admin payment-list access are enforced', async () => {

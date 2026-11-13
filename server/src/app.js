@@ -52,6 +52,7 @@ export function createApp({
   realtime,
   enableDemoAccounts,
   pricePredictor,
+  healthPredictor,
 } = {}) {
   const notificationService = createNotificationService({ pool, realtime });
   if (!pool) {
@@ -86,6 +87,7 @@ export function createApp({
     requireRole,
     notificationService,
     pricePredictor,
+    healthPredictor,
   }));
   app.use('/api/purchase-offers', createPurchaseOfferRouter({
     pool,

@@ -219,10 +219,12 @@ provide a physical-device host (the emulator fallback is `10.0.2.2`). Never put
 Neon credentials, SMTP credentials, JWT secrets, or other backend secrets in
 the Flutter app.
 
-Animal price predictions use the saved models and label encoders in the
-original `ai trained model/` project through the canonical Node API. The
-Flutter Add Animal form requests a debounced estimate; the server computes and
-persists it with the animal on submission.
+Animal price and health predictions use the saved models and label encoders in
+the original `ai trained model/` project through the canonical Node API. The
+Flutter Add Animal form requests independent debounced estimates; on submission
+the server runs the models again and persists both results separately from the
+seller-entered health field. Health model predictions are informational
+estimates and do not replace a veterinary examination.
 
 Choose **Appearance** from either User or Admin Settings to select Light, Dark,
 or System default. The selection is stored locally and restored on app launch.

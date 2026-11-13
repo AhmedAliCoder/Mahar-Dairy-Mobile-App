@@ -99,6 +99,49 @@ class AnimalRepository {
     }
   }
 
+  Future<AnimalHealthPrediction> predictAnimalHealth({
+    required String animalType,
+    required String breed,
+    required String age,
+    required String weight,
+    required String location,
+    required String requestId,
+  }) async {
+    try {
+      final response = await _client
+          .post(
+            Uri.parse('$baseUrl/animals/health-prediction'),
+            headers: await _jsonHeaders(),
+            body: jsonEncode({
+              'animalType': animalType,
+              'breed': breed,
+              'age': age,
+              'weight': weight,
+              'location': location,
+              'requestId': requestId,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
+      final decoded = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+      final data =
+          decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+      if (response.statusCode == 200) {
+        final prediction = AnimalHealthPrediction.fromJson(data);
+        if (prediction.requestId != requestId) {
+          throw Exception(
+            'AI health response did not match the current request.',
+          );
+        }
+        return prediction;
+      }
+      throw Exception(
+        data['error']?.toString() ?? 'AI health prediction is unavailable.',
+      );
+    } catch (error) {
+      throw Exception(error.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
   // =========================================================
   // SAVE ANIMAL + UPLOAD MEDIA
   // =========================================================

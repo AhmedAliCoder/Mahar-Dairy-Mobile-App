@@ -405,6 +405,12 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
            WHERE id = $1 AND status = 'sold'`,
           [order.animal_id],
         );
+        await client.query(
+          `UPDATE payments
+           SET status = 'failed', updated_at = NOW()
+           WHERE order_id = $1 AND status IN ('pending', 'cod_pending')`,
+          [order.id],
+        );
       }
 
       await client.query('COMMIT');

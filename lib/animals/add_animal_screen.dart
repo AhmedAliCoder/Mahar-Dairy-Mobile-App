@@ -31,10 +31,15 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
   final NumberFormat _priceFormat = NumberFormat('#,##0.##', 'en_US');
   final List<TextEditingController> _predictionInputControllers = [];
   Timer? _predictionDebounce;
+  Timer? _healthPredictionDebounce;
   int _predictionRequestId = 0;
+  int _healthPredictionRequestId = 0;
   bool _isPricePredictionLoading = false;
   AnimalPricePrediction? _pricePrediction;
   String? _pricePredictionError;
+  bool _isHealthPredictionLoading = false;
+  AnimalHealthPrediction? _healthPrediction;
+  String? _healthPredictionError;
 
   @override
   void initState() {
@@ -50,14 +55,17 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
     ]);
     for (final input in _predictionInputControllers) {
       input.addListener(_schedulePricePrediction);
+      input.addListener(_scheduleHealthPrediction);
     }
   }
 
   @override
   void dispose() {
     _predictionDebounce?.cancel();
+    _healthPredictionDebounce?.cancel();
     for (final input in _predictionInputControllers) {
       input.removeListener(_schedulePricePrediction);
+      input.removeListener(_scheduleHealthPrediction);
     }
     controller.dispose();
 
@@ -127,6 +135,67 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
     });
   }
 
+  void _scheduleHealthPrediction() {
+    _healthPredictionDebounce?.cancel();
+    final requestId = ++_healthPredictionRequestId;
+    final correlationId =
+        'add-animal-health-${DateTime.now().microsecondsSinceEpoch}-$requestId';
+    final animalType = controller.animalType.text.trim();
+    final breed = controller.breed.text.trim();
+    final age = controller.age.text.trim();
+    final weight = controller.weight.text.trim();
+    final location = controller.city.text.trim();
+    final isReady = [
+      animalType,
+      breed,
+      age,
+      weight,
+      location,
+    ].every((value) => value.isNotEmpty);
+
+    setState(() {
+      _healthPrediction = null;
+      _healthPredictionError = null;
+      _isHealthPredictionLoading = isReady;
+    });
+    if (!isReady) return;
+
+    _healthPredictionDebounce = Timer(
+      const Duration(milliseconds: 650),
+      () async {
+        try {
+          final prediction = await AnimalRepository.instance
+              .predictAnimalHealth(
+                animalType: animalType,
+                breed: breed,
+                age: age,
+                weight: weight,
+                location: location,
+                requestId: correlationId,
+              );
+          if (!mounted ||
+              requestId != _healthPredictionRequestId ||
+              prediction.requestId != correlationId) {
+            return;
+          }
+          setState(() {
+            _healthPrediction = prediction;
+            _isHealthPredictionLoading = false;
+          });
+        } catch (error) {
+          if (!mounted || requestId != _healthPredictionRequestId) return;
+          setState(() {
+            _healthPredictionError = error.toString().replaceFirst(
+              'Exception: ',
+              '',
+            );
+            _isHealthPredictionLoading = false;
+          });
+        }
+      },
+    );
+  }
+
   Widget _pricePredictionCard() {
     final prediction = _pricePrediction;
     return Container(
@@ -182,6 +251,74 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
           const SizedBox(height: 4),
           const Text(
             'Estimated price generated from the trained model; your seller price stays separate.',
+            style: TextStyle(fontSize: 12, color: Colors.black54),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _healthPredictionCard() {
+    final prediction = _healthPrediction;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F5E9),
+        border: Border.all(color: const Color(0xFF198754)),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'AI Health Prediction',
+            style: TextStyle(
+              color: Color(0xFF14532D),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 6),
+          if (_isHealthPredictionLoading)
+            const Row(
+              children: [
+                SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                SizedBox(width: 8),
+                Text('Assessing health characteristics...'),
+              ],
+            )
+          else if (prediction != null) ...[
+            Text(
+              'Predicted health: ${prediction.predictedHealth}',
+              style: const TextStyle(
+                color: Color(0xFF14532D),
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (prediction.confidence != null)
+              Text(
+                'Model probability: '
+                '${(prediction.confidence! * 100).toStringAsFixed(0)}%',
+              ),
+          ] else if (_healthPredictionError != null)
+            Text(
+              'Prediction unavailable: $_healthPredictionError. '
+              'You can still add this animal.',
+              style: const TextStyle(color: Colors.black87),
+            )
+          else
+            const Text(
+              'Enter animal type, breed, age, weight, and a supported city to get an estimate.',
+            ),
+          const SizedBox(height: 4),
+          const Text(
+            'This AI-generated estimate is informational and does not replace a veterinary examination.',
             style: TextStyle(fontSize: 12, color: Colors.black54),
           ),
         ],
@@ -1144,6 +1281,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                 label: 'City / Location',
               ),
               _pricePredictionCard(),
+              _healthPredictionCard(),
 
               // =================================================
               // DESCRIPTION

@@ -20,6 +20,7 @@ Audited 2026-10-19 against the canonical `server/` API. The deprecated
 | Payouts and refunds | No UI | No payout/refund endpoint | No payout/refund ledger | Not part of simulated payment flow | Missing |
 | Chat, complaints, notifications | Unavailable notices; no sample records shown | No canonical routes | No canonical tables | Do not use legacy API as a production substitute | Missing |
 | Animal price prediction | Debounced Add Animal estimate; displayed on cards/details | Authenticated endpoint invokes the saved scikit-learn model | Nullable prediction, model version, and timestamp stored with animal | Trained categories are limited; runtime needs Python/model artifacts; live DB not verified | Implemented, requires deployment setup |
+| Animal health prediction | Debounced Add Animal estimate; displayed separately on cards/details | Authenticated endpoint invokes the existing saved health classifier | Nullable classification, model probability, model version, and timestamp stored separately from seller health | Trained classes/categories are limited; estimate is not veterinary advice; live DB not verified | Implemented, requires deployment setup |
 | Firebase runtime integration | None found in app source/manifests | None | None | Migration guidance remains in README for historical accounts | Complete and verified |
 | PostgreSQL production operation | API clients target configured URL | TLS certificate validation enabled | Versioned migrations 001–003 | No `server/.env`/database URL in this worktree; migration not run against Neon | Blocked |
 

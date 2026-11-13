@@ -24,6 +24,11 @@ const pricePredictor = async () => ({
   predictedPrice: 123456,
   modelVersion: 'test-model-version',
 });
+const healthPredictor = async () => ({
+  predictedHealth: 'Excellent',
+  confidence: 0.79,
+  modelVersion: 'test-health-model-version',
+});
 
 const pool = {
   async query(sql) {
@@ -108,11 +113,17 @@ function animalRow() {
     ai_prediction_date: lastAnimalInsertValues?.[25] == null
       ? null
       : new Date().toISOString(),
+    ai_predicted_health: lastAnimalInsertValues?.[27] ?? null,
+    ai_health_confidence: lastAnimalInsertValues?.[28] ?? null,
+    ai_health_model_version: lastAnimalInsertValues?.[29] ?? null,
+    ai_health_prediction_date: lastAnimalInsertValues?.[29] == null
+      ? null
+      : new Date().toISOString(),
   };
 }
 
 before(async () => {
-  server = createServer(createApp({ pool, pricePredictor }));
+  server = createServer(createApp({ pool, pricePredictor, healthPredictor }));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });
@@ -315,10 +326,17 @@ test('stores the server-generated prediction alongside its animal', async () => 
   assert.equal(response.status, 201);
   assert.equal(lastAnimalInsertValues[25], 123456);
   assert.equal(lastAnimalInsertValues[26], 'test-model-version');
+  assert.equal(lastAnimalInsertValues[27], 'Excellent');
+  assert.equal(lastAnimalInsertValues[28], 0.79);
+  assert.equal(lastAnimalInsertValues[29], 'test-health-model-version');
   const { animal } = await response.json();
   assert.equal(animal.aiPredictedPrice, 123456);
   assert.equal(animal.aiModelVersion, 'test-model-version');
   assert.ok(animal.aiPredictionDate);
+  assert.equal(animal.aiPredictedHealth, 'Excellent');
+  assert.equal(animal.aiHealthConfidence, 0.79);
+  assert.equal(animal.aiHealthModelVersion, 'test-health-model-version');
+  assert.ok(animal.aiHealthPredictionDate);
 });
 
 test('rejects malformed calf data before inserting a listing', async () => {

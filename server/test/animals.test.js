@@ -7,6 +7,7 @@ const { createApp } = await import('../src/app.js');
 const sellerId = 'f67c26f5-49e9-4ccf-a82e-a25dc02cd491';
 const ownerId = 'f245289a-c4b1-45fb-9187-92689401f193';
 const requestedPredictions = [];
+const requestedHealthPredictions = [];
 
 function animalRow(status, animalOwnerId = sellerId) {
   return {
@@ -110,6 +111,20 @@ before(async () => {
         requestId: features.requestId,
       };
     },
+    healthPredictor: async (features) => {
+      requestedHealthPredictions.push(features);
+      if (features.breed === 'Unknown') {
+        const error = new Error("Unsupported breed 'Unknown'.");
+        error.code = 'MODEL_INPUT_ERROR';
+        throw error;
+      }
+      return {
+        predictedHealth: 'Excellent',
+        confidence: 0.79,
+        modelVersion: 'livestock-health-rf-test',
+        requestId: features.requestId,
+      };
+    },
   }));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
@@ -209,6 +224,71 @@ test('authenticated price prediction uses the model input contract', async () =>
     weight: '400 kg',
     location: 'Karachi',
   }]);
+});
+
+test('authenticated health prediction returns model classification and probability', async () => {
+  requestedHealthPredictions.length = 0;
+  const token = createAccessToken({ id: sellerId, role: 'user' });
+  const response = await request('/api/animals/health-prediction', {
+    method: 'POST',
+    token,
+    body: {
+      requestId: 'health-prediction-test-1',
+      animalType: 'Cow',
+      breed: 'Sahiwal',
+      age: '3 years',
+      weight: '400 kg',
+      location: 'Karachi',
+      health: 'Fair',
+    },
+  });
+
+  assert.equal(response.status, 200);
+  const prediction = await response.json();
+  assert.equal(prediction.aiPredictedHealth, 'Excellent');
+  assert.equal(prediction.aiHealthConfidence, 0.79);
+  assert.equal(prediction.aiHealthModelVersion, 'livestock-health-rf-test');
+  assert.ok(prediction.aiHealthPredictionDate);
+  assert.equal(prediction.requestId, 'health-prediction-test-1');
+  assert.deepEqual(requestedHealthPredictions, [{
+    requestId: 'health-prediction-test-1',
+    animalType: 'Cow',
+    breed: 'Sahiwal',
+    age: '3 years',
+    weight: '400 kg',
+    location: 'Karachi',
+  }]);
+});
+
+test('health prediction requires authentication and all model inputs', async () => {
+  assert.equal(
+    (await request('/api/animals/health-prediction', { method: 'POST', body: {} })).status,
+    401,
+  );
+  const token = createAccessToken({ id: sellerId, role: 'user' });
+  const missingInput = await request('/api/animals/health-prediction', {
+    method: 'POST',
+    token,
+    body: { animalType: 'Cow', breed: 'Sahiwal' },
+  });
+  assert.equal(missingInput.status, 400);
+});
+
+test('health prediction rejects categories unsupported by the trained encoders', async () => {
+  const token = createAccessToken({ id: sellerId, role: 'user' });
+  const response = await request('/api/animals/health-prediction', {
+    method: 'POST',
+    token,
+    body: {
+      animalType: 'Cow',
+      breed: 'Unknown',
+      age: '3',
+      weight: '400',
+      location: 'Karachi',
+    },
+  });
+  assert.equal(response.status, 422);
+  assert.match((await response.json()).error, /unsupported breed/i);
 });
 
 test('private listings are hidden from other visitors but visible to their seller', async () => {

@@ -80,11 +80,11 @@ async function createForOrder(client, request, order, method) {
   if (latest?.status === 'cod_pending') {
     throw httpError(409, 'This order is already set for cash on delivery.');
   }
-  if (latest?.status === 'pending') {
-    return { id: latest.id, reused: true };
-  }
   if (order.status !== 'pending') {
     throw httpError(409, 'Only unpaid pending orders can be retried.');
+  }
+  if (latest?.status === 'pending') {
+    return { id: latest.id, reused: true };
   }
 
   const amount = Number(order.amount);

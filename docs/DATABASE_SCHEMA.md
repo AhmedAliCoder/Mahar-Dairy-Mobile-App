@@ -28,6 +28,10 @@ References the listing owner and reviewer. Checks animal type, sale type,
 positive sale prices, discount bounds, auction duration, and lifecycle status.
 Migration 009 adds the nullable trained-model price estimate, model version,
 and prediction timestamp; the estimate remains separate from seller prices.
+Migration 011 adds the nullable predicted health class, classifier probability,
+model version, and prediction timestamp separately from seller-reported health.
+The probability is constrained to [0, 1], and prediction metadata must be
+present together when a health class is stored.
 Indexes support owner history, approved marketplace filters, and moderation
 queues.
 
