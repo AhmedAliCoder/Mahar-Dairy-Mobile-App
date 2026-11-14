@@ -32,13 +32,9 @@ void main() {
     await tester.ensureVisible(durationField);
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining(
-        'Automatic bid increments based on the current highest bid',
-      ),
-      findsOneWidget,
-    );
-    expect(find.textContaining('Rs. 20,000'), findsOneWidget);
+    expect(find.text('Note: Automatic Auction Increment'), findsOneWidget);
+    expect(find.textContaining('PKR 50,000–199,999'), findsOneWidget);
+    expect(find.textContaining('PKR 20,000'), findsOneWidget);
   });
 
   testWidgets('milk field is hidden for male animals and visible for females', (
@@ -77,7 +73,11 @@ void main() {
       color: 'Brown',
       weight: '400 kg',
       health: 'Good',
+      vaccinationStatus: '',
+      vaccinationDetails: '',
       milk: '10 litres',
+      lactation: '',
+      breedingInfo: '',
       calves: [
         AnimalCalf(
           gender: 'Female',
@@ -166,7 +166,7 @@ void main() {
     );
   });
 
-  testWidgets('auction cards show days above 24 hours and a clock below', (
+  testWidgets('auction cards show countdown days and sub-day time', (
     tester,
   ) async {
     Future<void> pumpCard(Duration timeRemaining) async {
@@ -197,16 +197,9 @@ void main() {
     }
 
     await pumpCard(const Duration(hours: 26));
-    expect(find.textContaining('d '), findsOneWidget);
+    expect(find.text('1 Day'), findsOneWidget);
     await pumpCard(const Duration(hours: 23));
-    expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is Text &&
-            RegExp(r'^\d{2}:\d{2}:\d{2}$').hasMatch(widget.data ?? ''),
-      ),
-      findsOneWidget,
-    );
+    expect(find.textContaining('23h '), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

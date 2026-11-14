@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 import 'package:mahar_dairy_farm/animals/widgets/bid_list_box.dart';
-import 'package:mahar_dairy_farm/animals/widgets/auction_countdown.dart';
 import 'package:mahar_dairy_farm/animals/widgets/product_image_slider.dart';
 import 'package:mahar_dairy_farm/animals/widgets/product_meta_data.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
@@ -240,16 +239,6 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                   ],
                   if (isAuction && isApproved && !isSold) ...[
                     const SizedBox(height: TSizes.spaceBtwItems),
-                    if (animal.auctionEndDateTime != null)
-                      Row(
-                        children: [
-                          const Icon(Icons.timer_outlined),
-                          const SizedBox(width: 8),
-                          const Text('Remaining: '),
-                          AuctionCountdown(endAt: animal.auctionEndDateTime),
-                        ],
-                      ),
-                    const SizedBox(height: TSizes.spaceBtwItems / 2),
                     const TSectionHeading(
                       title: 'Auction bids',
                       showActionButton: false,
