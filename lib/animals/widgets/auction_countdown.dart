@@ -4,19 +4,25 @@ import 'package:flutter/material.dart';
 
 String formatAuctionRemaining(Duration remaining) {
   if (remaining <= Duration.zero) return 'Auction Ended';
-  if (remaining.inDays >= 1) {
-    final days = remaining.inDays;
+
+  final displayRemaining =
+      remaining.inMilliseconds % 1000 == 0
+          ? remaining
+          : remaining + const Duration(seconds: 1);
+
+  if (displayRemaining.inDays >= 1) {
+    final days = displayRemaining.inDays;
     return '$days ${days == 1 ? 'Day' : 'Days'}';
   }
-  if (remaining.inHours >= 1) {
-    return '${remaining.inHours}h '
-        '${remaining.inMinutes.remainder(60)}m '
-        '${remaining.inSeconds.remainder(60)}s';
+  if (displayRemaining.inHours >= 1) {
+    return '${displayRemaining.inHours}h '
+        '${displayRemaining.inMinutes.remainder(60)}m '
+        '${displayRemaining.inSeconds.remainder(60)}s';
   }
-  if (remaining.inMinutes >= 1) {
-    return '${remaining.inMinutes}m ${remaining.inSeconds.remainder(60)}s';
+  if (displayRemaining.inMinutes >= 1) {
+    return '${displayRemaining.inMinutes}m ${displayRemaining.inSeconds.remainder(60)}s';
   }
-  return '${remaining.inSeconds}s';
+  return '${displayRemaining.inSeconds}s';
 }
 
 class AuctionCountdown extends StatefulWidget {

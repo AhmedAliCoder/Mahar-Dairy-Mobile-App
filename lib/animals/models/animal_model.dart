@@ -1,5 +1,18 @@
 import 'dart:convert';
 
+DateTime? _parseDate(dynamic value) {
+  if (value == null) return null;
+  if (value is DateTime) return value;
+  if (value is String) return DateTime.tryParse(value);
+  return null;
+}
+
+num? _parseNum(dynamic value) {
+  if (value == null) return null;
+  if (value is num) return value;
+  return num.tryParse(value.toString());
+}
+
 class AnimalCalf {
   const AnimalCalf({
     required this.gender,
@@ -30,6 +43,99 @@ class AnimalCalf {
     weight: json['weight']?.toString() ?? '',
     health: json['health']?.toString() ?? '',
   );
+}
+
+class AnimalPricePrediction {
+  const AnimalPricePrediction({
+    required this.predictedPrice,
+    required this.modelVersion,
+    this.requestId = '',
+    this.predictionDate,
+    this.confidence,
+  });
+
+  final num predictedPrice;
+  final String modelVersion;
+  final String requestId;
+  final DateTime? predictionDate;
+  final double? confidence;
+
+  factory AnimalPricePrediction.fromJson(Map<String, dynamic> json) {
+    final price = _parseNum(
+          json['aiPredictedPrice'] ?? json['predictedPrice'] ?? json['price'],
+        ) ??
+        0;
+    return AnimalPricePrediction(
+      predictedPrice: price,
+      modelVersion:
+          json['aiModelVersion']?.toString() ??
+          json['modelVersion']?.toString() ??
+          '',
+      requestId: json['requestId']?.toString() ?? '',
+      predictionDate: _parseDate(
+        json['aiPredictionDate'] ?? json['predictionDate'],
+      ),
+      confidence: _parseNum(
+            json['confidence'] ?? json['aiPredictionConfidence'],
+          )
+          ?.toDouble(),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'aiPredictedPrice': predictedPrice,
+    if (modelVersion.isNotEmpty) 'aiModelVersion': modelVersion,
+    if (requestId.isNotEmpty) 'requestId': requestId,
+    if (predictionDate != null)
+      'aiPredictionDate': predictionDate!.toIso8601String(),
+    if (confidence != null) 'confidence': confidence,
+  };
+}
+
+class AnimalHealthPrediction {
+  const AnimalHealthPrediction({
+    required this.predictedHealth,
+    required this.modelVersion,
+    this.requestId = '',
+    this.confidence,
+    this.predictionDate,
+  });
+
+  final String predictedHealth;
+  final String modelVersion;
+  final String requestId;
+  final double? confidence;
+  final DateTime? predictionDate;
+
+  factory AnimalHealthPrediction.fromJson(Map<String, dynamic> json) {
+    final confidenceValue = _parseNum(
+      json['aiHealthConfidence'] ?? json['confidence'],
+    )?.toDouble();
+    return AnimalHealthPrediction(
+      predictedHealth:
+          json['aiPredictedHealth']?.toString() ??
+          json['predictedHealth']?.toString() ??
+          '',
+      modelVersion:
+          json['aiHealthModelVersion']?.toString() ??
+          json['modelVersion']?.toString() ??
+          '',
+      requestId: json['requestId']?.toString() ?? '',
+      confidence: confidenceValue,
+      predictionDate: _parseDate(
+        json['aiHealthPredictionDate'] ?? json['predictionDate'],
+      ),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    if (predictedHealth.isNotEmpty) 'aiPredictedHealth': predictedHealth,
+    if (modelVersion.isNotEmpty) 'aiHealthModelVersion': modelVersion,
+    if (requestId.isNotEmpty) 'requestId': requestId,
+    if (confidence != null) 'aiHealthConfidence': confidence,
+    if (predictionDate != null)
+      'aiHealthPredictionDate': predictionDate!.toIso8601String(),
+  };
 }
 
 class AnimalModel {
@@ -113,6 +219,14 @@ class AnimalModel {
 
   final DateTime? createdAt;
 
+  final num? aiPredictedPrice;
+  final String aiModelVersion;
+  final DateTime? aiPredictionDate;
+  final String aiPredictedHealth;
+  final double? aiHealthConfidence;
+  final String aiHealthModelVersion;
+  final DateTime? aiHealthPredictionDate;
+
   const AnimalModel({
     required this.id,
     required this.ownerId,
@@ -156,6 +270,13 @@ class AnimalModel {
     this.moderationNote = '',
 
     this.createdAt,
+    this.aiPredictedPrice,
+    this.aiModelVersion = '',
+    this.aiPredictionDate,
+    this.aiPredictedHealth = '',
+    this.aiHealthConfidence,
+    this.aiHealthModelVersion = '',
+    this.aiHealthPredictionDate,
   });
 
   // =========================================================
@@ -202,6 +323,13 @@ class AnimalModel {
       videoUrl: '',
 
       createdAt: null,
+      aiPredictedPrice: null,
+      aiModelVersion: '',
+      aiPredictionDate: null,
+      aiPredictedHealth: '',
+      aiHealthConfidence: null,
+      aiHealthModelVersion: '',
+      aiHealthPredictionDate: null,
     );
   }
 

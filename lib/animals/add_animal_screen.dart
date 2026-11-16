@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' as io;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
 import 'package:mahar_dairy_farm/animals/controllers/animal_controller.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
+import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
@@ -21,6 +24,7 @@ class AddAnimalScreen extends StatefulWidget {
 
 class _AddAnimalScreenState extends State<AddAnimalScreen> {
   late AddAnimalController controller;
+  late final AnimalRepository _animalRepository;
 
   String selectedGender = '';
   bool? hasCalves;
@@ -45,11 +49,34 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
   void initState() {
     super.initState();
 
+    _animalRepository = widget.animalRepository ?? AnimalRepository.instance;
     controller = AddAnimalController();
+    controller.animalType.addListener(_schedulePricePrediction);
+    controller.breed.addListener(_schedulePricePrediction);
+    controller.age.addListener(_schedulePricePrediction);
+    controller.weight.addListener(_schedulePricePrediction);
+    controller.city.addListener(_schedulePricePrediction);
+    controller.animalType.addListener(_scheduleHealthPrediction);
+    controller.breed.addListener(_scheduleHealthPrediction);
+    controller.age.addListener(_scheduleHealthPrediction);
+    controller.weight.addListener(_scheduleHealthPrediction);
+    controller.city.addListener(_scheduleHealthPrediction);
   }
 
   @override
   void dispose() {
+    _predictionDebounce?.cancel();
+    _healthPredictionDebounce?.cancel();
+    controller.animalType.removeListener(_schedulePricePrediction);
+    controller.breed.removeListener(_schedulePricePrediction);
+    controller.age.removeListener(_schedulePricePrediction);
+    controller.weight.removeListener(_schedulePricePrediction);
+    controller.city.removeListener(_schedulePricePrediction);
+    controller.animalType.removeListener(_scheduleHealthPrediction);
+    controller.breed.removeListener(_scheduleHealthPrediction);
+    controller.age.removeListener(_scheduleHealthPrediction);
+    controller.weight.removeListener(_scheduleHealthPrediction);
+    controller.city.removeListener(_scheduleHealthPrediction);
     controller.dispose();
 
     for (final calf in calfControllers) {
@@ -88,7 +115,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
     _predictionDebounce = Timer(const Duration(milliseconds: 650), () async {
       try {
-        final prediction = await AnimalRepository.instance.predictAnimalPrice(
+        final prediction = await _animalRepository.predictAnimalPrice(
           animalType: animalType,
           breed: breed,
           age: age,
@@ -147,15 +174,14 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
       const Duration(milliseconds: 650),
       () async {
         try {
-          final prediction = await AnimalRepository.instance
-              .predictAnimalHealth(
-                animalType: animalType,
-                breed: breed,
-                age: age,
-                weight: weight,
-                location: location,
-                requestId: correlationId,
-              );
+          final prediction = await _animalRepository.predictAnimalHealth(
+            animalType: animalType,
+            breed: breed,
+            age: age,
+            weight: weight,
+            location: location,
+            requestId: correlationId,
+          );
           if (!mounted ||
               requestId != _healthPredictionRequestId ||
               prediction.requestId != correlationId) {

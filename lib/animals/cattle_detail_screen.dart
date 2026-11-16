@@ -16,10 +16,17 @@ import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 import 'package:readmore/readmore.dart';
 import 'package:video_player/video_player.dart';
 
+typedef AnimalLoader = Future<AnimalModel> Function(String animalId);
+
 class CattleDetailScreen extends StatefulWidget {
-  const CattleDetailScreen({super.key, this.animal});
+  const CattleDetailScreen({
+    super.key,
+    this.animal,
+    this.loadAnimal,
+  });
 
   final AnimalModel? animal;
+  final AnimalLoader? loadAnimal;
 
   @override
   State<CattleDetailScreen> createState() => _CattleDetailScreenState();
@@ -54,7 +61,7 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
       _errorMessage = null;
     });
     try {
-      final animal = await AnimalRepository.instance.getAnimal(animalId);
+      final animal = await (widget.loadAnimal ?? AnimalRepository.instance.getAnimal)(animalId);
       if (!mounted) return;
       setState(() {
         _animal = animal;
