@@ -9,6 +9,7 @@ import {
 } from '../middleware/animal-upload.js';
 import { config } from '../config.js';
 import { minimumNextBid, requiredBidIncrement } from '../auction.js';
+import { predictAnimalHealth, predictAnimalPrice } from '../price-prediction.js';
 
 const animalTypes = new Set(['Cow', 'Buffalo', 'Goat', 'Sheep']);
 const saleTypes = new Set(['auction', 'fixed']);
@@ -81,6 +82,22 @@ function asyncRoute(handler) {
 
 function string(value) {
   return typeof value === 'string' ? value.trim() : '';
+}
+
+function pricePredictionInput(body = {}) {
+  const animalType = string(body.animalType || body.animal_type);
+  const breed = string(body.breed);
+  const age = string(body.age ?? body.ageYears ?? body.age_years ?? body.ageYear ?? '');
+  const weight = string(body.weight ?? body.weightKg ?? body.weight_kg ?? body.weightKg ?? '');
+  const location = string(body.location || body.city || body.area);
+
+  if (!animalType) throw httpError(400, 'animalType is required.');
+  if (!breed) throw httpError(400, 'breed is required.');
+  if (!age) throw httpError(400, 'age is required.');
+  if (!weight) throw httpError(400, 'weight is required.');
+  if (!location) throw httpError(400, 'location is required.');
+
+  return { animalType, breed, age, weight, location };
 }
 
 function price(value, label, { optional = false, allowZero = false } = {}) {
@@ -274,7 +291,7 @@ export function createAnimalRouter({
     console.info('Animal price prediction request:', { requestId, ...input });
     let prediction;
     try {
-      prediction = await pricePredictor({ ...input, requestId });
+      prediction = await predictAnimalPrice({ ...input, requestId });
     } catch (error) {
       if (error.code === 'MODEL_INPUT_ERROR') {
         throw httpError(422, error.message);
@@ -303,7 +320,7 @@ export function createAnimalRouter({
     const requestId = string(request.body?.requestId).slice(0, 100) || 'unspecified';
     let prediction;
     try {
-      prediction = await healthPredictor({ ...input, requestId });
+      prediction = await predictAnimalHealth({ ...input, requestId });
     } catch (error) {
       if (error.code === 'MODEL_INPUT_ERROR') {
         throw httpError(422, error.message);

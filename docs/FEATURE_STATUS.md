@@ -7,7 +7,7 @@ Audited 2026-10-19 against the canonical `server/` API. The deprecated
 |---|---|---|---|---|---|
 | Registration and login | Forms call the REST API; secure local token storage | bcrypt password hashes, JWT, auth rate limit | users table and uniqueness indexes | API mocked tests pass; live database is not configured | Implemented but not fully verified |
 | Email verification and password reset | Verification/reset screens and API calls | Code issue/verify/reset routes; SMTP optional | Hashed, expiring email codes | SMTP delivery and live DB not verified | Implemented but not fully verified |
-| Logout/session revocation | Flutter removes the locally stored token | No logout/revocation endpoint or refresh-token rotation | No revocable session table | A copied access token remains valid until expiry (default 7 days) | Partially implemented |
+| Logout/session revocation | Flutter requests remote revocation, then always clears local credentials | Authenticated logout endpoint revokes the current token; refresh-token rotation is not implemented | Hashed token revocation table with expiry index | Mocked API tests cover revoked tokens on required and optional auth paths; live database is not configured | Partially implemented |
 | Owner/Admin authorization | Owner navigation and user/animal administration screens | Signed `admin` role checked on privileged endpoints | `users.role` constrained to `user`/`admin` | Owner seed CLI; no public role escalation | Implemented but not fully verified |
 | Seller/Buyer role distinction | Shared User UI | Public registrations create `user`; no separate seller/buyer authorization | No separate seller/buyer roles | UI intent is not enforceable as a distinct role | Missing |
 | Animal listing and media | Add form, listing/detail screens, search/filter, four-extra-image selection | Create, list, read, edit, submit, moderate, delete; MIME and signature validation | animals and animal_media; ownership and media constraints | Local disk storage only; live PostgreSQL and device upload not verified | Implemented but not fully verified |
@@ -34,7 +34,8 @@ remain unimplemented on the server.
   separate CLI operation.
 - Admin-only routes authenticate and authorize on the server.
 - Password-reset and verification codes are stored hashed and expire.
-- Access tokens are signed JWTs; logout currently clears only local storage.
+- Access tokens are signed JWTs; logout revokes the current token server-side and
+  clears local storage. Other active sessions remain valid until expiry.
 - Uploaded media is stored on the API server's local filesystem. Production
   object storage and retention/cleanup policy are unconfigured.
 - Public animal/bid responses should not reveal user UUIDs or bidder names;

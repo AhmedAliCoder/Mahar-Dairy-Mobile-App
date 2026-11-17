@@ -103,12 +103,21 @@ class AuthenticationRepository {
     }
   }
 
-  Future<void> logout() async {
-    await TokenStorage.clear();
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.remove('userId');
-    await preferences.remove('role');
-    await preferences.remove('isLoggedIn');
+  Future<bool> logout() async {
+    var remotelyRevoked = false;
+    try {
+      await ApiClient.post('auth/logout', const {}, authenticated: true);
+      remotelyRevoked = true;
+    } on ApiException {
+      // Local sign-out must still complete when the API cannot revoke the token.
+    } finally {
+      await TokenStorage.clear();
+      final preferences = await SharedPreferences.getInstance();
+      await preferences.remove('userId');
+      await preferences.remove('role');
+      await preferences.remove('isLoggedIn');
+    }
+    return remotelyRevoked;
   }
 
   Future<void> _saveSessionIfPresent(Map<String, dynamic> response) async {

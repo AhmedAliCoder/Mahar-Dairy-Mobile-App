@@ -50,6 +50,9 @@ const statements = [];
 const pool = {
   async query(sql, parameters = []) {
     statements.push({ sql, parameters });
+    if (sql.trim().startsWith('SELECT 1 FROM revoked_access_tokens')) {
+      return { rows: [] };
+    }
     if (sql.includes('FROM animals a')) {
       if (sql.includes('WHERE a.id = $1')) {
         const status = parameters[0] === animalRow('pending').id

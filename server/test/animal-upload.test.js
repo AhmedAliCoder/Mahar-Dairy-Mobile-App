@@ -23,6 +23,9 @@ let transactionCommands = [];
 
 const pool = {
   async query(sql) {
+    if (sql.trim().startsWith('SELECT 1 FROM revoked_access_tokens')) {
+      return { rows: [] };
+    }
     if (sql.includes('SELECT a.owner_id, a.status')) {
       return { rows: [{ owner_id: sellerId, status: 'pending' }] };
     }

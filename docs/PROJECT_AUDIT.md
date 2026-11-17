@@ -96,9 +96,9 @@ configured in this worktree.
   client. Access tokens are stored by `flutter_secure_storage`; old plaintext
   token preferences are removed. The splash flow verifies the token using
   `/api/auth/me` and gets the role from the server instead of trusting cached
-  preferences. Authenticated 401 responses clear the local token. Log out
-  clears the token locally; a token already copied off-device remains usable
-  until its JWT expires (currently seven days).
+  preferences. Authenticated 401 responses clear the local token. Logout
+  revokes the current token server-side and clears local credentials; other
+  active sessions remain usable until they expire (currently seven days).
 - Profile reads/updates use `/api/auth/me` and `/api/users/me` with bearer auth.
 - Auth and admin-role behavior pass the server's mocked-pool tests and the
   Flutter test/analyzer check; live Flutter-to-Neon verification is still

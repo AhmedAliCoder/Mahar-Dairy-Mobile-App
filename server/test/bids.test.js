@@ -24,6 +24,9 @@ let highestBid = null;
 const pool = {
   async query(sql, parameters = []) {
     statements.push({ sql, parameters });
+    if (sql.trim().startsWith('SELECT 1 FROM revoked_access_tokens')) {
+      return { rows: [] };
+    }
     if (sql.includes('FROM animals WHERE id = $1')) {
       return {
         rows: [{

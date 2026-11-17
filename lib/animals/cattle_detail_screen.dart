@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 import 'package:mahar_dairy_farm/animals/widgets/bid_list_box.dart';
@@ -96,6 +97,9 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
     _videoController?.dispose();
     super.dispose();
   }
+
+  String _formatPrice(num value) =>
+      'Rs. ${NumberFormat('#,##0.##', 'en_US').format(value)}';
 
   Future<void> _chatWithSeller() async {
     if (_animal == null) return;
@@ -293,6 +297,81 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                       )
                     else
                       const Center(child: CircularProgressIndicator()),
+                  ],
+                  if (animal.aiPredictedPrice != null ||
+                      animal.aiPredictedHealth.isNotEmpty) ...[
+                    const SizedBox(height: TSizes.spaceBtwItems),
+                    const TSectionHeading(
+                      title: 'AI Price Prediction',
+                      showActionButton: false,
+                    ),
+                    const SizedBox(height: TSizes.spaceBtwItems / 2),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(TSizes.md),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade50,
+                        border: Border.all(color: Colors.green.shade300),
+                        borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (animal.aiPredictedPrice != null)
+                            Text(
+                              'Predicted price: ${_formatPrice(animal.aiPredictedPrice!)}',
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          Text(
+                            'Seller asking price: ${_formatPrice(num.tryParse(animal.salePrice) ?? 0)}',
+                          ),
+                          if (animal.aiPredictionDate != null)
+                            Text(
+                              'Prediction date: ${DateFormat('dd MMM yyyy').format(animal.aiPredictionDate!)}',
+                            ),
+                          if (animal.aiModelVersion.isNotEmpty)
+                            Text('Model: ${animal.aiModelVersion}'),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: TSizes.spaceBtwItems),
+                    const TSectionHeading(
+                      title: 'AI Health Prediction',
+                      showActionButton: false,
+                    ),
+                    const SizedBox(height: TSizes.spaceBtwItems / 2),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(TSizes.md),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.shade50,
+                        border: Border.all(color: Colors.blue.shade300),
+                        borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (animal.aiPredictedHealth.isNotEmpty)
+                            Text(
+                              'Predicted health: ${animal.aiPredictedHealth}',
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          if (animal.health.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            const Text('Seller-reported health'),
+                            Text(animal.health),
+                          ],
+                          if (animal.aiHealthConfidence != null)
+                            Text(
+                              'Model probability: ${((animal.aiHealthConfidence! * 100).round())}%',
+                            ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'This AI-generated estimate is informational and does not replace a veterinary examination.',
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                   const SizedBox(height: TSizes.spaceBtwItems),
                   const TSectionHeading(

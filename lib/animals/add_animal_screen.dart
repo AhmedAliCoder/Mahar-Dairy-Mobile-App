@@ -248,12 +248,17 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                 fontWeight: FontWeight.bold,
               ),
             )
-          else if (_pricePredictionError != null)
+          else if (_pricePredictionError != null) ...[
             Text(
               'Prediction unavailable: $_pricePredictionError. You can still add this animal.',
               style: const TextStyle(color: Colors.black87),
-            )
-          else
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: _schedulePricePrediction,
+              child: const Text('Retry prediction'),
+            ),
+          ] else
             const Text(
               'Enter animal type, breed, age, weight, and a supported city to get an estimate.',
             ),
@@ -1116,6 +1121,8 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
               SizedBox(height: TSizes.sm),
 
               buildTextField(controller: controller.breed, label: 'Breed'),
+              _pricePredictionCard(),
+              _healthPredictionCard(),
 
               // =================================================
               // GENDER
@@ -1131,7 +1138,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
               // =================================================
               buildTextField(
                 controller: controller.age,
-                label: 'Age',
+                label: 'Age (Years)',
                 keyboardType: TextInputType.number,
               ),
 
@@ -1152,7 +1159,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
               buildTextField(
                 controller: controller.weight,
-                label: 'Weight',
+                label: 'Weight (Kg)',
                 keyboardType: TextInputType.number,
               ),
 
@@ -1285,7 +1292,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
               // =================================================
               sectionTitle('Location'),
 
-              buildTextField(controller: controller.city, label: 'Address'),
+              buildTextField(controller: controller.city, label: 'City / Location'),
 
               // =================================================
               // DESCRIPTION

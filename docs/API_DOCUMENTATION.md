@@ -22,6 +22,7 @@ send `Authorization: Bearer <access-token>`. Do not run the deprecated
 | POST | `/api/auth/resend-verification` | No | Resend a verification code |
 | POST | `/api/auth/forgot-password` | No | Request a password-reset code |
 | POST | `/api/auth/reset-password` | No | Replace password using a valid code |
+| POST | `/api/auth/logout` | Yes | Revoke the current access token |
 | GET | `/api/auth/me` | Yes | Read the authenticated profile |
 | PATCH | `/api/users/me` | Yes | Update the authenticated profile |
 | GET | `/api/users` | Admin | List users |
@@ -29,6 +30,8 @@ send `Authorization: Bearer <access-token>`. Do not run the deprecated
 
 Public registration always assigns the `user` role. Create the first Owner/Admin
 with the protected `npm run seed:owner` CLI command.
+Logout stores only a SHA-256 hash of the current token. Authenticated requests
+check the revocation table, and expired revocation records are pruned on logout.
 
 ## Admin reporting
 
@@ -75,6 +78,7 @@ own bidder identity.
   endpoints are currently registered in the canonical API.
 - Media URLs reference local API-server disk storage; configure durable storage
   and a public base URL before production.
-- Access tokens last seven days by default; server-side logout/revocation and
-  refresh-token rotation are not implemented.
+- Access tokens last seven days by default. Logout revokes the current token;
+  refresh-token rotation and revoking all of a user's other sessions are not
+  implemented.
 - See `server/.env.example` for variable names and `README.md` for setup.

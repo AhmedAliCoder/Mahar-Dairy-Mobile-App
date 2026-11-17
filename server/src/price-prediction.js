@@ -295,3 +295,25 @@ export function createPricePredictor({
 }
 
 export const predictAnimalPrice = createPricePredictor();
+
+export function createHealthPredictor({
+  serviceUrl = configuredServiceUrl(),
+  fetchImpl = fetch,
+  timeoutMs = 15_000,
+} = {}) {
+  const predictor = createPricePredictor({ serviceUrl, fetchImpl, timeoutMs });
+  return async (input) => {
+    const result = await predictor(input);
+    if (
+      typeof result.predictedHealth !== 'string' ||
+      !result.predictedHealth.trim() ||
+      (result.confidence !== null &&
+        (!Number.isFinite(result.confidence) || result.confidence < 0 || result.confidence > 1))
+    ) {
+      throw new PricePredictionError('AI model returned an invalid health prediction.');
+    }
+    return result;
+  };
+}
+
+export const predictAnimalHealth = createHealthPredictor();

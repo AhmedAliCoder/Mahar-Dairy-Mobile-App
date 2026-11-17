@@ -145,6 +145,14 @@ def predict(payload):
         columns=health_model.feature_names_in_,
     )
     predicted_health = health_model.predict(health_frame)[0]
+    predicted_health_label = label_encoders["Health_Condition"].inverse_transform(
+        [predicted_health]
+    )[0]
+    health_confidence = None
+    if hasattr(health_model, "predict_proba"):
+        probabilities = health_model.predict_proba(health_frame)[0]
+        if len(probabilities) > 0:
+            health_confidence = float(max(probabilities))
     price_features = {
         **features,
         "Health_Condition_Encoded": predicted_health,
@@ -163,11 +171,15 @@ def predict(payload):
             "requestId": request_id,
             "modelVersion": MODEL_VERSION,
             "predictedPrice": round(predicted_price, 2),
+            "predictedHealth": predicted_health_label,
+            "confidence": health_confidence,
         }),
         file=sys.stderr,
     )
     return {
         "predictedPrice": round(predicted_price, 2),
+        "predictedHealth": predicted_health_label,
+        "confidence": health_confidence,
         "modelVersion": MODEL_VERSION,
         "requestId": request_id,
     }

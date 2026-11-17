@@ -160,8 +160,18 @@ class UserSettingsScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: () async {
-                        await AuthenticationRepository.instance.logout();
+                        final remotelyRevoked =
+                            await AuthenticationRepository.instance.logout();
                         if (!context.mounted) return;
+                        if (!remotelyRevoked) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Could not confirm server revocation; this token may remain valid until it expires.',
+                              ),
+                            ),
+                          );
+                        }
                         Navigator.pushAndRemoveUntil(
                           context,
                           MaterialPageRoute(

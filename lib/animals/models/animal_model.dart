@@ -392,6 +392,16 @@ class AnimalModel {
 
       // Created
       'createdAt': createdAt?.toIso8601String(),
+      if (aiPredictedPrice != null) 'aiPredictedPrice': aiPredictedPrice,
+      if (aiModelVersion.isNotEmpty) 'aiModelVersion': aiModelVersion,
+      if (aiPredictionDate != null)
+        'aiPredictionDate': aiPredictionDate!.toIso8601String(),
+      if (aiPredictedHealth.isNotEmpty) 'aiPredictedHealth': aiPredictedHealth,
+      if (aiHealthConfidence != null) 'aiHealthConfidence': aiHealthConfidence,
+      if (aiHealthModelVersion.isNotEmpty)
+        'aiHealthModelVersion': aiHealthModelVersion,
+      if (aiHealthPredictionDate != null)
+        'aiHealthPredictionDate': aiHealthPredictionDate!.toIso8601String(),
     };
   }
 
@@ -493,6 +503,13 @@ class AnimalModel {
     // Return Model
     // ---------------------------------------------------------
 
+    final aiPredictedPrice = _parseNum(
+      json['aiPredictedPrice'] ?? json['predictedPrice'] ?? json['price'],
+    );
+    final aiHealthConfidence = _parseNum(
+      json['aiHealthConfidence'] ?? json['confidence'],
+    )?.toDouble();
+
     return AnimalModel(
       id: json['id']?.toString() ?? '',
       ownerId: json['ownerId']?.toString() ?? '',
@@ -545,6 +562,20 @@ class AnimalModel {
 
       // Created
       createdAt: parsedCreatedAt,
+      aiPredictedPrice: aiPredictedPrice,
+      aiModelVersion: json['aiModelVersion']?.toString() ?? '',
+      aiPredictionDate: _parseDate(
+        json['aiPredictionDate'] ?? json['predictionDate'],
+      ),
+      aiPredictedHealth:
+          json['aiPredictedHealth']?.toString() ??
+          json['predictedHealth']?.toString() ??
+          '',
+      aiHealthConfidence: aiHealthConfidence,
+      aiHealthModelVersion: json['aiHealthModelVersion']?.toString() ?? '',
+      aiHealthPredictionDate: _parseDate(
+        json['aiHealthPredictionDate'] ?? json['predictionDate'],
+      ),
     );
   }
 
@@ -595,6 +626,13 @@ class AnimalModel {
     String? moderationNote,
 
     DateTime? createdAt,
+    num? aiPredictedPrice,
+    String? aiModelVersion,
+    DateTime? aiPredictionDate,
+    String? aiPredictedHealth,
+    double? aiHealthConfidence,
+    String? aiHealthModelVersion,
+    DateTime? aiHealthPredictionDate,
   }) {
     return AnimalModel(
       id: id ?? this.id,
@@ -640,6 +678,14 @@ class AnimalModel {
       moderationNote: moderationNote ?? this.moderationNote,
 
       createdAt: createdAt ?? this.createdAt,
+      aiPredictedPrice: aiPredictedPrice ?? this.aiPredictedPrice,
+      aiModelVersion: aiModelVersion ?? this.aiModelVersion,
+      aiPredictionDate: aiPredictionDate ?? this.aiPredictionDate,
+      aiPredictedHealth: aiPredictedHealth ?? this.aiPredictedHealth,
+      aiHealthConfidence: aiHealthConfidence ?? this.aiHealthConfidence,
+      aiHealthModelVersion: aiHealthModelVersion ?? this.aiHealthModelVersion,
+      aiHealthPredictionDate:
+          aiHealthPredictionDate ?? this.aiHealthPredictionDate,
     );
   }
 }

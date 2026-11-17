@@ -38,8 +38,13 @@ storage.
 
 References animal and bidder; positive amount and timestamp are stored for
 history. The index orders bids by listing, amount descending, and creation time.
-Auction closure/order tables and payment/dispute/notification tables do not yet
-exist in the canonical schema.
+
+### `revoked_access_tokens` — migration 009
+
+Stores a SHA-256 hash of each logged-out access token and its expiry, never the
+token itself. The API checks this table during authentication and removes
+expired entries on subsequent logout requests; the primary key supports token
+lookups and the expiry index supports cleanup.
 
 ## Bootstrap snapshot
 

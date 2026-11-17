@@ -4,7 +4,7 @@ import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import path from 'node:path';
-import { authenticate, createAccessToken, createEmailCode, hashEmailCode, isEmailCodeValid, optionalAuthenticate, requireRole } from './auth.js';
+import { createAccessToken, createAuthMiddleware, createEmailCode, hashEmailCode, isEmailCodeValid, requireRole } from './auth.js';
 import { config } from './config.js';
 import { demoAccountsEnabled, isSeededDemoAccount } from './demo-accounts.js';
 import { sendCodeEmail } from './email.js';
@@ -55,6 +55,7 @@ export function createApp({
   if (!pool) {
     throw new Error('A PostgreSQL pool is required.');
   }
+  const { authenticate, optionalAuthenticate } = createAuthMiddleware({ pool });
 
   const app = express();
   app.disable('x-powered-by');
@@ -403,6 +404,25 @@ export function createApp({
       } finally {
         client.release();
       }
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.post('/api/auth/logout', authenticate, async (req, res, next) => {
+    try {
+      await pool.query(
+        `WITH expired_tokens AS (
+           DELETE FROM revoked_access_tokens
+           WHERE expires_at <= NOW()
+           RETURNING token_hash
+         )
+         INSERT INTO revoked_access_tokens (token_hash, expires_at)
+         VALUES ($1, to_timestamp($2))
+         ON CONFLICT (token_hash) DO NOTHING`,
+        [req.accessTokenHash, req.auth.exp],
+      );
+      return res.json({ message: 'You have been signed out.' });
     } catch (error) {
       return next(error);
     }

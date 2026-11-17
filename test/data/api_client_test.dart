@@ -111,6 +111,34 @@ void main() {
   });
 
   test(
+    'logout sends an authenticated POST to revoke the current session',
+    () async {
+      late http.Request sentRequest;
+      useTokenReader(() async => 'saved-session-token');
+      useClient(
+        MockClient((request) async {
+          sentRequest = request;
+          return http.Response(
+            jsonEncode({'message': 'You have been signed out.'}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+
+      await ApiClient.post('auth/logout', const {}, authenticated: true);
+
+      expect(sentRequest.method, 'POST');
+      expect(sentRequest.url.path, '/api/auth/logout');
+      expect(
+        sentRequest.headers['authorization'],
+        'Bearer saved-session-token',
+      );
+      expect(jsonDecode(sentRequest.body), isEmpty);
+    },
+  );
+
+  test(
     'login surfaces a JSON authentication error with its HTTP status',
     () async {
       useClient(

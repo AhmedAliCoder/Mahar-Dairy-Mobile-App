@@ -18,6 +18,9 @@ let baseUrl;
 
 const pool = {
   async query(sql) {
+    if (sql.trim().startsWith('SELECT 1 FROM revoked_access_tokens')) {
+      return { rows: [] };
+    }
     if (sql.includes('FROM animal_media m')) {
       return { rows: [{ owner_id: ownerId, status }] };
     }

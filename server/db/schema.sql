@@ -229,3 +229,11 @@ CREATE TABLE IF NOT EXISTS animal_purchases (
 
 CREATE INDEX IF NOT EXISTS animal_purchases_seller_confirmed_idx
     ON animal_purchases (seller_id, confirmed_at DESC);
+
+CREATE TABLE IF NOT EXISTS revoked_access_tokens (
+    token_hash CHAR(64) PRIMARY KEY,
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS revoked_access_tokens_expires_at_idx
+    ON revoked_access_tokens (expires_at);

@@ -10,9 +10,19 @@ let server;
 let baseUrl;
 let user;
 const password = 'correct-horse-battery-staple';
+const revokedTokens = new Set();
 
 const pool = {
   async query(sql, parameters = []) {
+    if (sql.trim().startsWith('SELECT 1 FROM revoked_access_tokens')) {
+      return {
+        rows: revokedTokens.has(parameters[0]) ? [{ '?column?': 1 }] : [],
+      };
+    }
+    if (sql.includes('INSERT INTO revoked_access_tokens')) {
+      revokedTokens.add(parameters[0]);
+      return { rows: [] };
+    }
     if (sql.includes('AS total_users')) {
       return {
         rows: [{
@@ -176,4 +186,33 @@ test('profile endpoint rejects an invalid bearer token', async () => {
   const response = await request('/api/auth/me', null, 'invalid-token');
 
   assert.equal(response.status, 401);
+});
+
+test('logout revokes the access token for required and optional authentication', async () => {
+  const login = await request('/api/auth/login', {
+    email: 'user@example.com',
+    password,
+  });
+  const { token } = await login.json();
+  const otherLogin = await request('/api/auth/login', {
+    email: 'user@example.com',
+    password,
+  });
+  const { token: otherToken } = await otherLogin.json();
+  assert.notEqual(otherToken, token);
+
+  const logout = await request('/api/auth/logout', {}, token);
+
+  assert.equal(logout.status, 200);
+  assert.deepEqual(await logout.json(), { message: 'You have been signed out.' });
+  const [revokedTokenHash] = revokedTokens;
+  assert.match(revokedTokenHash, /^[a-f0-9]{64}$/);
+  assert.notEqual(revokedTokenHash, token);
+
+  const profile = await request('/api/auth/me', null, token);
+  const otherProfile = await request('/api/auth/me', null, otherToken);
+  const media = await request('/uploads/not-a-valid-file', null, token);
+  assert.equal(profile.status, 401);
+  assert.equal(otherProfile.status, 200);
+  assert.equal(media.status, 401);
 });
