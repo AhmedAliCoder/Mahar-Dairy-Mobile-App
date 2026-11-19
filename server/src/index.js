@@ -2,13 +2,18 @@ import { createApp } from './app.js';
 import { config } from './config.js';
 import { pool } from './db.js';
 import { demoAccountsEnabled, seedDemoAccounts } from './demo-accounts.js';
+import { createNotificationService } from './notifications.js';
+import { startAuctionFinalizer } from './auction-finalizer.js';
 import { runMigrations } from '../scripts/migrate.js';
 
-const app = createApp({ pool });
+const notificationService = createNotificationService({ pool });
+const app = createApp({ pool, notificationService });
 let stopPricePredictionService = async () => {};
+let stopAuctionFinalizer = () => {};
 
 async function start() {
   await runMigrations(pool);
+  stopAuctionFinalizer = startAuctionFinalizer({ pool, notificationService });
 
   if (demoAccountsEnabled()) {
     await seedDemoAccounts(pool);
@@ -31,6 +36,7 @@ async function start() {
     server.close(async (error) => {
       try {
         await stopPricePredictionService();
+        stopAuctionFinalizer();
       } finally {
         await pool.end();
       }
@@ -49,7 +55,11 @@ start().catch(async (error) => {
   console.error('API failed to start:', error);
   process.exitCode = 1;
   try {
-    await Promise.all([stopPricePredictionService(), pool.end()]);
+    await Promise.all([
+      stopPricePredictionService(),
+      Promise.resolve(stopAuctionFinalizer()),
+      pool.end(),
+    ]);
   } catch (shutdownError) {
     console.error('API startup cleanup failed:', shutdownError);
     process.exitCode = 1;

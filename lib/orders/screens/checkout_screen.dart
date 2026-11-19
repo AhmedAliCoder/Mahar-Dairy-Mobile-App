@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
-import 'package:mahar_dairy_farm/orders/repositories/order_repository.dart';
-import 'package:mahar_dairy_farm/user/screens/user_order_screen_widgets/user_order_screen.dart';
+import 'package:mahar_dairy_farm/orders/repositories/payment_repository.dart';
+import 'package:mahar_dairy_farm/orders/screens/demo_payment_screen.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
@@ -24,7 +24,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _addressController = TextEditingController();
   final _notesController = TextEditingController();
 
-  String _selectedPaymentMethod = 'cod';
+  String _selectedPaymentMethod = 'jazzcash_demo';
   bool _isPlacingOrder = false;
 
   @override
@@ -56,47 +56,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     setState(() => _isPlacingOrder = true);
 
     try {
-      final order = await OrderRepository.instance.createOrder(
+      final payment = await PaymentRepository.instance.createForAnimal(
         animalId: widget.animal.id,
+        method: _selectedPaymentMethod,
         shippingName: _nameController.text.trim(),
         shippingPhone: _phoneController.text.trim(),
         shippingCity: _cityController.text.trim(),
         shippingAddress: _addressController.text.trim(),
         notes: _notesController.text.trim(),
-        paymentMethod: _selectedPaymentMethod,
       );
 
       if (!mounted) return;
-
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder:
-            (ctx) => AlertDialog(
-              icon: const Icon(
-                Icons.check_circle,
-                color: Colors.green,
-                size: 54,
-              ),
-              title: const Text('Order Request Placed'),
-              content: Text(
-                'Your order for ${widget.animal.animalType} (${widget.animal.breed}) is pending payment on inspection/delivery.\n\nOrder ID: ${order.id}',
-                textAlign: TextAlign.center,
-              ),
-              actions: [
-                ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                        builder: (_) => const UserOrderScreen(),
-                      ),
-                    );
-                  },
-                  child: const Text('View My Orders'),
-                ),
-              ],
-            ),
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => DemoPaymentScreen(initialPayment: payment),
+        ),
       );
     } catch (e) {
       if (!mounted) return;
@@ -275,23 +250,45 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const SizedBox(height: TSizes.spaceBtwItems),
 
               RadioListTile<String>(
+                value: 'jazzcash_demo',
+                groupValue: _selectedPaymentMethod,
+                onChanged:
+                    (val) => setState(() => _selectedPaymentMethod = val!),
+                title: const Text('JazzCash DEMO'),
+                secondary: const Icon(Icons.account_balance_wallet_outlined),
+              ),
+              RadioListTile<String>(
+                value: 'easypaisa_demo',
+                groupValue: _selectedPaymentMethod,
+                onChanged:
+                    (val) => setState(() => _selectedPaymentMethod = val!),
+                title: const Text('Easypaisa DEMO'),
+                secondary: const Icon(Icons.account_balance_wallet_outlined),
+              ),
+              RadioListTile<String>(
                 value: 'cod',
                 groupValue: _selectedPaymentMethod,
                 onChanged:
                     (val) => setState(() => _selectedPaymentMethod = val!),
                 title: const Text('Cash on Delivery (COD) / Pay on Inspection'),
                 subtitle: const Text(
-                  'Inspect animal at delivery and pay the driver directly',
+                  'Pay the seller directly at delivery or inspection.',
                 ),
                 secondary: const Icon(
                   Icons.local_shipping,
                   color: TColors.primaryColor,
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: Text(
-                  'Payment is not collected in the app. Payment remains pending until paid directly to the seller at delivery or inspection.',
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(TSizes.md),
+                decoration: BoxDecoration(
+                  color: Colors.amber.shade50,
+                  borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
+                  border: Border.all(color: Colors.amber.shade800),
+                ),
+                child: const Text(
+                  'DEMO PAYMENT ONLY. No real money is moved. Never enter card or bank credentials, PINs, or OTPs. COD is settled directly with the seller; the app does not collect it.',
                 ),
               ),
 

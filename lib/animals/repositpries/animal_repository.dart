@@ -317,14 +317,16 @@ class AnimalRepository {
     int limit = 50,
     int offset = 0,
     bool publicOnly = true,
+    bool mine = false,
   }) async {
     try {
-      final effectiveStatus = publicOnly ? 'approved' : status;
+      final effectiveStatus = publicOnly && !mine ? 'approved' : status;
       final queryParameters = <String, String>{
         if (effectiveStatus != null && effectiveStatus.isNotEmpty)
           'status': effectiveStatus,
         if (saleType != null && saleType.isNotEmpty) 'saleType': saleType,
         if (type != null && type.isNotEmpty) 'type': type,
+        if (mine) 'mine': 'true',
         if (search != null && search.isNotEmpty) 'search': search,
         'limit': limit.toString(),
         'offset': offset.toString(),

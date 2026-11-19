@@ -30,6 +30,14 @@ const pool = {
           total_animals: '8',
           pending_animals: '2',
           approved_animals: '5',
+          total_orders: '6',
+          pending_orders: '2',
+          paid_orders: '1',
+          completed_orders: '2',
+          demo_payments: '4',
+          paid_payments: '3',
+          paid_amount: '125000.00',
+          total_bids: '12',
         }],
       };
     }
@@ -155,6 +163,9 @@ test('admin dashboard stats require an admin token and return live listing count
   assert.deepEqual(await response.json(), {
     users: { total: 4 },
     animals: { total: 8, pending: 2, approved: 5 },
+    orders: { total: 6, pending: 2, paid: 1, completed: 2 },
+    payments: { demo: 4, paid: 3, amount: 125000 },
+    auctions: { bids: 12 },
   });
 });
 

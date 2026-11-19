@@ -11,22 +11,21 @@ Audited 2026-10-19 against the canonical `server/` API. The deprecated
 | Owner/Admin authorization | Owner navigation and user/animal administration screens | Signed `admin` role checked on privileged endpoints | `users.role` constrained to `user`/`admin` | Owner seed CLI; no public role escalation | Implemented but not fully verified |
 | Seller/Buyer role distinction | Shared User UI | Public registrations create `user`; no separate seller/buyer authorization | No separate seller/buyer roles | UI intent is not enforceable as a distinct role | Missing |
 | Animal listing and media | Add form, listing/detail screens, search/filter, four-extra-image selection | Create, list, read, edit, submit, moderate, delete; MIME and signature validation | animals and animal_media; ownership and media constraints | Local disk storage only; live PostgreSQL and device upload not verified | Implemented but not fully verified |
-| Listing lifecycle | Status shown in listing/admin flows | draft, pending, approved, rejected, suspended, sold, closed | Status check constraint | Approval permissions tested with mocked DB | Implemented but not fully verified |
-| Admin dashboard | Counts rendered from authenticated API, with retry/error state | Protected aggregate counts for users and animals | Queries users and animals | Sales, orders, payments, and complaint metrics do not exist | Partially implemented |
-| Auction bid history and bidding | Bid history and bid submission on auction detail | Auth required for submissions; row lock; owner/status/time/increment checks | bids table and index in migration 003 | Mocked tests cover auth, starting price and increment; live DB unverified | Implemented but not fully verified |
-| Auction completion/winner selection | No completed-auction workflow | No close/finalize job or winner-order workflow | No auction result/order relationship | Bids alone do not settle an auction | Missing |
-| Direct purchase, orders, payments, payouts | Order screens exist but are not API-backed | No canonical order or payment routes | No canonical order/payment tables | Legacy `backend/` routes are deprecated and incompatible | Missing |
-| Chat, complaints, notifications | Unavailable notices; no sample records shown | No canonical routes | No canonical tables | Do not use legacy API as a production substitute | Missing |
-| Price or health ML | No backed prediction flow | No prediction API or model service | No prediction history | No dataset or trained model found; no predictions are claimed | Missing |
+| Listing lifecycle | Seller listing and admin moderation screens; status and prediction details shown | draft, pending, approved, rejected, suspended, reserved, sold, closed | Animals and media; migration 010 adds AI metadata and reserved status | Mocked API tests; live PostgreSQL and uploads remain unverified | Implemented but not fully verified |
+| Admin dashboard | Counts rendered from authenticated API, with retry/error state | Protected aggregates for users, animals, orders, demo payments, collections, and bids | Queries users, animals, orders, payments, and bids | Counts/API mocks tested; no revenue or payout accounting | Implemented but not fully verified |
+| Auction bid history and bidding | Bid history, submission, and seller auction actions | Auth required for submissions; row lock; owner/status/time/increment checks | bids table and index in migration 003 | Mocked tests cover auth, starting price and increment; live DB unverified | Implemented but not fully verified |
+| Auction completion/winner selection | Expiry status, seller settlement, winner payment flow | Background finalizer settles expired auctions, selects highest valid bid, creates pending order, or closes unsold listing | Orders link auction animal and winner; payment created at checkout | Finalizer and seller-auction tests; live DB/scheduler operation unverified | Implemented but not fully verified |
+| Direct purchase, orders, demo payments | Checkout, order history/status, demo payment flow, payment history | Fixed-price checkout, order state transitions, JazzCash/Easypaisa demo simulation, COD collection recording | Orders in migration 006; demo-only payment ledger in migration 011 | Demo-only; no real processor, payouts, or live multi-account/device test | Implemented but not fully verified |
+| Chat, complaints, notifications | Chat and persisted notification screens/entry points | Authenticated chat and notification routes; order, bid, auction, and payment events notify users | Messaging/notification tables in migration 005 | API and device/realtime delivery not fully tested; complaint workflow absent | Partially implemented |
+| Price or health ML | Listing form requests and displays model estimates | Authenticated price and health prediction endpoints | Optional prediction metadata stored on animals in migration 010 | Model availability and predictions require configured model service; health/price estimates are advisory | Implemented but not fully verified |
 | Firebase runtime integration | None found in app source/manifests | None | None | Migration guidance remains in README for historical accounts | Complete and verified |
 | PostgreSQL production operation | API clients target configured URL | TLS certificate validation enabled | Versioned migrations 001–003 | No `server/.env`/database URL in this worktree; migration not run against Neon | Blocked |
 
 ## Frontend behavior for unsupported workflows
 
-Order, chat, and notification entry points explain that their server workflows
-are unavailable instead of showing demo records. Settings entries for missing
-features are disabled. Orders, payments, chat, notifications, and ratings
-remain unimplemented on the server.
+The order and payment UI uses canonical authenticated API routes. Demo payment
+flows are explicitly labeled and never collect banking credentials. Payout,
+complaint, and ratings workflows remain unavailable.
 
 ## Security and privacy notes
 

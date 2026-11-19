@@ -3,12 +3,15 @@ import 'package:intl/intl.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/orders/models/order_model.dart';
 import 'package:mahar_dairy_farm/orders/repositories/order_repository.dart';
+import 'package:mahar_dairy_farm/orders/screens/payment_history_screen.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 
 class UserOrderScreen extends StatefulWidget {
-  const UserOrderScreen({super.key});
+  const UserOrderScreen({super.key, this.initialOrderId});
+
+  final String? initialOrderId;
 
   @override
   State<UserOrderScreen> createState() => _UserOrderScreenState();
@@ -31,6 +34,21 @@ class _UserOrderScreenState extends State<UserOrderScreen> {
   void initState() {
     super.initState();
     _loadOrders();
+    final orderId = widget.initialOrderId;
+    if (orderId != null && orderId.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        try {
+          final order = await OrderRepository.instance.getOrder(orderId);
+          if (mounted) _showOrderDetails(order);
+        } catch (error) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(error.toString())),
+            );
+          }
+        }
+      });
+    }
   }
 
   void _loadOrders() {
@@ -56,25 +74,6 @@ class _UserOrderScreenState extends State<UserOrderScreen> {
         return Colors.red;
       default:
         return Colors.grey;
-    }
-  }
-
-  Future<void> _updateStatus(OrderModel order, String newStatus) async {
-    try {
-      await OrderRepository.instance.updateOrderStatus(order.id, newStatus);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Order marked as $newStatus.')),
-      );
-      _loadOrders();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
-          backgroundColor: Colors.red,
-        ),
-      );
     }
   }
 
@@ -149,33 +148,7 @@ class _UserOrderScreenState extends State<UserOrderScreen> {
                 ),
               const SizedBox(height: TSizes.spaceBtwSection),
 
-              if (order.status == 'pending')
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.red,
-                      side: const BorderSide(color: Colors.red),
-                    ),
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _updateStatus(order, 'cancelled');
-                    },
-                    child: const Text('Cancel Order'),
-                  ),
-                ),
 
-              if (order.status == 'shipped')
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _updateStatus(order, 'completed');
-                    },
-                    child: const Text('Confirm Delivery & Complete'),
-                  ),
-                ),
             ],
           ),
         );
@@ -212,9 +185,19 @@ class _UserOrderScreenState extends State<UserOrderScreen> {
     final isDark = THelperFunctions.isDarkMode(context);
 
     return Scaffold(
-      appBar: const TAppBar(
+      appBar: TAppBar(
         showBackArrow: false,
         title: 'My Orders',
+        actions: [
+          IconButton(
+            tooltip: 'Payment history',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const PaymentHistoryScreen()),
+            ),
+            icon: const Icon(Icons.receipt_long, color: Colors.white),
+          ),
+        ],
       ),
       body: Column(
         children: [

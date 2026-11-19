@@ -53,6 +53,8 @@ const editableFields = new Set([
 
 const selectAnimal = `
   SELECT a.*,
+    (SELECT MAX(b.amount) FROM bids b WHERE b.animal_id = a.id) AS current_highest_bid,
+    (SELECT COUNT(*)::INT FROM bids b WHERE b.animal_id = a.id) AS bid_count,
     COALESCE((
       SELECT m.file_path FROM animal_media m
       WHERE m.animal_id = a.id AND m.media_type = 'main_image'
@@ -116,6 +118,14 @@ function price(value, label, { optional = false, allowZero = false } = {}) {
   return amount;
 }
 
+function predictionDate(value, label) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) {
+    throw httpError(400, `${label} must be a valid date.`);
+  }
+  return date;
+}
+
 function serializeAnimal(request, row) {
   const publicUrl = (filePath) => {
     if (!filePath) return '';
@@ -149,6 +159,23 @@ function serializeAnimal(request, row) {
     auctionEndAt: row.auction_end_at,
     fixedPrice: row.fixed_price === null ? '' : String(row.fixed_price),
     discountPrice: row.discount_price === null ? '' : String(row.discount_price),
+    aiPredictedPrice: row.ai_predicted_price === null || row.ai_predicted_price === undefined
+      ? null
+      : Number(row.ai_predicted_price),
+    aiModelVersion: row.ai_model_version || '',
+    aiPredictionDate: row.ai_prediction_date || null,
+    aiPredictedHealth: row.ai_predicted_health || '',
+    aiHealthConfidence: row.ai_health_confidence === null ||
+      row.ai_health_confidence === undefined
+      ? null
+      : Number(row.ai_health_confidence),
+    aiHealthModelVersion: row.ai_health_model_version || '',
+    aiHealthPredictionDate: row.ai_health_prediction_date || null,
+    currentHighestBid: row.current_highest_bid === null ||
+      row.current_highest_bid === undefined
+      ? null
+      : Number(row.current_highest_bid),
+    bidCount: Number(row.bid_count || 0),
     city: row.city,
     area: row.area,
     description: row.description,
@@ -253,6 +280,55 @@ function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
     throw httpError(400, 'discountPrice must be lower than fixedPrice.');
   }
 
+  const hasPricePrediction = body.aiPredictedPrice !== undefined ||
+    body.aiModelVersion !== undefined ||
+    body.aiPredictionDate !== undefined;
+  const hasHealthPrediction = body.aiPredictedHealth !== undefined ||
+    body.aiHealthConfidence !== undefined ||
+    body.aiHealthModelVersion !== undefined ||
+    body.aiHealthPredictionDate !== undefined;
+  let aiPredictedPrice = null;
+  let aiModelVersion = null;
+  let aiPredictionDate = null;
+  let aiPredictedHealth = null;
+  let aiHealthConfidence = null;
+  let aiHealthModelVersion = null;
+  let aiHealthPredictionDate = null;
+
+  if (hasPricePrediction) {
+    aiPredictedPrice = price(body.aiPredictedPrice, 'aiPredictedPrice');
+    aiModelVersion = string(body.aiModelVersion);
+    if (!aiModelVersion) throw httpError(400, 'aiModelVersion is required with aiPredictedPrice.');
+    aiPredictionDate = predictionDate(body.aiPredictionDate, 'aiPredictionDate');
+  }
+  if (hasHealthPrediction) {
+    aiPredictedHealth = string(body.aiPredictedHealth);
+    aiHealthModelVersion = string(body.aiHealthModelVersion);
+    if (!aiPredictedHealth || !aiHealthModelVersion) {
+      throw httpError(
+        400,
+        'aiPredictedHealth and aiHealthModelVersion are required together.',
+      );
+    }
+    if (
+      body.aiHealthConfidence !== undefined &&
+      body.aiHealthConfidence !== '' &&
+      body.aiHealthConfidence !== null &&
+      body.aiHealthConfidence !== 'null'
+    ) {
+      aiHealthConfidence = Number(body.aiHealthConfidence);
+      if (!Number.isFinite(aiHealthConfidence) ||
+          aiHealthConfidence < 0 ||
+          aiHealthConfidence > 1) {
+        throw httpError(400, 'aiHealthConfidence must be between 0 and 1.');
+      }
+    }
+    aiHealthPredictionDate = predictionDate(
+      body.aiHealthPredictionDate,
+      'aiHealthPredictionDate',
+    );
+  }
+
   return {
     ownerId,
     animalType,
@@ -268,6 +344,13 @@ function buildAnimalValues(body, { ownerId, status, reviewedBy = null }) {
       : null,
     fixedPrice,
     discountPrice,
+    aiPredictedPrice,
+    aiModelVersion,
+    aiPredictionDate,
+    aiPredictedHealth,
+    aiHealthConfidence,
+    aiHealthModelVersion,
+    aiHealthPredictionDate,
     status,
     reviewedBy,
   };
@@ -443,14 +526,18 @@ export function createAnimalRouter({
       }
 
       const topResult = await client.query(
-        'SELECT MAX(amount) AS highest_bid FROM bids WHERE animal_id = $1',
+        `SELECT id, bidder_id, amount
+         FROM bids
+         WHERE animal_id = $1
+         ORDER BY amount DESC, created_at ASC
+         LIMIT 1`,
         [animal.id],
       );
-      const highestBid = topResult.rows[0].highest_bid;
-      const currentBid = highestBid === null
+      const previousBid = topResult.rows[0];
+      const currentBid = !previousBid
         ? Number(animal.start_price)
-        : Number(highestBid);
-      const minimumBid = minimumNextBid(currentBid, highestBid !== null);
+        : Number(previousBid.amount);
+      const minimumBid = minimumNextBid(currentBid, Boolean(previousBid));
       if (amount < minimumBid) {
         throw httpError(
           400,
@@ -466,6 +553,34 @@ export function createAnimalRouter({
       );
       await client.query('COMMIT');
       const bid = bidResult.rows[0];
+      if (notificationService) {
+        await notificationService.notify(animal.owner_id, {
+          title: 'New highest bid received',
+          body: `A new bid of PKR ${Number(bid.amount).toLocaleString('en-US')} was placed on your ${animal.animal_type} (${animal.breed}) listing.`,
+          type: 'auction',
+          relatedType: 'animal',
+          relatedId: animal.id,
+          dedupeKey: `auction_bid_seller:${bid.id}`,
+        });
+        await notificationService.notify(request.auth.sub, {
+          title: 'You are the highest bidder',
+          body: `Your bid of PKR ${Number(bid.amount).toLocaleString('en-US')} is currently the highest.`,
+          type: 'auction',
+          relatedType: 'animal',
+          relatedId: animal.id,
+          dedupeKey: `auction_bid_bidder:${bid.id}`,
+        });
+        if (previousBid && previousBid.bidder_id !== request.auth.sub) {
+          await notificationService.notify(previousBid.bidder_id, {
+            title: 'You have been outbid',
+            body: `A higher bid was placed on the ${animal.animal_type} (${animal.breed}) listing.`,
+            type: 'auction',
+            relatedType: 'animal',
+            relatedId: animal.id,
+            dedupeKey: `auction_bid_outbid:${bid.id}`,
+          });
+        }
+      }
       return response.status(201).json({
         message: 'Bid placed.',
         bid: {
@@ -583,11 +698,13 @@ export function createAnimalRouter({
            vaccination_status, vaccination_details, milk, lactation, breeding_info,
            sale_type, start_price, auction_duration, auction_end_at,
            fixed_price, discount_price, city, area, description, status, reviewed_at, reviewed_by,
-           calves)
+           calves, ai_predicted_price, ai_model_version, ai_prediction_date,
+           ai_predicted_health, ai_health_confidence, ai_health_model_version,
+           ai_health_prediction_date)
          VALUES
           ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
            $18,$19,$20,$21,$22,$23,CASE WHEN $23 = 'approved' THEN NOW() ELSE NULL END,$24,
-           $25)
+           $25,$26,$27,$28,$29,$30,$31,$32)
          RETURNING id`,
         [
           animal.ownerId,
@@ -615,6 +732,13 @@ export function createAnimalRouter({
           animal.status,
           animal.reviewedBy,
           JSON.stringify(animal.calves),
+          animal.aiPredictedPrice,
+          animal.aiModelVersion,
+          animal.aiPredictionDate,
+          animal.aiPredictedHealth,
+          animal.aiHealthConfidence,
+          animal.aiHealthModelVersion,
+          animal.aiHealthPredictionDate,
         ],
       );
       operation = 'save animal media';
@@ -628,6 +752,18 @@ export function createAnimalRouter({
       operation = 'commit transaction';
       await client.query('COMMIT');
       transactionCommitted = true;
+      await notificationService?.notify(request.auth.sub, {
+        title: status === 'approved' ? 'Animal listing published' : 'Animal submitted',
+        body: status === 'approved'
+          ? 'Your animal listing is now available in the marketplace.'
+          : status === 'draft'
+            ? 'Your animal draft was saved.'
+            : 'Your animal listing was submitted for Admin approval.',
+        type: 'animal_submission',
+        relatedType: 'animal',
+        relatedId: rows[0].id,
+        dedupeKey: `animal_submission:${rows[0].id}:${status}`,
+      });
       return response.status(201).json({
         animalId: rows[0].id,
         animal: serializedAnimal,
@@ -665,8 +801,8 @@ export function createAnimalRouter({
     if (!isOwner && animal.owner_id !== request.auth.sub) {
       throw httpError(403, 'You cannot edit this listing.');
     }
-    if (!isOwner && !['draft', 'rejected'].includes(animal.status)) {
-      throw httpError(409, 'Only draft or rejected listings can be edited.');
+    if (!isOwner && !['draft', 'rejected', 'closed'].includes(animal.status)) {
+      throw httpError(409, 'Only draft, rejected, or unsold listings can be edited.');
     }
     const fields = Object.keys(request.body || {}).filter((key) => editableFields.has(key));
     if (!fields.length) throw httpError(400, 'No editable fields were provided.');
@@ -730,11 +866,11 @@ export function createAnimalRouter({
     const updated = await pool.query(
       `UPDATE animals SET status = 'pending', moderation_note = '',
          reviewed_at = NULL, reviewed_by = NULL, updated_at = NOW()
-       WHERE id = $1 AND owner_id = $2 AND status IN ('draft', 'rejected')
+       WHERE id = $1 AND owner_id = $2 AND status IN ('draft', 'rejected', 'closed')
        RETURNING id`,
       [request.params.id, request.auth.sub],
     );
-    if (!updated.rows[0]) throw httpError(404, 'Editable draft not found.');
+    if (!updated.rows[0]) throw httpError(404, 'Editable listing not found.');
     const result = await pool.query(`${selectAnimal} WHERE a.id = $1`, [request.params.id]);
     return response.json({
       animal: serializeAnimal(request, result.rows[0]),
@@ -788,10 +924,16 @@ export function createAnimalRouter({
     const result = await pool.query(`${selectAnimal} WHERE a.id = $1`, [request.params.id]);
     if (notificationService) {
       await notificationService.notify(ownerId, {
-        title: status === 'approved' ? 'Animal approved' : 'Animal submission dismissed',
+        title: status === 'approved'
+          ? 'Animal approved'
+          : status === 'rejected'
+            ? 'Animal rejected'
+            : 'Animal listing suspended',
         body: status === 'approved'
           ? 'Your animal listing has been approved for the marketplace.'
-          : 'Your animal submission was dismissed by the Admin.',
+          : status === 'rejected'
+            ? `Your animal listing was rejected by the Admin.${string(request.body.note) ? ` Reason: ${string(request.body.note)}` : ''}`
+            : `Your animal listing was suspended by the Admin.${string(request.body.note) ? ` Reason: ${string(request.body.note)}` : ''}`,
         type: status === 'approved' ? 'animal_approved' : 'animal_dismissed',
         relatedType: 'animal',
         relatedId: request.params.id,

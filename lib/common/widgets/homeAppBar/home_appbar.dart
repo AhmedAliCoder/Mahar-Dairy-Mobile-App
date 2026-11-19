@@ -36,8 +36,8 @@ class HomeAppBar extends StatelessWidget {
       ),
       actions: [
         TNotificationIcon(
-          onPressed: () {
-            Navigator.push(
+          onPressed: () async {
+            await Navigator.push<void>(
               context,
               MaterialPageRoute(builder: (_) => const NotificationScreen()),
             );

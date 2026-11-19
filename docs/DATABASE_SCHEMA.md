@@ -24,8 +24,9 @@ unconsumed codes.
 
 References the listing owner and reviewer. Checks animal type, sale type,
 positive sale prices, discount bounds, auction duration, and lifecycle status.
-Indexes support owner history, approved marketplace filters, and moderation
-queues.
+Migration 010 adds `reserved` to the lifecycle and stores optional price and
+health prediction metadata. Indexes support owner history, approved
+marketplace filters, and moderation queues.
 
 ### `animal_media` — migration 002
 
@@ -38,6 +39,20 @@ storage.
 
 References animal and bidder; positive amount and timestamp are stored for
 history. The index orders bids by listing, amount descending, and creation time.
+
+### `orders` — migration 006
+
+References animal, buyer, and seller, and stores the agreed amount, order
+status, payment method, shipping details, and timestamps. Auction settlement
+creates a pending order for the highest valid bid.
+
+### `payments` — migration 011
+
+References order, buyer, and seller. Stores method (`jazzcash_demo`,
+`easypaisa_demo`, or `cod`), status, amount, commission, total, unique demo
+transaction ID, and timestamps. `is_demo` is constrained to true; no real
+payment credentials or processor data are stored. A partial unique index
+allows only one pending payment per order.
 
 ### `revoked_access_tokens` — migration 009
 
@@ -55,7 +70,11 @@ an already-migrated database.
 ## Constraints and remaining integrity work
 
 - API auction bidding serializes requests on the animal row inside a transaction.
-- No order uniqueness, purchase settlement, payment ledger, payout, dispute, or
-  notification constraints exist yet.
+- Auction finalization locks expired listings and creates one pending winner
+  order; cancelled auction orders are closed instead of being immediately
+  resettled.
+- Payment/order transitions are transactional. Payment amounts are checked
+  against the order before a demo result is recorded.
+- No payout, dispute, or complaint ledger exists.
 - No live database was configured for this audit; migrations and constraints
   were not verified against Neon.

@@ -9,6 +9,7 @@ import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/text/section_heading.dart';
 import 'package:mahar_dairy_farm/orders/repositories/order_repository.dart';
 import 'package:mahar_dairy_farm/orders/screens/checkout_screen.dart';
+import 'package:mahar_dairy_farm/orders/screens/demo_payment_screen.dart';
 import 'package:mahar_dairy_farm/user/screens/user_chat_screen/chat_detail_screen.dart';
 import 'package:mahar_dairy_farm/user/screens/user_chat_screen/repositories/chat_repository.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
@@ -20,11 +21,7 @@ import 'package:video_player/video_player.dart';
 typedef AnimalLoader = Future<AnimalModel> Function(String animalId);
 
 class CattleDetailScreen extends StatefulWidget {
-  const CattleDetailScreen({
-    super.key,
-    this.animal,
-    this.loadAnimal,
-  });
+  const CattleDetailScreen({super.key, this.animal, this.loadAnimal});
 
   final AnimalModel? animal;
   final AnimalLoader? loadAnimal;
@@ -62,7 +59,8 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
       _errorMessage = null;
     });
     try {
-      final animal = await (widget.loadAnimal ?? AnimalRepository.instance.getAnimal)(animalId);
+      final animal = await (widget.loadAnimal ??
+          AnimalRepository.instance.getAnimal)(animalId);
       if (!mounted) return;
       setState(() {
         _animal = animal;
@@ -127,13 +125,40 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
 
   Future<void> _settleAuction() async {
     if (_animal == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder:
+          (dialogContext) => AlertDialog(
+            title: const Text('Continue from ended auction?'),
+            content: const Text(
+              'Only the winning bidder can create an order. The server verifies the auction result. Next you can choose DEMO PAYMENT or COD.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Continue'),
+              ),
+            ],
+          ),
+    );
+    if (confirmed != true || !mounted) return;
     try {
-      await OrderRepository.instance.settleAuction(_animal!.id);
+      final order = await OrderRepository.instance.settleAuction(_animal!.id);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Auction settled into an order!')),
+      if (order.id.isEmpty) {
+        throw Exception('The auction order could not be identified.');
+      }
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => DemoPaymentScreen(orderId: order.id)),
       );
-      _loadAnimal();
+      if (mounted) {
+        _loadAnimal();
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -312,7 +337,9 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                       decoration: BoxDecoration(
                         color: Colors.green.shade50,
                         border: Border.all(color: Colors.green.shade300),
-                        borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
+                        borderRadius: BorderRadius.circular(
+                          TSizes.cardRadiusMd,
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -320,7 +347,9 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                           if (animal.aiPredictedPrice != null)
                             Text(
                               'Predicted price: ${_formatPrice(animal.aiPredictedPrice!)}',
-                              style: const TextStyle(fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           Text(
                             'Seller asking price: ${_formatPrice(num.tryParse(animal.salePrice) ?? 0)}',
@@ -346,7 +375,9 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                       decoration: BoxDecoration(
                         color: Colors.blue.shade50,
                         border: Border.all(color: Colors.blue.shade300),
-                        borderRadius: BorderRadius.circular(TSizes.cardRadiusMd),
+                        borderRadius: BorderRadius.circular(
+                          TSizes.cardRadiusMd,
+                        ),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -354,7 +385,9 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                           if (animal.aiPredictedHealth.isNotEmpty)
                             Text(
                               'Predicted health: ${animal.aiPredictedHealth}',
-                              style: const TextStyle(fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           if (animal.health.isNotEmpty) ...[
                             const SizedBox(height: 4),
@@ -449,7 +482,10 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                     },
                   ),
                 )
-              else if (isAuction && isApproved && !isSold)
+              else if (isAuction &&
+                  !isSold &&
+                  isAuctionEnded &&
+                  (isApproved || animal.status == 'closed'))
                 Expanded(
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(

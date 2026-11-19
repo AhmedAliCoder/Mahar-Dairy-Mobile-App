@@ -59,77 +59,6 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
     }
   }
 
-  Future<void> _updateStatus(OrderModel order, String newStatus) async {
-    try {
-      await OrderRepository.instance.updateOrderStatus(order.id, newStatus);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Order status updated to $newStatus.')),
-      );
-      _loadOrders();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(e.toString().replaceFirst('Exception: ', '')),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
-  }
-
-  void _showStatusDialog(OrderModel order) {
-    final statuses = [
-      'pending',
-      'shipped',
-      'completed',
-      'cancelled',
-      'returned',
-    ];
-
-    showDialog(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: const Text('Update Order Status'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children:
-                statuses.map((status) {
-                  final isCurrent = order.status == status;
-                  return ListTile(
-                    title: Text(
-                      status.toUpperCase(),
-                      style: TextStyle(
-                        fontWeight:
-                            isCurrent ? FontWeight.bold : FontWeight.normal,
-                        color: isCurrent ? _getStatusColor(status) : null,
-                      ),
-                    ),
-                    trailing:
-                        isCurrent
-                            ? const Icon(Icons.check, color: Colors.green)
-                            : null,
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      if (!isCurrent) {
-                        _updateStatus(order, status);
-                      }
-                    },
-                  );
-                }).toList(),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   void _showOrderDetails(OrderModel order) {
     showModalBottomSheet(
       context: context,
@@ -216,17 +145,6 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                 ),
               const SizedBox(height: TSizes.spaceBtwSection),
 
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  icon: const Icon(Icons.edit),
-                  label: const Text('Change Order Status'),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    _showStatusDialog(order);
-                  },
-                ),
-              ),
             ],
           ),
         );
@@ -516,17 +434,6 @@ class _AdminOrderScreenState extends State<AdminOrderScreen> {
                                   ),
                                   label: const Text('View Info'),
                                   onPressed: () => _showOrderDetails(order),
-                                ),
-                                ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 8,
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.edit, size: 16),
-                                  label: const Text('Update Status'),
-                                  onPressed: () => _showStatusDialog(order),
                                 ),
                               ],
                             ),

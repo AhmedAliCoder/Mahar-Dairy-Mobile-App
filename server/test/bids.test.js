@@ -63,8 +63,12 @@ const pool = {
         if (sql.includes('FROM animals WHERE id = $1 FOR UPDATE')) {
           return { rows: [animal] };
         }
-        if (sql.includes('SELECT MAX(amount) AS highest_bid')) {
-          return { rows: [{ highest_bid: highestBid }] };
+        if (sql.includes('FROM bids') && sql.includes('ORDER BY amount DESC')) {
+          return {
+            rows: highestBid === null
+              ? []
+              : [{ id: 'existing-bid', bidder_id: bidderId, amount: highestBid }],
+          };
         }
         if (sql.includes('INSERT INTO bids')) {
           return {
@@ -83,7 +87,10 @@ const pool = {
 };
 
 before(async () => {
-  server = createServer(createApp({ pool }));
+  server = createServer(createApp({
+    pool,
+    notificationService: { async notify() {} },
+  }));
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${server.address().port}`;
 });

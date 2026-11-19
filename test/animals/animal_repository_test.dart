@@ -50,6 +50,45 @@ void main() {
     expect(animals.single.status, 'approved');
   });
 
+  test(
+    'mine=true requests the authenticated owner listing without public status',
+    () async {
+      late Uri requestedUri;
+      late http.Request sentRequest;
+      final client = MockClient((request) async {
+        requestedUri = request.url;
+        sentRequest = request;
+        return http.Response(
+          jsonEncode({
+            'animals': [_animalJson(id: 'mine-1', status: 'pending')],
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      addTearDown(client.close);
+      final repository = AnimalRepository(
+        client: client,
+        apiBaseUrl: 'http://localhost:5000',
+        jsonHeaders:
+            () async => {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer owner-token',
+            },
+      );
+
+      final animals = await repository.fetchAnimals(
+        mine: true,
+        publicOnly: false,
+      );
+
+      expect(requestedUri.queryParameters['mine'], 'true');
+      expect(requestedUri.queryParameters.containsKey('status'), isFalse);
+      expect(sentRequest.headers['authorization'], 'Bearer owner-token');
+      expect(animals.single.status, 'pending');
+    },
+  );
+
   test('loads an animal detail from the API response envelope', () async {
     late Uri requestedUri;
     final client = MockClient((request) async {

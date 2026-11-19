@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io' as io;
 
 import 'package:flutter/foundation.dart';
@@ -33,7 +32,6 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
   final List<Map<String, TextEditingController>> calfControllers = [];
   final List<String> calfGenders = [];
   final NumberFormat _priceFormat = NumberFormat('#,##0.##', 'en_US');
-  final List<TextEditingController> _predictionInputControllers = [];
   Timer? _predictionDebounce;
   Timer? _healthPredictionDebounce;
   int _predictionRequestId = 0;
@@ -1292,7 +1290,10 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
               // =================================================
               sectionTitle('Location'),
 
-              buildTextField(controller: controller.city, label: 'City / Location'),
+              buildTextField(
+                controller: controller.city,
+                label: 'City / Location',
+              ),
 
               // =================================================
               // DESCRIPTION

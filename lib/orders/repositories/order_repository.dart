@@ -23,48 +23,15 @@ class OrderRepository {
     return OrderModel.fromJson(Map<String, dynamic>.from(orderData));
   }
 
-  Future<OrderModel> createOrder({
-    required String animalId,
-    required String shippingName,
-    required String shippingPhone,
-    required String shippingCity,
-    required String shippingAddress,
-    String notes = '',
-    String paymentMethod = 'cod',
+  Future<OrderModel> settleAuction(
+    String animalId, {
+    String? expectedBidId,
   }) async {
-    final response = await ApiClient.post(
-      'orders',
-      {
-        'animalId': animalId,
-        'shippingName': shippingName,
-        'shippingPhone': shippingPhone,
-        'shippingCity': shippingCity,
-        'shippingAddress': shippingAddress,
-        'notes': notes,
-        'paymentMethod': paymentMethod,
-      },
-      authenticated: true,
-    );
-    final orderData = response['order'] as Map<String, dynamic>? ?? response;
-    return OrderModel.fromJson(Map<String, dynamic>.from(orderData));
-  }
-
-  Future<OrderModel> settleAuction(String animalId) async {
-    final response = await ApiClient.post(
-      'orders/from-auction',
-      {'animalId': animalId},
-      authenticated: true,
-    );
-    final orderData = response['order'] as Map<String, dynamic>? ?? response;
-    return OrderModel.fromJson(Map<String, dynamic>.from(orderData));
-  }
-
-  Future<OrderModel> updateOrderStatus(String id, String status) async {
-    final response = await ApiClient.patch(
-      'orders/$id/status',
-      {'status': status},
-      authenticated: true,
-    );
+    final response = await ApiClient.post('orders/from-auction', {
+      'animalId': animalId,
+      if (expectedBidId != null && expectedBidId.isNotEmpty)
+        'expectedBidId': expectedBidId,
+    }, authenticated: true);
     final orderData = response['order'] as Map<String, dynamic>? ?? response;
     return OrderModel.fromJson(Map<String, dynamic>.from(orderData));
   }

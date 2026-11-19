@@ -14,6 +14,10 @@ import { createNotificationRouter } from './routes/notifications.js';
 import { createOrderRouter } from './routes/orders.js';
 import { createChatRouter } from './routes/chats.js';
 import { createPurchaseOfferRouter } from './routes/purchase-offers.js';
+import {
+  createAdminPaymentRouter,
+  createPaymentRouter,
+} from './routes/payments.js';
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const publicUserColumns = `
@@ -49,12 +53,14 @@ export function createApp({
   pool,
   mailer = sendCodeEmail,
   realtime,
+  notificationService: providedNotificationService,
   enableDemoAccounts,
 } = {}) {
-  const notificationService = createNotificationService({ pool, realtime });
   if (!pool) {
     throw new Error('A PostgreSQL pool is required.');
   }
+  const notificationService = providedNotificationService ||
+    createNotificationService({ pool, realtime });
   const { authenticate, optionalAuthenticate } = createAuthMiddleware({ pool });
 
   const app = express();
@@ -96,6 +102,17 @@ export function createApp({
     authenticate,
   }));
   app.use('/api/orders', createOrderRouter({
+    pool,
+    authenticate,
+    notificationService,
+  }));
+  app.use('/api/admin/payments', createAdminPaymentRouter({
+    pool,
+    authenticate,
+    requireRole,
+    notificationService,
+  }));
+  app.use('/api/payments', createPaymentRouter({
     pool,
     authenticate,
     notificationService,
@@ -450,7 +467,16 @@ export function createApp({
            (SELECT COUNT(*) FROM users) AS total_users,
            (SELECT COUNT(*) FROM animals) AS total_animals,
            (SELECT COUNT(*) FROM animals WHERE status = 'pending') AS pending_animals,
-           (SELECT COUNT(*) FROM animals WHERE status = 'approved') AS approved_animals`,
+           (SELECT COUNT(*) FROM animals WHERE status = 'approved') AS approved_animals,
+           (SELECT COUNT(*) FROM orders) AS total_orders,
+           (SELECT COUNT(*) FROM orders WHERE status = 'pending') AS pending_orders,
+           (SELECT COUNT(*) FROM orders WHERE status = 'paid') AS paid_orders,
+           (SELECT COUNT(*) FROM orders WHERE status = 'completed') AS completed_orders,
+           (SELECT COUNT(*) FROM payments WHERE is_demo = TRUE) AS demo_payments,
+           (SELECT COUNT(*) FROM payments WHERE status IN ('paid', 'cod_collected')) AS paid_payments,
+           (SELECT COALESCE(SUM(amount), 0) FROM payments
+            WHERE status IN ('paid', 'cod_collected')) AS paid_amount,
+           (SELECT COUNT(*) FROM bids) AS total_bids`,
       );
       const row = result.rows[0];
       return res.json({
@@ -460,6 +486,18 @@ export function createApp({
           pending: Number(row.pending_animals),
           approved: Number(row.approved_animals),
         },
+        orders: {
+          total: Number(row.total_orders),
+          pending: Number(row.pending_orders),
+          paid: Number(row.paid_orders),
+          completed: Number(row.completed_orders),
+        },
+        payments: {
+          demo: Number(row.demo_payments),
+          paid: Number(row.paid_payments),
+          amount: Number(row.paid_amount),
+        },
+        auctions: { bids: Number(row.total_bids) },
       });
     } catch (error) {
       return next(error);

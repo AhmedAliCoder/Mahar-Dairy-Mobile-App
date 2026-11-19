@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/animals/add_animal_screen.dart';
+import 'package:mahar_dairy_farm/animals/my_animal_listings_screen.dart';
 import 'package:mahar_dairy_farm/authentication/screens/login/login.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/common/widgets/costom_shape/container/header_container.dart';
@@ -73,6 +74,16 @@ class UserSettingsScreen extends StatelessWidget {
                       MaterialPageRoute(
                         builder: (_) => const AddAnimalScreen(),
                       ),
+                    ),
+                  ),
+
+                  TSettingMenuTile(
+                    icon: Icons.inventory_2_outlined,
+                    title: "My Listings",
+                    subTitle: "Review your submitted and published animals",
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const MyAnimalListingsScreen()),
                     ),
                   ),
 

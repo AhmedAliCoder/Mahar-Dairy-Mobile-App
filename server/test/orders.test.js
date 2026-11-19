@@ -60,6 +60,9 @@ const mockClient = {
     if (sql.includes('INSERT INTO orders')) {
       return { rows: [mockOrder] };
     }
+    if (sql.includes('INSERT INTO payments')) {
+      return { rows: [{ id: '55555555-5555-4555-8555-555555555555' }] };
+    }
     if (sql.includes('UPDATE animals SET status = $1') || sql.includes("UPDATE animals SET status = 'sold'")) {
       return { rows: [{ id: animalId }] };
     }
@@ -67,6 +70,7 @@ const mockClient = {
       return { rows: [mockOrder] };
     }
     if (sql.includes('UPDATE orders SET status = $1')) {
+      mockOrder.status = parameters[0];
       return { rows: [{ id: orderId }] };
     }
     if (sql.includes('SELECT * FROM bids WHERE animal_id = $1 ORDER BY amount DESC')) {
@@ -169,7 +173,15 @@ test('reads order detail for buyer', async () => {
   assert.equal(data.order.shippingName, 'Buyer Bob');
 });
 
-test('seller can update order status to shipped', async () => {
+test('seller cannot ship until payment is confirmed', async () => {
+  mockOrder.status = 'pending';
+  const pending = await request(`/api/orders/${orderId}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status: 'shipped' }),
+  }, sellerToken);
+  assert.equal(pending.status, 403);
+
+  mockOrder.status = 'paid';
   const res = await request(`/api/orders/${orderId}/status`, {
     method: 'PATCH',
     body: JSON.stringify({ status: 'shipped' }),
@@ -178,6 +190,7 @@ test('seller can update order status to shipped', async () => {
 });
 
 test('buyer can cancel pending order', async () => {
+  mockOrder.status = 'pending';
   const res = await request(`/api/orders/${orderId}/status`, {
     method: 'PATCH',
     body: JSON.stringify({ status: 'cancelled' }),

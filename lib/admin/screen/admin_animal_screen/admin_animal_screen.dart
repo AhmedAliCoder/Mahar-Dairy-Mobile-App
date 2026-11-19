@@ -47,11 +47,12 @@ class _AdminAnimalScreenState extends State<AdminAnimalScreen> {
         title: "Manage Animal",
         actions: [
           TNotificationIcon(
-            onPressed:
-                () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const NotificationScreen()),
-                ),
+            onPressed: () async {
+              await Navigator.push<void>(
+                context,
+                MaterialPageRoute(builder: (_) => const NotificationScreen()),
+              );
+            },
             iconColor: TColors.white,
           ),
         ],

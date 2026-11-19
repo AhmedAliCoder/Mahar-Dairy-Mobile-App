@@ -6,6 +6,8 @@ import 'package:mahar_dairy_farm/animals/purchase_offer_screen.dart';
 import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 import 'package:mahar_dairy_farm/notifications/models/notification_model.dart';
 import 'package:mahar_dairy_farm/notifications/repositories/notification_repository.dart';
+import 'package:mahar_dairy_farm/orders/screens/demo_payment_screen.dart';
+import 'package:mahar_dairy_farm/user/screens/user_order_screen_widgets/user_order_screen.dart';
 import 'package:mahar_dairy_farm/user/screens/user_chat_screen/chat_detail_screen.dart';
 import 'package:mahar_dairy_farm/user/screens/user_chat_screen/repositories/chat_repository.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
@@ -84,6 +86,21 @@ class _NotificationScreenState extends State<NotificationScreen> {
             builder: (_) => ChatDetailScreen(conversation: conversation),
           ),
         );
+      } else if (item.relatedEntityType == 'order') {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder:
+                (_) => UserOrderScreen(initialOrderId: item.relatedEntityId),
+          ),
+        );
+      } else if (item.relatedEntityType == 'payment') {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => DemoPaymentScreen(paymentId: item.relatedEntityId),
+          ),
+        );
       } else if (item.relatedEntityType == 'animal') {
         final animal = await AnimalRepository.instance.getAnimal(
           item.relatedEntityId,
@@ -116,6 +133,8 @@ class _NotificationScreenState extends State<NotificationScreen> {
     switch (type.toLowerCase()) {
       case 'order':
         return Icons.local_shipping;
+      case 'payment':
+        return Icons.receipt_long;
       case 'chat':
         return Icons.chat_bubble;
       case 'purchase_offer':

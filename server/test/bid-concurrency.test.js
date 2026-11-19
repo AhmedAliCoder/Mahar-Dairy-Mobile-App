@@ -45,8 +45,14 @@ const pool = {
           await previousLock;
           return { rows: [animal] };
         }
-        if (sql.includes('SELECT MAX(amount) AS highest_bid')) {
-          return { rows: [{ highest_bid: highestBid }] };
+        if (sql.includes('FROM bids') && sql.includes('ORDER BY amount DESC')) {
+          return {
+            rows: [{
+              id: 'existing-bid',
+              bidder_id: bidderIds[0],
+              amount: highestBid,
+            }],
+          };
         }
         if (sql.includes('INSERT INTO bids')) {
           highestBid = Number(parameters[2]);
