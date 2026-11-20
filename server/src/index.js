@@ -1,18 +1,23 @@
+import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { config } from './config.js';
 import { pool } from './db.js';
 import { demoAccountsEnabled, seedDemoAccounts } from './demo-accounts.js';
 import { createNotificationService } from './notifications.js';
 import { startAuctionFinalizer } from './auction-finalizer.js';
+import { startPricePredictionService } from './price-prediction.js';
+import { attachRealtime, createRealtimeHub } from './realtime.js';
 import { runMigrations } from '../scripts/migrate.js';
 
-const notificationService = createNotificationService({ pool });
-const app = createApp({ pool, notificationService });
+const realtime = createRealtimeHub();
+const notificationService = createNotificationService({ pool, realtime });
+const app = createApp({ pool, notificationService, realtime });
 let stopPricePredictionService = async () => {};
 let stopAuctionFinalizer = () => {};
 
 async function start() {
   await runMigrations(pool);
+  stopPricePredictionService = await startPricePredictionService();
   stopAuctionFinalizer = startAuctionFinalizer({ pool, notificationService });
 
   if (demoAccountsEnabled()) {
@@ -27,24 +32,34 @@ async function start() {
     );
   }
 
-  const server = app.listen(config.port, '0.0.0.0', () => {
+  const server = createServer(app);
+  attachRealtime(server, realtime, { pool });
+  let shuttingDown = false;
+  server.listen(config.port, '0.0.0.0', () => {
     console.log(`Mahar Dairy API listening on port ${config.port}`);
   });
 
   async function shutdown(signal) {
+    if (shuttingDown) return;
+    shuttingDown = true;
     console.log(`${signal} received; shutting down.`);
-    server.close(async (error) => {
-      try {
-        await stopPricePredictionService();
-        stopAuctionFinalizer();
-      } finally {
-        await pool.end();
-      }
-      if (error) {
-        console.error('API shutdown failed:', error);
-        process.exitCode = 1;
-      }
-    });
+    try {
+      await new Promise((resolve, reject) => {
+        const close = (error) => error ? reject(error) : resolve();
+        if (realtime.io) {
+          realtime.io.close(close);
+        } else {
+          server.close(close);
+        }
+      });
+      await stopPricePredictionService();
+      stopAuctionFinalizer();
+    } catch (error) {
+      console.error('API shutdown failed:', error);
+      process.exitCode = 1;
+    } finally {
+      await pool.end();
+    }
   }
 
   process.on('SIGINT', () => shutdown('SIGINT'));

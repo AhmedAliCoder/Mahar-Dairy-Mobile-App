@@ -191,10 +191,15 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
         ],
       );
 
-      await client.query(
-        `UPDATE animals SET status = 'reserved', updated_at = NOW() WHERE id = $1`,
+      const reservedAnimal = await client.query(
+        `UPDATE animals SET status = 'reserved', updated_at = NOW()
+         WHERE id = $1 AND status = 'approved'
+         RETURNING id`,
         [animalId],
       );
+      if (!reservedAnimal.rows[0]) {
+        throw httpError(409, 'This listing is no longer available for purchase.');
+      }
 
       await client.query('COMMIT');
 
@@ -343,10 +348,15 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
       );
       const createdOrder = orderResult.rows[0];
 
-      await client.query(
-        `UPDATE animals SET status = 'reserved', updated_at = NOW() WHERE id = $1`,
+      const reservedAnimal = await client.query(
+        `UPDATE animals SET status = 'reserved', updated_at = NOW()
+         WHERE id = $1 AND status = 'approved'
+         RETURNING id`,
         [animalId],
       );
+      if (!reservedAnimal.rows[0]) {
+        throw httpError(409, 'This auction listing could not be reserved.');
+      }
 
       await client.query('COMMIT');
 

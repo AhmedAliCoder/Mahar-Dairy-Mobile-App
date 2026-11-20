@@ -5,9 +5,12 @@ import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/user/screens/user_chat_screen/models/chat_models.dart';
 import 'package:mahar_dairy_farm/user/screens/user_chat_screen/repositories/chat_repository.dart';
 import 'package:mahar_dairy_farm/user/screens/user_chat_screen/widget/chat_bubble.dart';
+import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
+import 'package:mahar_dairy_farm/utils/local_storage/token_storage.dart';
+import 'package:socket_io_client/socket_io_client.dart' as socket_io_client;
 
 class ChatDetailScreen extends StatefulWidget {
   const ChatDetailScreen({super.key, required this.conversation});
@@ -25,23 +28,73 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   List<ChatMessageModel> _messages = [];
   bool _isLoading = true;
   bool _isSending = false;
+  bool _realtimeConnected = false;
   Timer? _pollingTimer;
+  socket_io_client.Socket? _socket;
 
   @override
   void initState() {
     super.initState();
     _loadMessages();
-    _pollingTimer = Timer.periodic(const Duration(seconds: 4), (_) {
-      if (mounted) _loadMessages(silent: true);
+    _connectRealtime();
+    _pollingTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (mounted && !_realtimeConnected) _loadMessages(silent: true);
     });
   }
 
   @override
   void dispose() {
     _pollingTimer?.cancel();
+    _socket?.emit('leave_conversation', widget.conversation.id);
+    _socket?.disconnect();
+    _socket?.dispose();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _connectRealtime() async {
+    try {
+      final token = await TokenStorage.read();
+      if (!mounted || token == null || token.isEmpty) return;
+
+      final socket = socket_io_client.io(
+        APIConstants.baseUrl,
+        <String, dynamic>{
+          'transports': ['websocket'],
+          'autoConnect': false,
+          'auth': {'token': token},
+        },
+      );
+      _socket = socket;
+      socket.onConnect((_) {
+        _realtimeConnected = true;
+        socket.emit('join_conversation', widget.conversation.id);
+      });
+      socket.onDisconnect((_) => _realtimeConnected = false);
+      socket.onConnectError((error) {
+        _realtimeConnected = false;
+        debugPrint('Realtime chat connection failed: $error');
+      });
+      socket.on('new_message', _handleRealtimeMessage);
+      socket.connect();
+    } catch (error) {
+      debugPrint('Realtime chat setup failed: $error');
+    }
+  }
+
+  void _handleRealtimeMessage(dynamic data) {
+    if (data is! Map) {
+      debugPrint('Ignoring malformed realtime chat message.');
+      return;
+    }
+    final message = ChatMessageModel.fromJson(Map<String, dynamic>.from(data));
+    if (message.id.isEmpty ||
+        message.conversationId != widget.conversation.id) {
+      debugPrint('Ignoring realtime message for another conversation.');
+      return;
+    }
+    _appendMessage(message);
   }
 
   Future<void> _loadMessages({bool silent = false}) async {
@@ -51,9 +104,24 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         widget.conversation.id,
       );
       if (!mounted) return;
-      final shouldScroll = !silent || (list.length > _messages.length);
+      final messagesById = <String, ChatMessageModel>{
+        for (final message in _messages) message.id: message,
+      };
+      for (final message in list) {
+        messagesById[message.id] = message;
+      }
+      final mergedMessages =
+          messagesById.values.toList()..sort((left, right) {
+            final leftAt =
+                left.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+            final rightAt =
+                right.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+            return leftAt.compareTo(rightAt);
+          });
+      final shouldScroll =
+          !silent || (mergedMessages.length > _messages.length);
       setState(() {
-        _messages = list;
+        _messages = mergedMessages;
         _isLoading = false;
       });
       if (shouldScroll) {
@@ -63,6 +131,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       if (!mounted) return;
       if (!silent) setState(() => _isLoading = false);
     }
+  }
+
+  void _appendMessage(ChatMessageModel message) {
+    if (!mounted || _messages.any((existing) => existing.id == message.id)) {
+      return;
+    }
+    setState(() => _messages.add(message));
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
   }
 
   void _scrollToBottom() {
@@ -88,10 +164,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         text,
       );
       if (!mounted) return;
-      setState(() {
-        _messages.add(newMsg);
-      });
-      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+      _appendMessage(newMsg);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

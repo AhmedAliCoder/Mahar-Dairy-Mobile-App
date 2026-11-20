@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import { Server } from 'socket.io';
 import jwt from 'jsonwebtoken';
 import { config } from './config.js';
@@ -7,6 +8,7 @@ export function createRealtimeHub() {
   return {
     emitToUser() {},
     emitToConversation() {},
+    disconnectUser() {},
   };
 }
 
@@ -16,18 +18,38 @@ export function attachRealtime(httpServer, hub, { pool }) {
     serveClient: false,
   });
 
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     const header = socket.handshake.headers.authorization;
     const token = socket.handshake.auth?.token
       || (typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7) : null);
     if (!token) {
       return next(new Error('Authentication is required.'));
     }
+    let claims;
     try {
-      socket.data.auth = jwt.verify(token, config.jwtSecret);
-      return next();
+      claims = jwt.verify(token, config.jwtSecret);
     } catch {
       return next(new Error('The session is invalid or expired.'));
+    }
+    if (typeof claims.exp !== 'number' || !isUuid(claims.sub)) {
+      return next(new Error('The session is invalid or expired.'));
+    }
+
+    try {
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      const revoked = await pool.query(
+        `SELECT 1 FROM revoked_access_tokens
+         WHERE token_hash = $1 AND expires_at > NOW()`,
+        [tokenHash],
+      );
+      if (revoked.rows.length > 0) {
+        return next(new Error('The session is invalid or expired.'));
+      }
+      socket.data.auth = claims;
+      return next();
+    } catch (error) {
+      console.error('Realtime authentication lookup failed:', error);
+      return next(new Error('Authentication could not be verified.'));
     }
   });
 
@@ -37,6 +59,13 @@ export function attachRealtime(httpServer, hub, { pool }) {
       socket.disconnect(true);
       return;
     }
+    const expiresIn = socket.data.auth.exp * 1000 - Date.now();
+    const expiryTimer = setTimeout(
+      () => socket.disconnect(true),
+      Math.max(0, expiresIn),
+    );
+    expiryTimer.unref?.();
+    socket.once('disconnect', () => clearTimeout(expiryTimer));
     socket.join(`user:${userId}`);
 
     socket.on('join_conversation', async (conversationId, acknowledge) => {
@@ -47,11 +76,20 @@ export function attachRealtime(httpServer, hub, { pool }) {
       }
       try {
         const { rows } = await pool.query(
-          'SELECT user_a, user_b FROM conversations WHERE id = $1',
+          `SELECT c.user_a, c.user_b, c.animal_id, a.owner_id, a.status
+           FROM conversations c
+           LEFT JOIN animals a ON a.id = c.animal_id
+           WHERE c.id = $1`,
           [conversationId],
         );
         const conversation = rows[0];
-        if (!conversation || (conversation.user_a !== userId && conversation.user_b !== userId)) {
+        const isParticipant = conversation &&
+          (conversation.user_a === userId || conversation.user_b === userId);
+        const canAccessListing = !conversation?.animal_id ||
+          conversation.status === 'approved' ||
+          socket.data.auth.role === 'admin' ||
+          conversation.owner_id === userId;
+        if (!isParticipant || !canAccessListing) {
           reply({ ok: false, error: 'Conversation not found.' });
           return;
         }
@@ -77,6 +115,10 @@ export function attachRealtime(httpServer, hub, { pool }) {
   hub.emitToConversation = (conversationId, event, payload) => {
     if (!isUuid(conversationId)) return;
     io.to(`conversation:${conversationId}`).emit(event, payload);
+  };
+  hub.disconnectUser = (userId) => {
+    if (!isUuid(userId)) return;
+    io.in(`user:${userId}`).disconnectSockets(true);
   };
   hub.io = io;
   return hub;

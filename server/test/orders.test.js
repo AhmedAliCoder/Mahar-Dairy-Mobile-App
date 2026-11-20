@@ -63,6 +63,9 @@ const mockClient = {
     if (sql.includes('INSERT INTO payments')) {
       return { rows: [{ id: '55555555-5555-4555-8555-555555555555' }] };
     }
+    if (sql.includes("UPDATE animals SET status = 'reserved'")) {
+      return { rows: [{ id: animalId }] };
+    }
     if (sql.includes('UPDATE animals SET status = $1') || sql.includes("UPDATE animals SET status = 'sold'")) {
       return { rows: [{ id: animalId }] };
     }

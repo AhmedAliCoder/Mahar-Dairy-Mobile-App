@@ -896,8 +896,8 @@ export function createAnimalRouter({
         [request.params.id],
       );
       if (!current.rows[0]) throw httpError(404, 'Animal not found.');
-      if (current.rows[0].status === 'sold') {
-        throw httpError(409, 'A purchased animal cannot be moderated.');
+      if (['reserved', 'sold'].includes(current.rows[0].status)) {
+        throw httpError(409, 'A reserved or purchased animal cannot be moderated.');
       }
       ownerId = current.rows[0].owner_id;
       const updated = await client.query(

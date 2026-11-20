@@ -20,6 +20,7 @@ let order;
 let payments;
 let nextPaymentId;
 let notifications;
+let failAnimalSaleUpdate;
 
 function reset() {
   animal = {
@@ -38,6 +39,7 @@ function reset() {
   payments = [];
   nextPaymentId = 1;
   notifications = [];
+  failAnimalSaleUpdate = false;
 }
 
 function joinedPayment(payment) {
@@ -57,9 +59,33 @@ function joinedPayment(payment) {
 function makePool() {
   return {
     async connect() {
+      let transactionSnapshot;
       return {
         async query(sql, values = []) {
-          if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [] };
+          if (sql === 'BEGIN') {
+            transactionSnapshot = {
+              animalStatus: animal.status,
+              order: order ? { ...order } : null,
+              payments: payments.map((payment) => ({ ...payment })),
+            };
+            return { rows: [] };
+          }
+          if (sql === 'COMMIT') {
+            transactionSnapshot = null;
+            return { rows: [] };
+          }
+          if (sql === 'ROLLBACK') {
+            if (transactionSnapshot) {
+              animal.status = transactionSnapshot.animalStatus;
+              order = transactionSnapshot.order;
+              payments.splice(
+                0,
+                payments.length,
+                ...transactionSnapshot.payments,
+              );
+            }
+            return { rows: [] };
+          }
           if (sql.includes('FROM animals a') && sql.includes('FOR UPDATE OF a')) {
             return { rows: [animal] };
           }
@@ -102,6 +128,7 @@ function makePool() {
             return { rows: [order] };
           }
           if (sql.includes("UPDATE animals SET status = 'sold'")) {
+            if (failAnimalSaleUpdate) return { rows: [] };
             animal.status = 'sold';
             return { rows: [{ id: animalId }] };
           }
@@ -313,6 +340,30 @@ test('successful demo payment completes the reserved sale and rejects duplicate 
     body: JSON.stringify({}),
   });
   assert.equal(duplicate.status, 409);
+});
+
+test('payment and order roll back if the reserved animal cannot be marked sold', async () => {
+  const created = await request('/api/payments/create', {
+    method: 'POST',
+    body: JSON.stringify({
+      animalId,
+      method: 'jazzcash_demo',
+      ...shipping,
+    }),
+  });
+  const { payment } = await created.json();
+
+  failAnimalSaleUpdate = true;
+  const response = await request(`/api/payments/${payment.id}/simulate-success`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+  failAnimalSaleUpdate = false;
+
+  assert.equal(response.status, 409);
+  assert.equal(order.status, 'pending');
+  assert.equal(animal.status, 'reserved');
+  assert.equal(payments.find((entry) => entry.id === payment.id).status, 'pending');
 });
 
 test('failed payments keep an unpaid order and allow a fresh retry', async () => {

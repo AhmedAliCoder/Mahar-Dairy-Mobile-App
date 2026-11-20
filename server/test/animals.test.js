@@ -46,6 +46,7 @@ function animalRow(status, animalOwnerId = sellerId) {
 
 let server;
 let baseUrl;
+let moderationStatus = 'pending';
 const statements = [];
 const pool = {
   async query(sql, parameters = []) {
@@ -85,7 +86,7 @@ const pool = {
         statements.push({ sql, parameters });
         if (['BEGIN', 'COMMIT', 'ROLLBACK'].includes(sql)) return { rows: [] };
         if (sql.includes('SELECT owner_id, status FROM animals WHERE id = $1 FOR UPDATE')) {
-          return { rows: [animalRow('pending')] };
+          return { rows: [animalRow(moderationStatus)] };
         }
         if (sql.includes('UPDATE animals SET status')) {
           return { rows: [{ id: parameters.at(-1) }] };
@@ -220,6 +221,23 @@ test('moderation rejects unsupported actions without updating a listing', async 
   );
 
   assert.equal(response.status, 400);
+  assert.equal(
+    statements.some(({ sql }) => sql.includes('UPDATE animals SET status')),
+    false,
+  );
+});
+
+test('an admin cannot moderate an animal reserved by an order', async () => {
+  statements.length = 0;
+  moderationStatus = 'reserved';
+  const adminToken = createAccessToken({ id: ownerId, role: 'admin' });
+  const response = await request(
+    `/api/animals/${animalRow('reserved').id}/moderate`,
+    { method: 'POST', token: adminToken, body: { action: 'suspend' } },
+  );
+  moderationStatus = 'pending';
+
+  assert.equal(response.status, 409);
   assert.equal(
     statements.some(({ sql }) => sql.includes('UPDATE animals SET status')),
     false,

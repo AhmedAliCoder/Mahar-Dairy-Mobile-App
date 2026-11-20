@@ -439,6 +439,7 @@ export function createApp({
          ON CONFLICT (token_hash) DO NOTHING`,
         [req.accessTokenHash, req.auth.exp],
       );
+      realtime?.disconnectUser?.(req.auth.sub);
       return res.json({ message: 'You have been signed out.' });
     } catch (error) {
       return next(error);

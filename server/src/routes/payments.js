@@ -266,11 +266,15 @@ export function createPaymentRouter({ pool, authenticate, notificationService })
             ],
           );
           order = createdOrder.rows[0];
-          await client.query(
+          const reservedAnimal = await client.query(
             `UPDATE animals SET status = 'reserved', updated_at = NOW()
-             WHERE id = $1 AND status = 'approved'`,
+             WHERE id = $1 AND status = 'approved'
+             RETURNING id`,
             [animal.id],
           );
+          if (!reservedAnimal.rows[0]) {
+            throw httpError(409, 'This listing is no longer available for purchase.');
+          }
         }
       }
 
@@ -446,11 +450,14 @@ async function simulatePayment(pool, request, resultStatus, notificationService)
       if (!orderUpdated.rows[0]) {
         throw httpError(409, 'The order is no longer eligible for payment.');
       }
-      await client.query(
+      const soldAnimal = await client.query(
         `UPDATE animals SET status = 'sold', updated_at = NOW()
          WHERE id = $1 AND status = 'reserved'`,
         [payment.animal_id],
       );
+      if (!soldAnimal.rows[0]) {
+        throw httpError(409, 'The animal listing is no longer reserved for this order.');
+      }
     }
     await client.query('COMMIT');
   } catch (error) {
@@ -584,17 +591,23 @@ export function createAdminPaymentRouter({
         [payment.id],
       );
       if (payment.order_status !== 'completed') {
-        await client.query(
+        const orderUpdated = await client.query(
           `UPDATE orders SET status = 'paid', updated_at = NOW()
            WHERE id = $1 AND status IN ('pending', 'shipped')`,
           [payment.order_id],
         );
+        if (!orderUpdated.rows[0]) {
+          throw httpError(409, 'The order is no longer eligible for COD collection.');
+        }
       }
-      await client.query(
+      const soldAnimal = await client.query(
         `UPDATE animals SET status = 'sold', updated_at = NOW()
          WHERE id = $1 AND status = 'reserved'`,
         [payment.animal_id],
       );
+      if (!soldAnimal.rows[0]) {
+        throw httpError(409, 'The animal listing is no longer reserved for this order.');
+      }
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK').catch((rollbackError) => {
