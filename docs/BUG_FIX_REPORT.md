@@ -4,6 +4,52 @@
 
 ## Fixes made
 
+### 5. Animal deletion physically cascaded audit and commerce history
+
+- **Evidence:** `DELETE /api/animals/:id` physically deleted the animal row.
+  Neon foreign keys cascade delete animal media and bids, while some
+  transactional references require careful preservation. A deleted approved
+  listing could leave stale client data and inconsistent history.
+- **Fix:** active and otherwise eligible listings are now transitioned to
+  `closed` rather than deleted. Reserved and sold listings are explicitly
+  rejected. The route is transactional and owner/admin authorization is
+  retained.
+- **Verification:** focused Animal API tests verify soft deletion, no
+  `DELETE FROM animals` statement, and rejection for reserved/sold listings.
+  The full backend suite passed 134/134 tests.
+- **Limit:** the Workflow A listing creation was verified against the
+  user-confirmed disposable branch, but the deletion behavior itself was not
+  exercised against Neon or a physical device.
+
+### 6. AI prediction was not included when saving an animal
+
+- **Evidence:** the Add Animal form displayed the current model prediction,
+  but the controller/repository save path did not transfer its price, model
+  version, timestamp, or health prediction metadata to the multipart API
+  request.
+- **Fix:** pass the current price and health predictions through the controller
+  into the animal model, include valid prediction metadata in the multipart
+  request, and prevent submission while price inference is still in progress.
+- **Verification:** focused controller/repository tests cover prediction
+  transfer; the full Flutter suite passed 67 tests and `flutter analyze` was
+  clean. A real Cow/Sahiwal listing was submitted through Flutter on the
+  user-confirmed disposable branch. Read-only Neon verification confirmed the
+  AI estimate, model version, prediction timestamps, and health fields; both
+  My Listings and detail screens displayed the AI price separately from the
+  asking price.
+- **Limit:** restart/logout-login persistence and negative AI-service failure
+  flows were not exercised in the real app.
+
+### 7. Animal detail omitted listing status
+
+- **Evidence:** the saved pending listing showed its status on the My Listings
+  card, but the detail screen did not show a status label.
+- **Fix:** show the animal's current status in the detail metadata.
+- **Verification:** the detail widget regression test now uses a pending
+  listing and asserts `Listing status: PENDING`; the targeted test and Flutter
+  analyzer passed. The captured real-browser detail view was taken before this
+  UI update and was not manually hot-restarted afterward.
+
 ### 1. Canonical API did not start its configured AI service
 
 - **Evidence:** `server/src/index.js` had a `stopPricePredictionService` cleanup
@@ -121,15 +167,15 @@
   `>>>>>>>` markers. Git has no unmerged index entries.
 - **Action:** preserved unchanged at the user's request.
 
-### Android NDK installation is inconsistent
+### Android NDK installation remains incomplete
 
 - **Evidence:** Flutter plugins request NDK 27.0.12077973, but the SDK's NDK 27
-  directory is missing `source.properties`. NDK 26.3 is installed and was kept
-  to avoid modifying the shared SDK. Flutter Doctor reports unaccepted Android
-  licenses; the fresh APK build succeeds with the NDK mismatch warning.
-- **Required action:** after accepting the required SDK licenses, repair/install
-  NDK 27 through Android SDK Manager, rebuild, and test on a device. No license
-  was accepted and no SDK files were changed by this audit.
+  directory remains incomplete. The SDK licenses have now been accepted, and
+  SDK Manager attempted installation but exited before completing the download.
+- **Required action:** retry the installation with a stable network, verify
+  `source.properties`, pin the project to the installed
+  NDK version, rebuild, and test on a device. The previously successful APK
+  used NDK 26.3 and emitted a mismatch warning.
 
 ### AI setup manifest is missing
 
@@ -153,6 +199,16 @@
   supported types and explain this limitation, or supply an appropriately
   trained/approved Sheep model. No model was retrained or replaced.
 
+### Phone number region validation needs confirmation
+
+- **Evidence:** during signup, Pakistani-style local and `+92` phone formats
+  were rejected while a `+1` format was accepted.
+- **Status:** not changed because the product's supported phone regions and
+  normalization rules are not specified; the observation alone does not prove
+  whether the validation is defective.
+- **Required action:** confirm supported regions, then add UI/API validation
+  tests for the intended formats.
+
 ### Price estimate uses a subset of listing attributes
 
 - **Evidence:** the canonical inference request and model feature list use
@@ -167,12 +223,16 @@
 
 ## Regression verification
 
-- Backend: 132 tests passed, 0 failed.
-- Flutter: 66 tests passed.
+- Backend: 134 tests passed, 0 failed.
+- Flutter: 67 tests passed.
 - Flutter analyzer: no issues.
+- Focused detail/AI presentation tests passed after adding the detail status
+  label.
 - Focused local realtime integration: 4 tests passed with a mock pool,
   including logout disconnect.
 - Live local model service and authenticated prediction route: successful.
-- Neon catalog reads used a read-only transaction; no records or schema
-  objects were written. Migration mismatch remains unresolved.
+- Workflow A created one user and one pending animal/media record on the
+  user-confirmed disposable branch; follow-up database checks were read-only.
+  No schema changes or migrations were run, and the migration mismatch remains
+  unresolved.
 - Fresh APK build passed with the NDK warning; no physical phone was connected.

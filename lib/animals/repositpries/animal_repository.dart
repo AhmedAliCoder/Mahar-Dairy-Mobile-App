@@ -199,6 +199,28 @@ class AnimalRepository {
       request.fields['city'] = animal.city;
       request.fields['area'] = animal.area;
       request.fields['description'] = animal.description;
+      if (animal.aiPredictedPrice != null &&
+          animal.aiPredictedPrice! > 0 &&
+          animal.aiModelVersion.isNotEmpty &&
+          animal.aiPredictionDate != null) {
+        request.fields['aiPredictedPrice'] =
+            animal.aiPredictedPrice.toString();
+        request.fields['aiModelVersion'] = animal.aiModelVersion;
+        request.fields['aiPredictionDate'] =
+            animal.aiPredictionDate!.toUtc().toIso8601String();
+      }
+      if (animal.aiPredictedHealth.isNotEmpty &&
+          animal.aiHealthModelVersion.isNotEmpty &&
+          animal.aiHealthPredictionDate != null) {
+        request.fields['aiPredictedHealth'] = animal.aiPredictedHealth;
+        request.fields['aiHealthModelVersion'] = animal.aiHealthModelVersion;
+        request.fields['aiHealthPredictionDate'] =
+            animal.aiHealthPredictionDate!.toUtc().toIso8601String();
+        if (animal.aiHealthConfidence != null) {
+          request.fields['aiHealthConfidence'] =
+              animal.aiHealthConfidence.toString();
+        }
+      }
 
       // -------------------------------------------------------
       // MAIN IMAGE

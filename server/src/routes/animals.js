@@ -949,9 +949,9 @@ export function createAnimalRouter({
     try {
       await client.query('BEGIN');
       const current = await client.query(
-        `SELECT a.owner_id, m.file_path
-         FROM animals a LEFT JOIN animal_media m ON m.animal_id = a.id
-         WHERE a.id = $1 FOR UPDATE OF a`,
+        `SELECT owner_id, status
+         FROM animals
+         WHERE id = $1 FOR UPDATE`,
         [request.params.id],
       );
       if (!current.rows.length) throw httpError(404, 'Animal not found.');
@@ -959,12 +959,26 @@ export function createAnimalRouter({
           current.rows[0].owner_id !== request.auth.sub) {
         throw httpError(403, 'You cannot delete this listing.');
       }
-      const paths = current.rows.map((row) => row.file_path)
-        .filter((filePath) => filePath && filePath.startsWith('/uploads/'))
-        .map((filePath) => path.join(config.uploadDirectory, path.basename(filePath)));
-      await client.query('DELETE FROM animals WHERE id = $1', [request.params.id]);
+      if (['reserved', 'sold'].includes(current.rows[0].status)) {
+        throw httpError(409, 'Sold or reserved listings cannot be deleted.');
+      }
+      const closed = await client.query(
+        `UPDATE animals
+         SET status = 'closed',
+             moderation_note = CASE
+               WHEN $2 = 'admin' THEN 'Closed by admin'
+               ELSE 'Closed by owner'
+             END,
+             updated_at = NOW()
+         WHERE id = $1
+           AND status NOT IN ('reserved', 'sold')
+         RETURNING id`,
+        [request.params.id, request.auth.role],
+      );
+      if (!closed.rows.length) {
+        throw httpError(409, 'This listing is no longer eligible for deletion.');
+      }
       await client.query('COMMIT');
-      await removeUploadedFiles(paths);
       return response.status(204).end();
     } catch (error) {
       await client.query('ROLLBACK').catch((rollbackError) => {

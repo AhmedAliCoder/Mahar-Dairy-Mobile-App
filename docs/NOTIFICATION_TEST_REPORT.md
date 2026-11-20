@@ -46,7 +46,7 @@ the generic `notification` socket event.
 
 ## Verification run
 
-- Backend regression suite: **132 passed, 0 failed**.
+- Backend regression suite: **134 passed, 0 failed**.
 - Focused local realtime integration: **4 passed, 0 failed**. It verifies
   participant delivery without a refresh, notification event delivery,
   history retrieval, hidden-conversation denial, missing/revoked JWT rejection,

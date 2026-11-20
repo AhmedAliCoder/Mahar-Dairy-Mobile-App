@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mahar_dairy_farm/animals/controllers/animal_controller.dart';
+import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 
 void main() {
@@ -105,6 +106,47 @@ void main() {
     expect(await controller.addAnimal(), isFalse);
     expect(saveCount, 0);
     expect(controller.isLoading, isFalse);
+    controller.dispose();
+  });
+
+  testWidgets('passes current model predictions into the saved animal', (
+    tester,
+  ) async {
+    AnimalModel? savedAnimal;
+    final controller = AddAnimalController(
+      saveAnimal: ({required animal, mainImage, extraImages, video}) async {
+        savedAnimal = animal;
+        return const AnimalCreationResult(
+          animalId: 'animal-123',
+          message: 'Listing submitted for Owner approval.',
+        );
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: Form(key: controller.formKey, child: const SizedBox())),
+    );
+    controller.mainImage = XFile('cow.jpg');
+    controller.auctionDuration.text = '7';
+
+    await controller.addAnimal(
+      pricePrediction: AnimalPricePrediction(
+        predictedPrice: 472538.58,
+        modelVersion: 'livestock-price-rf-1a75c66',
+        predictionDate: DateTime.utc(2026, 11, 20),
+      ),
+      healthPrediction: AnimalHealthPrediction(
+        predictedHealth: 'Good',
+        modelVersion: 'livestock-health-rf-test',
+        predictionDate: DateTime.utc(2026, 11, 20),
+        confidence: 0.82,
+      ),
+    );
+
+    expect(savedAnimal?.aiPredictedPrice, 472538.58);
+    expect(savedAnimal?.aiModelVersion, 'livestock-price-rf-1a75c66');
+    expect(savedAnimal?.aiPredictionDate, DateTime.utc(2026, 11, 20));
+    expect(savedAnimal?.aiPredictedHealth, 'Good');
+    expect(savedAnimal?.aiHealthConfidence, 0.82);
     controller.dispose();
   });
 }

@@ -47,6 +47,7 @@ function animalRow(status, animalOwnerId = sellerId) {
 let server;
 let baseUrl;
 let moderationStatus = 'pending';
+let deletionStatus = 'approved';
 const statements = [];
 const pool = {
   async query(sql, parameters = []) {
@@ -88,8 +89,14 @@ const pool = {
         if (sql.includes('SELECT owner_id, status FROM animals WHERE id = $1 FOR UPDATE')) {
           return { rows: [animalRow(moderationStatus)] };
         }
+        if (sql.includes('SELECT owner_id, status\n         FROM animals\n         WHERE id = $1 FOR UPDATE')) {
+          return { rows: [{ owner_id: sellerId, status: deletionStatus }] };
+        }
         if (sql.includes('UPDATE animals SET status')) {
           return { rows: [{ id: parameters.at(-1) }] };
+        }
+        if (sql.includes("UPDATE animals\n         SET status = 'closed'")) {
+          return { rows: [{ id: parameters[0] }] };
         }
         if (sql.includes('UPDATE purchase_offers SET status')) {
           return { rows: [] };
@@ -192,6 +199,41 @@ test('admins can view unpublished animal details for moderation', async () => {
 
   assert.equal(response.status, 200);
   assert.equal((await response.json()).animal.status, 'pending');
+});
+
+test('deleting an active listing closes it without cascading financial history', async () => {
+  statements.length = 0;
+  deletionStatus = 'approved';
+  const sellerToken = createAccessToken({ id: sellerId, role: 'user' });
+  const response = await request('/api/animals/20971723-b855-4404-99c6-68525a4edab9', {
+    method: 'DELETE',
+    token: sellerToken,
+  });
+
+  assert.equal(response.status, 204);
+  const closeQuery = statements.find(({ sql }) =>
+    sql.includes("SET status = 'closed'"),
+  );
+  assert.ok(closeQuery);
+  assert.equal(
+    statements.some(({ sql }) => sql.includes('DELETE FROM animals')),
+    false,
+  );
+});
+
+test('reserved or sold listings cannot be deleted', async () => {
+  for (const status of ['reserved', 'sold']) {
+    statements.length = 0;
+    deletionStatus = status;
+    const sellerToken = createAccessToken({ id: sellerId, role: 'user' });
+    const response = await request('/api/animals/20971723-b855-4404-99c6-68525a4edab9', {
+      method: 'DELETE',
+      token: sellerToken,
+    });
+
+    assert.equal(response.status, 409);
+  }
+  deletionStatus = 'approved';
 });
 
 test('only Owner/Admin can moderate listings', async () => {

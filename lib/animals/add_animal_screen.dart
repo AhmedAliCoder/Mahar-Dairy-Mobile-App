@@ -915,6 +915,15 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
       return;
     }
 
+    if (_isPricePredictionLoading) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Wait for the AI price estimate to finish before saving.'),
+        ),
+      );
+      return;
+    }
+
     // -------------------------------------------------------
     // GENDER VALIDATION
     // -------------------------------------------------------
@@ -999,7 +1008,11 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
             health: calfControllers[i]['health']!.text.trim(),
           ),
       ];
-      final submission = controller.addAnimal(calves: calves);
+      final submission = controller.addAnimal(
+        calves: calves,
+        pricePrediction: _pricePrediction,
+        healthPrediction: _healthPrediction,
+      );
       if (mounted) setState(() {});
       final success = await submission;
 

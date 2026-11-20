@@ -300,6 +300,13 @@ void main() {
               health: 'Good',
             ),
           ],
+          aiPredictedPrice: 472538.58,
+          aiModelVersion: 'livestock-price-rf-1a75c66',
+          aiPredictionDate: DateTime.utc(2026, 11, 20),
+          aiPredictedHealth: 'Good',
+          aiHealthConfidence: 0.82,
+          aiHealthModelVersion: 'livestock-health-rf-test',
+          aiHealthPredictionDate: DateTime.utc(2026, 11, 20),
         ),
         mainImage: XFile.fromData(
           Uint8List.fromList([0xff, 0xd8, 0xff, 0xe0]),
@@ -329,6 +336,14 @@ void main() {
       expect(sentRequest.headers['authorization'], startsWith('Bearer '));
       expect(body, contains('name="animalType"'));
       expect(body, contains('name="calves"'));
+      expect(body, contains('name="aiPredictedPrice"'));
+      expect(body, contains('472538.58'));
+      expect(body, contains('name="aiModelVersion"'));
+      expect(body, contains('livestock-price-rf-1a75c66'));
+      expect(body, contains('name="aiPredictionDate"'));
+      expect(body, contains('name="aiPredictedHealth"'));
+      expect(body, contains('name="aiHealthConfidence"'));
+      expect(body, contains('name="aiHealthModelVersion"'));
       expect(body, isNot(contains('name="bidIncrement"')));
       expect(body, contains('"gender":"Female"'));
       expect(body, contains('name="mainImage"'));

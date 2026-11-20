@@ -134,7 +134,7 @@ void main() {
   testWidgets('animal details show prediction and seller price separately', (
     tester,
   ) async {
-    final animal = _animal();
+    final animal = _animal().copyWith(status: 'pending');
     await tester.pumpWidget(
       MaterialApp(
         home: CattleDetailScreen(
@@ -145,6 +145,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('Listing status: PENDING'), findsOneWidget);
     expect(find.text('AI Price Prediction'), findsOneWidget);
     expect(find.text('Predicted price: Rs. 185,000'), findsOneWidget);
     expect(find.text('Seller asking price: Rs. 200,000'), findsOneWidget);

@@ -224,7 +224,11 @@ class AddAnimalController {
   // CREATE ANIMAL MODEL
   // =========================================================
 
-  AnimalModel createAnimalModel({List<AnimalCalf> calves = const []}) {
+  AnimalModel createAnimalModel({
+    List<AnimalCalf> calves = const [],
+    AnimalPricePrediction? pricePrediction,
+    AnimalHealthPrediction? healthPrediction,
+  }) {
     return AnimalModel(
       id: '',
       ownerId: '',
@@ -296,6 +300,13 @@ class AddAnimalController {
       auctionStartDateTime: null,
       auctionEndDateTime: null,
       area: '',
+      aiPredictedPrice: pricePrediction?.predictedPrice,
+      aiModelVersion: pricePrediction?.modelVersion ?? '',
+      aiPredictionDate: pricePrediction?.predictionDate,
+      aiPredictedHealth: healthPrediction?.predictedHealth ?? '',
+      aiHealthConfidence: healthPrediction?.confidence,
+      aiHealthModelVersion: healthPrediction?.modelVersion ?? '',
+      aiHealthPredictionDate: healthPrediction?.predictionDate,
     );
   }
 
@@ -303,7 +314,11 @@ class AddAnimalController {
   // ADD ANIMAL
   // =========================================================
 
-  Future<bool> addAnimal({List<AnimalCalf> calves = const []}) async {
+  Future<bool> addAnimal({
+    List<AnimalCalf> calves = const [],
+    AnimalPricePrediction? pricePrediction,
+    AnimalHealthPrediction? healthPrediction,
+  }) async {
     try {
       if (isLoading) return false;
 
@@ -335,7 +350,11 @@ class AddAnimalController {
       // CREATE ANIMAL
       // -----------------------------------------------------
 
-      final AnimalModel animal = createAnimalModel(calves: calves);
+      final AnimalModel animal = createAnimalModel(
+        calves: calves,
+        pricePrediction: pricePrediction,
+        healthPrediction: healthPrediction,
+      );
 
       // -----------------------------------------------------
       // SAVE TO NODE.JS + POSTGRESQL

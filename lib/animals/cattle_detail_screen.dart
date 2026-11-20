@@ -228,6 +228,15 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   TProductMetaData(animal: animal),
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      top: TSizes.spaceBtwItems / 2,
+                    ),
+                    child: Text(
+                      'Listing status: ${animal.status.toUpperCase()}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
                   if (isSold) ...[
                     const SizedBox(height: TSizes.spaceBtwItems),
                     Container(
