@@ -8,6 +8,7 @@ import { startAuctionFinalizer } from './auction-finalizer.js';
 import { startPricePredictionService } from './price-prediction.js';
 import { attachRealtime, createRealtimeHub } from './realtime.js';
 import { runMigrations } from '../scripts/migrate.js';
+import { shouldRunMigrationsOnStartup } from './migration-startup.js';
 
 const realtime = createRealtimeHub();
 const notificationService = createNotificationService({ pool, realtime });
@@ -16,7 +17,14 @@ let stopPricePredictionService = async () => {};
 let stopAuctionFinalizer = () => {};
 
 async function start() {
-  await runMigrations(pool);
+  if (shouldRunMigrationsOnStartup()) {
+    await runMigrations(pool);
+  } else {
+    console.warn(
+      'Skipping automatic database migrations in development. ' +
+        'Review the database migration history before running "npm run migrate".',
+    );
+  }
   stopPricePredictionService = await startPricePredictionService();
   stopAuctionFinalizer = startAuctionFinalizer({ pool, notificationService });
 

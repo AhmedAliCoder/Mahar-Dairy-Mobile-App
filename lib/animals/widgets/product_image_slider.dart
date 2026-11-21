@@ -15,11 +15,13 @@ class TProductImageSlider extends StatelessWidget {
     required this.animal,
     required this.selectedImage,
     required this.onImageSelected,
+    this.showFavorite = true,
   });
 
   final AnimalModel animal;
   final String selectedImage;
   final ValueChanged<String> onImageSelected;
+  final bool showFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -50,15 +52,18 @@ class TProductImageSlider extends StatelessWidget {
                             ),
                       ),
             ),
-            const TAppBar(
+            TAppBar(
               showBackArrow: true,
-              actions: [
-                TCircularIcon(
-                  icon: Icons.favorite,
-                  color: Colors.red,
-                  backgroundColor: Colors.transparent,
-                ),
-              ],
+              actions:
+                  showFavorite
+                      ? const [
+                        TCircularIcon(
+                          icon: Icons.favorite,
+                          color: Colors.red,
+                          backgroundColor: Colors.transparent,
+                        ),
+                      ]
+                      : const [],
             ),
             if (images.length > 1)
               Positioned(

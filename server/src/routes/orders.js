@@ -267,8 +267,8 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
         new Date(animal.auction_end_at) <= new Date(),
       );
 
-      if (!isOwner && !isAdmin && !hasEnded) {
-        throw httpError(400, 'This auction has not ended yet.');
+      if (!hasEnded && !isOwner) {
+        throw httpError(403, 'Only the listing seller can sell an active auction early.');
       }
 
       const existingOrder = await client.query(

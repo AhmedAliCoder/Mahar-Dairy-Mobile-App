@@ -1,20 +1,22 @@
 # Neon Migration Reconciliation
 
-**Inspection date:** 2026-11-20  
-**Database access:** read-only transaction; no application rows or schema objects were changed.
+**Inspection date:** 2026-11-21
+**Database access:** schema/history inspections used read-only transactions; no migrations or schema changes were applied.
 
 ## Result
 
-The configured Neon target still resolves to the endpoint inspected in the
-previous audit, not a disposable branch. The current schema and migration
-history were queried read-only. No migration, `npm run dev`, seed, or
-application-data write was run.
+The configured Neon target's current schema and migration history were queried
+in read-only transactions. After the development startup policy changed,
+`npm run dev` was run successfully and skipped migrations. Existing demo
+accounts were verified read-only and no expired auctions were present. No
+migration or schema change was applied.
 
-The migration histories are not interchangeable. The checkout's automatic
-migration runner will try every local filename not present in
-`schema_migrations`; it checks filenames and checksums, not whether an
-equivalent migration was deployed under another name. It must not be run
-against this target until the lineage is reconciled.
+The migration histories are not interchangeable. The explicit migration
+runner will try every local filename not present in `schema_migrations`; it
+checks filenames and checksums, not whether an equivalent migration was
+deployed under another name. Do not run `npm run migrate` against this target
+until the lineage is reconciled. Development startup skips automatic migration
+by default to prevent the duplicate-column startup failure.
 
 ## Migration history comparison
 
@@ -111,9 +113,9 @@ those protections. These changes do not alter the database.
 ## Candidate forward migration (not executed)
 
 After the owner approves a disposable branch and migration history has been
-reconciled, the status change can be delivered as a new forward migration
-(suggested name: `012_reserved_animal_status.sql`). The migration runner must
-not see this file before the pending 010/011 lineage has been resolved.
+reconciled, the status change can be delivered by
+`server/db/migrations/012_reserved_animal_status.sql`. The migration runner
+must not apply this file before the pending 010/011 lineage has been resolved.
 Preflight must confirm the existing constraint definition and that no status
 outside the allow-list below is present. The transaction below replaces only
 the check constraint, never a table or application data:

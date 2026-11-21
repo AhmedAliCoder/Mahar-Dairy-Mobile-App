@@ -477,10 +477,14 @@ export function createAnimalRouter({
         endAt > new Date(),
       bids: rows.map((row) => ({
         id: row.id,
-        bidderId: request.auth?.role === 'admin' || request.auth?.sub === row.bidder_id
+        bidderId: request.auth?.role === 'admin' ||
+            request.auth?.sub === animal.owner_id ||
+            request.auth?.sub === row.bidder_id
           ? row.bidder_id
           : '',
-        bidderName: request.auth?.role === 'admin' || request.auth?.sub === row.bidder_id
+        bidderName: request.auth?.role === 'admin' ||
+            request.auth?.sub === animal.owner_id ||
+            request.auth?.sub === row.bidder_id
           ? row.full_name
           : 'Bidder',
         amount: Number(row.amount),

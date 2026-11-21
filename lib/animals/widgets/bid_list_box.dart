@@ -7,15 +7,31 @@ import 'package:mahar_dairy_farm/animals/widgets/auction_countdown.dart';
 import 'package:mahar_dairy_farm/animals/widgets/bid_card.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 
+typedef BidSummaryLoader =
+    Future<Map<String, dynamic>> Function(String animalId);
+typedef BidSubmission = Future<void> Function(String animalId, num amount);
+
 class BidListBox extends StatefulWidget {
   const BidListBox({
     super.key,
     required this.animalId,
     this.auctionEndAt,
+    this.isSeller = false,
+    this.canSell = false,
+    this.isSellLoading = false,
+    this.onSell,
+    this.loadSummary,
+    this.submitBid,
   });
 
   final String animalId;
   final DateTime? auctionEndAt;
+  final bool isSeller;
+  final bool canSell;
+  final bool isSellLoading;
+  final VoidCallback? onSell;
+  final BidSummaryLoader? loadSummary;
+  final BidSubmission? submitBid;
 
   @override
   State<BidListBox> createState() => _BidListBoxState();
@@ -23,19 +39,28 @@ class BidListBox extends StatefulWidget {
 
 class _BidListBoxState extends State<BidListBox> {
   final TextEditingController _amountController = TextEditingController();
+  Timer? _snapshotRefreshTimer;
   Future<List<Map<String, dynamic>>> _bids = Future.value(const []);
+  num? _currentHighestBid;
   num? _minimumNextBid;
+  bool _biddingAllowed = false;
   bool _isSnapshotLoading = true;
+  bool _isRefreshing = false;
   bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
     _loadSnapshot();
+    _snapshotRefreshTimer = Timer.periodic(
+      const Duration(seconds: 5),
+      (_) => unawaited(_loadSnapshot()),
+    );
   }
 
   @override
   void dispose() {
+    _snapshotRefreshTimer?.cancel();
     _amountController.dispose();
     super.dispose();
   }
@@ -52,6 +77,18 @@ class _BidListBoxState extends State<BidListBox> {
       );
       return;
     }
+    final currentHighestBid = _currentHighestBid;
+    if (currentHighestBid != null && amount <= currentHighestBid) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Your bid must be greater than the current highest bid of '
+            'Rs. ${_formatAmount(currentHighestBid)}.',
+          ),
+        ),
+      );
+      return;
+    }
     final minimumNextBid = _minimumNextBid;
     if (minimumNextBid != null && amount < minimumNextBid) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -64,12 +101,21 @@ class _BidListBoxState extends State<BidListBox> {
       return;
     }
 
+    await _submitBid(amount);
+  }
+
+  Future<void> _submitBid(num amount) async {
     setState(() => _isSubmitting = true);
     try {
-      await AnimalRepository.instance.placeBid(
-        animalId: widget.animalId,
-        amount: amount,
-      );
+      final submit = widget.submitBid;
+      if (submit != null) {
+        await submit(widget.animalId, amount);
+      } else {
+        await AnimalRepository.instance.placeBid(
+          animalId: widget.animalId,
+          amount: amount,
+        );
+      }
       _amountController.clear();
       await _loadSnapshot();
       if (mounted) {
@@ -92,15 +138,23 @@ class _BidListBoxState extends State<BidListBox> {
   }
 
   Future<void> _loadSnapshot() async {
+    if (_isRefreshing) return;
+    _isRefreshing = true;
     try {
-      final snapshot = await AnimalRepository.instance.getBidSummary(
-        widget.animalId,
-      );
+      final load = widget.loadSummary;
+      final snapshot =
+          load != null
+              ? await load(widget.animalId)
+              : await AnimalRepository.instance.getBidSummary(widget.animalId);
       if (!mounted) return;
       setState(() {
+        _currentHighestBid = num.tryParse(
+          snapshot['currentHighestBid']?.toString() ?? '',
+        );
         _minimumNextBid = num.tryParse(
           snapshot['minimumNextBid']?.toString() ?? '',
         );
+        _biddingAllowed = snapshot['biddingAllowed'] == true;
         _bids = Future.value(
           List<Map<String, dynamic>>.from(snapshot['bids'] ?? const []),
         );
@@ -112,6 +166,8 @@ class _BidListBoxState extends State<BidListBox> {
         _bids = Future.error(error);
         _isSnapshotLoading = false;
       });
+    } finally {
+      _isRefreshing = false;
     }
   }
 
@@ -122,34 +178,71 @@ class _BidListBoxState extends State<BidListBox> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _amountController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  labelText: 'Your bid',
-                  prefixText: 'Rs. ',
+        if (_currentHighestBid == null)
+          const Text('Current highest bid: No bids yet.')
+        else
+          Text(
+            'Current highest bid: Rs. ${_formatAmount(_currentHighestBid!)}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        if (!widget.isSeller) ...[
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _amountController,
+                  enabled: _biddingAllowed && !_isSubmitting,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Your bid',
+                    prefixText: 'Rs. ',
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            ElevatedButton(
-              onPressed: _isSubmitting ? null : _placeBid,
-              child:
+              const SizedBox(width: 12),
+              ElevatedButton(
+                onPressed: _biddingAllowed && !_isSubmitting ? _placeBid : null,
+                child:
+                    _isSubmitting
+                        ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                        : const Text('Place bid'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Your bid must be equal to or higher than the suggested next bid.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed:
+                  _biddingAllowed && !_isSubmitting && _minimumNextBid != null
+                      ? () => _submitBid(_minimumNextBid!)
+                      : null,
+              icon: const Icon(Icons.gavel),
+              label:
                   _isSubmitting
                       ? const SizedBox.square(
                         dimension: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                      : const Text('Place bid'),
+                      : Text(
+                        _minimumNextBid == null
+                            ? 'Quick Bid'
+                            : 'Bid Rs. ${_formatAmount(_minimumNextBid!)}',
+                      ),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
+          ),
+        ],
         if (widget.auctionEndAt != null)
           Row(
             children: [
@@ -163,8 +256,28 @@ class _BidListBoxState extends State<BidListBox> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              'Minimum next bid: PKR ${_formatAmount(_minimumNextBid!)}',
+              'Suggested next bid: Rs. ${_formatAmount(_minimumNextBid!)}',
               style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ),
+        if (widget.canSell &&
+            _currentHighestBid != null &&
+            widget.onSell != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: widget.isSellLoading ? null : widget.onSell,
+                icon:
+                    widget.isSellLoading
+                        ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                        : const Icon(Icons.handshake_outlined),
+                label: const Text('Sell to Highest Bidder'),
+              ),
             ),
           ),
         Container(

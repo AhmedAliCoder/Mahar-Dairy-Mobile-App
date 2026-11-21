@@ -9,14 +9,16 @@ import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 
 class AdminNavigationMenu extends StatefulWidget {
-  const AdminNavigationMenu({super.key});
+  const AdminNavigationMenu({super.key, this.initialSelectedIndex = 0});
+
+  final int initialSelectedIndex;
 
   @override
   State<AdminNavigationMenu> createState() => _AdminNavigationMenuState();
 }
 
 class _AdminNavigationMenuState extends State<AdminNavigationMenu> {
-  int selectedIndex = 0;
+  late int selectedIndex;
 
   late final List<Widget> screens = [
     AdminHomeScreen(onNavigate: _selectScreen),
@@ -25,6 +27,12 @@ class _AdminNavigationMenuState extends State<AdminNavigationMenu> {
     AdminAuctionScreen(),
     AdminSettingScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    selectedIndex = widget.initialSelectedIndex;
+  }
 
   void _selectScreen(int index) {
     setState(() => selectedIndex = index);

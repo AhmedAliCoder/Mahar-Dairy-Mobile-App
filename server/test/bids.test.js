@@ -7,6 +7,7 @@ const { createApp } = await import('../src/app.js');
 const animalId = '20971723-b855-4404-99c6-68525a4edab9';
 const sellerId = 'f67c26f5-49e9-4ccf-a82e-a25dc02cd491';
 const bidderId = 'f245289a-c4b1-45fb-9187-92689401f193';
+const sellerToken = createAccessToken({ id: sellerId, role: 'user' });
 const animal = {
   id: animalId,
   owner_id: sellerId,
@@ -124,6 +125,22 @@ test('approved auction bid history is returned in the app response format', asyn
   assert.equal(payload.biddingAllowed, true);
 });
 
+test('listing seller can identify bidders while public viewers cannot', async () => {
+  const sellerResponse = await request(`/api/animals/${animalId}/bids`, {
+    token: sellerToken,
+  });
+  assert.equal(sellerResponse.status, 200);
+  const sellerPayload = await sellerResponse.json();
+  assert.equal(sellerPayload.bids[0].bidderId, bidderId);
+  assert.equal(sellerPayload.bids[0].bidderName, 'Test Bidder');
+
+  const publicResponse = await request(`/api/animals/${animalId}/bids`);
+  assert.equal(publicResponse.status, 200);
+  const publicPayload = await publicResponse.json();
+  assert.equal(publicPayload.bids[0].bidderId, '');
+  assert.equal(publicPayload.bids[0].bidderName, 'Bidder');
+});
+
 test('a signed-in user can place a bid meeting the starting price', async () => {
   statements.length = 0;
   const token = createAccessToken({ id: bidderId, role: 'user' });
@@ -167,11 +184,14 @@ test('a new bid must exceed the current highest bid by the automatic increment',
 test('automatic bid increments use each configured price tier', async (t) => {
   const cases = [
     { highest: 49_999, increment: 2_000 },
-    { highest: 50_000, increment: 5_000 },
+    { highest: 50_000, increment: 2_000 },
+    { highest: 50_001, increment: 5_000 },
     { highest: 199_999, increment: 5_000 },
-    { highest: 200_000, increment: 10_000 },
+    { highest: 200_000, increment: 5_000 },
+    { highest: 200_001, increment: 10_000 },
     { highest: 499_999, increment: 10_000 },
-    { highest: 500_000, increment: 20_000 },
+    { highest: 500_000, increment: 10_000 },
+    { highest: 500_001, increment: 20_000 },
   ];
   const token = createAccessToken({ id: bidderId, role: 'user' });
   for (const { highest, increment } of cases) {

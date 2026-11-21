@@ -140,6 +140,7 @@ void main() {
         home: CattleDetailScreen(
           animal: animal,
           loadAnimal: (_) async => animal,
+          loadCurrentUserId: () async => 'buyer-test',
         ),
       ),
     );

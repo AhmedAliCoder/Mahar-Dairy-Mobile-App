@@ -11,7 +11,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: AddAnimalScreen()));
 
-    final submitButton = find.widgetWithText(ElevatedButton, 'Add Animal');
+    final submitButton = find.widgetWithText(ElevatedButton, 'Review Listing');
     await tester.ensureVisible(submitButton);
     await tester.pumpAndSettle();
     await tester.tap(submitButton);
@@ -33,7 +33,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Note: Automatic Auction Increment'), findsOneWidget);
-    expect(find.textContaining('PKR 50,000–199,999'), findsOneWidget);
+    expect(find.textContaining('PKR 50,001–200,000'), findsOneWidget);
     expect(find.textContaining('PKR 20,000'), findsOneWidget);
   });
 

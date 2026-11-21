@@ -6,11 +6,14 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:mahar_dairy_farm/animals/controllers/animal_controller.dart';
+import 'package:mahar_dairy_farm/animals/add_animal_confirmation_screen.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
 import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
+import 'package:mahar_dairy_farm/utils/roles.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AddAnimalScreen extends StatefulWidget {
   const AddAnimalScreen({super.key, this.animalRepository});
@@ -918,7 +921,9 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
     if (_isPricePredictionLoading) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Wait for the AI price estimate to finish before saving.'),
+          content: Text(
+            'Wait for the AI price estimate to finish before saving.',
+          ),
         ),
       );
       return;
@@ -994,10 +999,6 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
     }
 
     try {
-      // -----------------------------------------------------
-      // SAVE ANIMAL
-      // -----------------------------------------------------
-
       final calves = [
         for (var i = 0; i < calfControllers.length; i++)
           AnimalCalf(
@@ -1008,40 +1009,56 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
             health: calfControllers[i]['health']!.text.trim(),
           ),
       ];
-      final submission = controller.addAnimal(
+      final animal = controller.createAnimalModel(
         calves: calves,
         pricePrediction: _pricePrediction,
         healthPrediction: _healthPrediction,
       );
-      if (mounted) setState(() {});
-      final success = await submission;
+      final confirmed = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          builder:
+              (_) => AnimalListingConfirmationScreen(
+                animal: animal,
+                mainImage: controller.mainImage!,
+                extraImages: List<XFile>.unmodifiable(controller.extraImages),
+                video: controller.videoFile,
+                onConfirm: () async {
+                  final saved = await controller.addAnimal(
+                    calves: calves,
+                    pricePrediction: _pricePrediction,
+                    healthPrediction: _healthPrediction,
+                  );
+                  if (!saved) {
+                    throw Exception('The animal listing was not saved.');
+                  }
+                },
+              ),
+        ),
+      );
+      if (confirmed != true || !mounted) return;
 
-      // -----------------------------------------------------
-      // SUCCESS
-      // -----------------------------------------------------
-
-      if (success && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              controller.successMessage ??
-                  'Animal listing created successfully.',
-            ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            controller.successMessage ?? 'Animal listing created successfully.',
           ),
-        );
+        ),
+      );
+      controller.clearFields();
+      setState(() {
+        selectedGender = '';
+        hasCalves = null;
+        numberOfCalves = 0;
+        clearCalfFields();
+      });
 
-        controller.clearFields();
-
-        setState(() {
-          selectedGender = '';
-
-          hasCalves = null;
-
-          numberOfCalves = 0;
-
-          clearCalfFields();
-        });
-      }
+      final preferences = await SharedPreferences.getInstance();
+      final role = AppRoles.normalize(preferences.getString('role'));
+      if (!mounted) return;
+      await Navigator.of(context).pushAndRemoveUntil<void>(
+        MaterialPageRoute<void>(builder: (_) => AppRoles.auctionHomeFor(role)),
+        (_) => false,
+      );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1274,10 +1291,10 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                         ),
                       ),
                       SizedBox(height: 6),
-                      Text('PKR 0–49,999: PKR 2,000 increment.'),
-                      Text('PKR 50,000–199,999: PKR 5,000 increment.'),
-                      Text('PKR 200,000–499,999: PKR 10,000 increment.'),
-                      Text('PKR 500,000 and above: PKR 20,000 increment.'),
+                      Text('PKR 0–50,000: PKR 2,000 increment.'),
+                      Text('PKR 50,001–200,000: PKR 5,000 increment.'),
+                      Text('PKR 200,001–500,000: PKR 10,000 increment.'),
+                      Text('Above PKR 500,000: PKR 20,000 increment.'),
                       SizedBox(height: 6),
                       Text(
                         'The increment is based on the current highest bid and cannot be changed or overridden.',
@@ -1352,7 +1369,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                               color: Colors.white,
                             ),
                           )
-                          : const Text('Add Animal'),
+                          : const Text('Review Listing'),
                 ),
               ),
             ],

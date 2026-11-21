@@ -9,14 +9,16 @@ import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 
 class UserNavigationMenu extends StatefulWidget {
-  const UserNavigationMenu({super.key});
+  const UserNavigationMenu({super.key, this.initialSelectedIndex = 0});
+
+  final int initialSelectedIndex;
 
   @override
   State<UserNavigationMenu> createState() => _UserNavigationMenuState();
 }
 
 class _UserNavigationMenuState extends State<UserNavigationMenu> {
-  int selectedIndex = 0;
+  late int selectedIndex;
 
   late final List<Widget> screens = [
     UserHomeScreen(onNavigate: _selectScreen),
@@ -25,6 +27,12 @@ class _UserNavigationMenuState extends State<UserNavigationMenu> {
     UserChatScreen(),
     UserSettingsScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    selectedIndex = widget.initialSelectedIndex;
+  }
 
   void _selectScreen(int index) {
     setState(() => selectedIndex = index);

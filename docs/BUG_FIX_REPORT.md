@@ -16,7 +16,7 @@
   retained.
 - **Verification:** focused Animal API tests verify soft deletion, no
   `DELETE FROM animals` statement, and rejection for reserved/sold listings.
-  The full backend suite passed 134/134 tests.
+  The full backend suite passed 138/138 tests.
 - **Limit:** the Workflow A listing creation was verified against the
   user-confirmed disposable branch, but the deletion behavior itself was not
   exercised against Neon or a physical device.
@@ -50,6 +50,27 @@
   analyzer passed. The captured real-browser detail view was taken before this
   UI update and was not manually hot-restarted afterward.
 
+### 8. Development startup applied migrations against a drifted database
+
+- **Evidence:** `npm run dev` automatically ran the local `010_animal_ai_predictions.sql`
+  migration against a Neon database whose migration history records separate
+  AI migrations and whose `animals.ai_predicted_price` column already exists.
+  PostgreSQL rejected the duplicate `ADD COLUMN`.
+- **Fix:** development startup no longer applies migrations by default.
+  `npm run migrate` remains the explicit migration command; development
+  auto-migration can be deliberately enabled with
+  `RUN_MIGRATIONS_ON_START=true` after history/schema reconciliation. Production
+  startup retains its previous migration behavior.
+- **Verification:** ran `npm run dev` against the configured database. It
+  skipped migrations, loaded the canonical AI model, listened on port 5000,
+  and returned API health `ok` and readiness `ready`. The existing demo
+  accounts were already present and correct; read-only preflight found no
+  expired auctions to finalize. Four focused startup/migration tests and the
+  full 138-test backend suite passed.
+- **Limit:** `npm run migrate` is not fixed or safe against the drifted
+  database. Reconcile migration history before running it; the deployed animal
+  status constraint still excludes `reserved`.
+
 ### 1. Canonical API did not start its configured AI service
 
 - **Evidence:** `server/src/index.js` had a `stopPricePredictionService` cleanup
@@ -62,8 +83,9 @@
   runtime; it loaded the canonical model artifacts, produced a versioned
   prediction, and mapped unsupported input to `MODEL_INPUT_ERROR`. The
   authenticated API route also returned the actual model response.
-- **Limit:** the full canonical `npm run dev` entry point was not run because
-  its migration step is incompatible with the observed Neon migration history.
+- **Limit:** the canonical `npm run dev` entry point has since been verified
+  with automatic development migrations disabled by default; `npm run migrate`
+  remains blocked until the observed Neon migration history is reconciled.
 
 ### 2. Android Kotlin compiler was older than dependency metadata
 
@@ -223,7 +245,7 @@
 
 ## Regression verification
 
-- Backend: 134 tests passed, 0 failed.
+- Backend: 138 tests passed, 0 failed.
 - Flutter: 67 tests passed.
 - Flutter analyzer: no issues.
 - Focused detail/AI presentation tests passed after adding the detail status

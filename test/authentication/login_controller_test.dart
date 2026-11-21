@@ -27,6 +27,42 @@ void main() {
     expect(AppRoles.homeFor('admin'), isA<AdminNavigationMenu>());
     expect(AppRoles.homeFor('user'), isA<UserNavigationMenu>());
     expect(AppRoles.homeFor('buyer'), isA<UserNavigationMenu>());
+    expect(AppRoles.auctionIndexFor('admin'), 3);
+    expect(AppRoles.auctionIndexFor('user'), 2);
+    expect(
+      AppRoles.auctionHomeFor('admin'),
+      isA<AdminNavigationMenu>(),
+    );
+    expect(
+      AppRoles.auctionHomeFor('user'),
+      isA<UserNavigationMenu>(),
+    );
+  });
+
+  testWidgets('admin navigation can open on Auctions after listing creation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppRoles.auctionHomeFor(AppRoles.admin),
+      ),
+    );
+
+    expect(find.text('Auction'), findsWidgets);
+    expect(find.text('Add New Animal'), findsOneWidget);
+  });
+
+  testWidgets('user navigation can open on Auction after listing creation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AppRoles.auctionHomeFor(AppRoles.user),
+      ),
+    );
+
+    expect(find.text('Auction'), findsWidgets);
+    expect(find.text('Start New Auction'), findsOneWidget);
   });
 
   testWidgets(

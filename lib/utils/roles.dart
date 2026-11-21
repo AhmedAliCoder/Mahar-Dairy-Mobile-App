@@ -6,6 +6,8 @@ import 'package:mahar_dairy_farm/user/user_navigation_menu.dart';
 class AppRoles {
   static const admin = 'admin';
   static const user = 'user';
+  static const adminAuctionIndex = 3;
+  static const userAuctionIndex = 2;
 
   static String normalize(String? role) {
     final value = (role ?? user).trim().toLowerCase();
@@ -18,9 +20,15 @@ class AppRoles {
   /// Buyer accounts are stored as `user` and shown as User in the app.
   static String label(String? role) => isAdmin(role) ? 'Admin' : 'User';
 
-  static Widget homeFor(String? role) {
+  static int auctionIndexFor(String? role) =>
+      isAdmin(role) ? adminAuctionIndex : userAuctionIndex;
+
+  static Widget homeFor(String? role, {int initialIndex = 0}) {
     return isAdmin(role)
-        ? const AdminNavigationMenu()
-        : const UserNavigationMenu();
+        ? AdminNavigationMenu(initialSelectedIndex: initialIndex)
+        : UserNavigationMenu(initialSelectedIndex: initialIndex);
   }
+
+  static Widget auctionHomeFor(String? role) =>
+      homeFor(role, initialIndex: auctionIndexFor(role));
 }

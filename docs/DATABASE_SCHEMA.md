@@ -6,6 +6,14 @@ TLS certificate verification is enabled. Migrations are applied from
 The runner records checksums, takes an advisory lock, and runs each migration
 transactionally.
 
+`npm run dev` does not apply migrations automatically. Run `npm run migrate`
+explicitly after reviewing `schema_migrations` and confirming that the local
+migration files match the target database. Set `RUN_MIGRATIONS_ON_START=true`
+only when automatic development startup migrations are intended. Existing
+databases with migration-history drift must be reconciled before applying
+pending local migrations; do not mark a migration as applied based only on
+objects with matching names.
+
 ## Tables
 
 ### `users` — migration 001

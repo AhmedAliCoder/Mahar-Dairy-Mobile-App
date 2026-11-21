@@ -8,10 +8,12 @@ const animalId = 'c03cfe0e-e6df-448a-995c-c0e0a1a0d4a0';
 const sellerId = 'a4f86c49-d17f-4d3e-83d6-d14981aa0fc3';
 const firstBidderId = '2238192b-83b8-4e16-9f9e-38a3f7397058';
 const secondBidderId = '42c0a796-c6da-4a34-9b1f-e1ad6c9a0861';
+const adminId = 'ae2f1097-3fbf-4241-8807-2e6e4bcb0da1';
 const tokens = new Map([
   [sellerId, createAccessToken({ id: sellerId, role: 'user' })],
   [firstBidderId, createAccessToken({ id: firstBidderId, role: 'user' })],
   [secondBidderId, createAccessToken({ id: secondBidderId, role: 'user' })],
+  [adminId, createAccessToken({ id: adminId, role: 'admin' })],
 ]);
 const state = {
   animal: null,
@@ -307,6 +309,19 @@ test('seller confirmation is rejected if the highest bid changed', async () => {
   });
   assert.equal(response.status, 409);
   assert.match((await response.json()).error, /highest bid changed/i);
+  assert.equal(state.orders.length, 0);
+  assert.equal(state.animal.status, 'approved');
+});
+
+test('admin cannot sell an active auction early on behalf of the seller', async () => {
+  reset({ bids: [{ bidderId: firstBidderId, amount: 3000 }] });
+  const response = await request('/api/orders/from-auction', {
+    method: 'POST',
+    userId: adminId,
+    body: { animalId },
+  });
+  assert.equal(response.status, 403);
+  assert.match((await response.json()).error, /only the listing seller/i);
   assert.equal(state.orders.length, 0);
   assert.equal(state.animal.status, 'approved');
 });

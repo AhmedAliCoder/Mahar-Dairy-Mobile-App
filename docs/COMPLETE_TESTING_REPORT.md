@@ -10,7 +10,8 @@ and physical-device journey is not verified.
 
 | Verification | Result |
 |---|---|
-| Server automated tests | **PASS** — 134 tests, 134 passed |
+| Server automated tests | **PASS** — 138 tests, 138 passed |
+| Canonical `npm run dev` against configured Neon | **PASS** — server and AI model started, health/readiness returned `ok`/`ready`; startup skipped automatic migrations |
 | Flutter automated tests | **PASS** — 67 tests, 67 passed |
 | Flutter analyzer | **PASS** — no issues |
 | Socket.IO authorization/message integration | **PASS locally** — 4 tests with test clients and a mock pool |
@@ -21,19 +22,21 @@ and physical-device journey is not verified.
 | Animal deletion | **FIXED** — active listings now close transactionally instead of physically deleting bids and audit history |
 | Fresh Android debug build | **PASS with warning** — `flutter build apk --debug` succeeds; plugins request NDK 27, which remains incomplete |
 | Push notification delivery | **FAIL/BLOCKED** — no configured push provider or device-token registration |
-| Remaining multi-role journey / connected Android phone | **BLOCKED** — only the seller registration-to-detail path was run; buyer/admin, restart/logout persistence, and physical-device workflows remain unverified |
+| Remaining multi-role journey / connected Android phone | **BLOCKED** — seller registration-to-detail and one live admin approval API action were run; buyer sessions, complete admin UI, restart/logout persistence, and physical-device workflows remain unverified |
 
 Passing mocked/unit tests and local smoke checks are not equivalent to a
-complete end-to-end pass. One real test user and one pending animal listing
-(including its uploaded main image and AI metadata) were created on the
-user-confirmed disposable Neon branch. No moderation, bid, message, order,
-payment, or notification journey was performed against Neon.
+complete end-to-end pass. One real test user and one animal listing (including
+its uploaded main image and AI metadata) were created on the user-confirmed
+disposable Neon branch. The existing listing was subsequently approved via
+the live admin API; Neon read-back confirmed its status and one unread seller
+notification. No bid, message, order, or payment journey was performed against
+Neon.
 
 ## Test-case totals
 
 The end-to-end audit matrix in [END_TO_END_TEST_CASES.md](./END_TO_END_TEST_CASES.md)
-contains **29 acceptance cases: 14 passed, 2 failed, 1 fixed, and 12 blocked**. The
-automated test runners are counted separately: 134 backend tests and 67
+contains **30 acceptance cases: 15 passed, 2 failed, 1 fixed, and 12 blocked**. The
+automated test runners are counted separately: 138 backend tests and 67
 Flutter tests passed. Socket tests use a mock pool, not live Neon writes.
 Additional live smoke and read-only database checks are listed below and are
 not added to the runner test count.
@@ -64,7 +67,7 @@ not added to the runner test count.
 
 | Check | Expected | Actual | Result | Error / required fix |
 |---|---|---|---|---|
-| Backend test suite (`server/`, `npm test`) | All server tests pass | 134 passed, 0 failed | **PASS** | Includes status, payment rollback, soft-deletion, logout, and Socket.IO authorization/delivery tests |
+| Backend test suite (`server/`, `npm test`) | All server tests pass | 138 passed, 0 failed | **PASS** | Includes migration-startup policy, status, payment rollback, soft-deletion, logout, and Socket.IO authorization/delivery tests |
 | Flutter test suite (`flutter test`) | All Flutter tests pass | 67 passed | **PASS** | Includes regression coverage for forwarding predictions into the saved listing |
 | Flutter analysis | No analyzer findings | No issues found | **PASS** | None |
 | API liveness (`GET /api/health`) | HTTP 200 and `status: ok` | HTTP 200 | **PASS** | None |
@@ -73,6 +76,7 @@ not added to the runner test count.
 | Supported synthetic prediction | Valid animal attributes return a prediction, model version, and matching request ID | Cow / Sahiwal / 4 years / 370 kg / Karachi returned PKR 472,538.58, health `Good`, and the expected version/request ID | **PASS** | Synthetic test data only; not a listing or veterinary opinion |
 | Unsupported breed | Unsupported input is rejected with a meaningful response | HTTP 422 with supported-breed list | **PASS** | None |
 | Authenticated canonical prediction route | JWT-authenticated API call reaches model and returns expected response | HTTP 200; request ID and model version matched; invalid breed returned HTTP 422 | **PASS** | The token was generated for a read-only route smoke check; this was not a login test |
+| Live admin approval and marketplace visibility | Admin approval persists, notifies seller, and exposes listing to marketplace | Existing Cow/Sahiwal auction approved through the live admin API. Neon read-back found status `approved` and one unread `animal_approved` notification; the unauthenticated auction API returned the same listing at PKR 300,000 with zero bids. | **PASS for this action** | Flutter admin/buyer screens, rejection/suspension, and seller-side notification receipt remain untested; see TC-019/020 |
 | Flutter registration and login | A new supported-role user is created and reaches the authenticated app | Registered one disposable test user through the Flutter UI; the app opened its authenticated area. Read-only Neon check confirmed role `user` and email verified. | **PASS** | Invalid/duplicate registration, bad-password rejection, logout, and restart session persistence were not tested. Pakistani-style local/`+92` phone formats were rejected while `+1` was accepted; intended supported regions need confirmation. |
 | Save animal and upload media | Submitted listing belongs to the seller and persists form, image, and AI fields separately | Created one pending Cow/Sahiwal listing via Flutter. Neon read-back confirmed owner, attributes, asking price PKR 300,000, AI price PKR 472,538.58, model version/timestamps, and one `main_image` media row. | **PASS** | One image only; no extra-image/video, duplicate-submit, or failure-path test |
 | Short listing card | The new server record is rendered consistently with its image, prices, and status | My Listings displayed the uploaded cow image, Cow/Sahiwal, Karachi, asking price PKR 300,000, AI price PKR 472,538.58, AI health `Good`, and `PENDING`. | **PASS** | Screenshot was inspected in the browser; it was not exported as a repository file |
@@ -80,13 +84,15 @@ not added to the runner test count.
 | Socket.IO chat and notification events | Authorized conversation participants receive a message and notification without refreshing; outsiders cannot join | Local HTTP + Socket.IO test used two participant tokens, an outsider token, and a mock pool; history retrieval and missing/revoked-token rejection passed | **PASS locally** | Does not prove Neon persistence, a physical-device connection, or background push |
 | Live DB relationship checks | No orphan references in inspected records | Zero orphan animals, bids, media, orders, payments, conversations, messages, or notifications; no invalid transaction IDs | **PASS** | Snapshot only; full workflow integrity remains unverified |
 | Live animal lifecycle constraint | Deployed DB accepts statuses used by current application | `animals_status_check` allows `draft`, `pending`, `approved`, `rejected`, `suspended`, `sold`, and `closed`, but not `reserved` | **FAIL** | Reconcile migration history and add the required status safely before commerce writes |
-| Migration compatibility | Current migration runner can safely apply checkout migrations | Read-only reconciliation found two DB 009 entries, DB `010_demo_payments` and `011_animal_health_predictions`; local `010_animal_ai_predictions` and `011_demo_payments` are unmatched while their target objects already exist | **BLOCKED** | Do not run `npm run dev`/`npm run migrate` until original SQL/checksums are obtained and history is reconciled |
+| Migration compatibility | Current migration runner can safely apply checkout migrations | Read-only reconciliation found two DB 009 entries, DB `010_demo_payments` and `011_animal_health_predictions`; local `010_animal_ai_predictions` and `011_demo_payments` are unmatched while their target objects already exist | **BLOCKED** | `npm run dev` now skips migrations and starts; do not run `npm run migrate` until the original SQL/checksums and effects are reconciled |
 
 Before the test registration, the read-only Neon snapshot contained six users
 (two admin, four user), one closed animal, and one bid. After the approved
 Workflow A test, a read-only verification confirmed the new `user` account and
-one owned pending Cow/Sahiwal listing with one media row. No user identifiers
-or credentials are included here. No migration was executed.
+one owned Cow/Sahiwal listing with one media row. Workflow B then approved that
+existing listing through the live admin API; a read-only check confirmed its
+approved status and one unread approval notification. No user credentials are
+included here. No migration was executed.
 
 ## AI/model verification
 
@@ -129,8 +135,10 @@ broader negative-path testing remain blocked.
 The Neon database was inspected in read-only transactions before and after the
 approved disposable-branch Workflow A test. The listing save was performed
 through Flutter; subsequent read-back verified its owner, fields, prediction
-metadata, pending status, and media row. Existing sampled foreign-key
-relationships had no orphans before this test. The deployed schema has AI
+metadata, pending status, and media row. The subsequent moderation API action
+changed that listing to `approved` and persisted an unread seller notification.
+Existing sampled foreign-key relationships had no orphans before this test.
+The deployed schema has AI
 columns and a `payments` table, but its migration history differs from the
 checkout. The full catalog comparison, duplicate-index observations,
 trigger/function inventory, and unexecuted candidate status migration are in
@@ -147,8 +155,10 @@ schema/migration lineage is reconciled.
 
 The user explicitly confirmed that `server/.env` targets a disposable Neon
 branch for this test. One registration and one animal listing/media upload
-were performed through the actual app. All database verification after those
-writes was read-only. No migration, seed, or commerce write was performed.
+were performed through the actual app. The user also authorized continuing
+from that listing; the live admin API approved it and created the associated
+notification. Post-write database checks were read-only. No migration or seed
+insert/update was performed, and no bid, order, or payment was written.
 
 ## Android and notification findings
 
@@ -166,7 +176,9 @@ Moto G41 LAN address. A physical run must provide the computer's reachable LAN
 address.
 
 No Firebase Messaging dependency/configuration or device-token registration
-was found. The existing Socket.IO server helper is now attached to the
+was found. Neon contains the unread notification created by the live listing
+approval, but neither a seller-device delivery nor OS push was verified. The
+existing Socket.IO server helper is now attached to the
 canonical entry point, and the Flutter chat screen uses authenticated
 Socket.IO for incoming messages with HTTP polling as a reconnect fallback.
 Participant authorization, revoked-token rejection, chat history retrieval,
@@ -177,7 +189,7 @@ blocked. See [NOTIFICATION_TEST_REPORT.md](./NOTIFICATION_TEST_REPORT.md).
 
 ## Evidence and artifacts
 
-- Automated test output: 134 backend and 67 Flutter tests passed.
+- Automated test output: 138 backend and 67 Flutter tests passed.
 - Local Socket.IO integration output: 4 tests passed using a mock pool; not
   evidence of live DB writes or push delivery.
 - Sanitized live prediction output: model version `livestock-price-rf-1a75c66`,
@@ -186,6 +198,13 @@ blocked. See [NOTIFICATION_TEST_REPORT.md](./NOTIFICATION_TEST_REPORT.md).
   app's My Listings card and detail screen all showed the same image, seller
   price, AI prediction, attributes, and pending status. No credentials or
   account identifiers are retained in this report.
+- Workflow B evidence: the existing listing was approved through the live
+  admin API; Neon read-back confirmed its approved status and one unread
+  seller notification, and the public auction API returned the listing. No
+  bid was placed.
+- `npm run dev` startup evidence: automatic migrations were skipped, the AI
+  model loaded, API health returned `ok`, and database readiness returned
+  `ready`. No migrations were run.
 - Android debug APK: built successfully at
   `build/app/outputs/flutter-apk/app-debug.apk` (212,587,835 bytes).
 - No device screenshots are available because no physical Android device was
