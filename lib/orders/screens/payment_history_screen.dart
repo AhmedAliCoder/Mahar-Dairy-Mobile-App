@@ -16,6 +16,19 @@ class PaymentHistoryScreen extends StatefulWidget {
 class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
   late Future<List<PaymentModel>> _payments;
 
+  String _methodLabel(String method) {
+    switch (method) {
+      case 'jazzcash_demo':
+        return 'Mobile Wallet (Practice)';
+      case 'easypaisa_demo':
+        return 'Alternative Mobile Wallet (Practice)';
+      case 'cod':
+        return 'Cash on Delivery';
+      default:
+        return method.isEmpty ? 'Payment' : method;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -31,7 +44,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: const TAppBar(showBackArrow: true, title: 'Payments'),
+    appBar: const TAppBar(showBackArrow: true, title: 'Payment History'),
     body: RefreshIndicator(
       onRefresh: _refresh,
       child: FutureBuilder<List<PaymentModel>>(
@@ -74,7 +87,7 @@ class _PaymentHistoryScreenState extends State<PaymentHistoryScreen> {
                 child: ListTile(
                   leading: const Icon(Icons.receipt_long),
                   title: Text(
-                    '${payment.method} ? ${payment.status.toUpperCase()}',
+                    '${_methodLabel(payment.method)} ? ${payment.status.toUpperCase()}',
                   ),
                   subtitle: Text(
                     '${payment.orderId.isEmpty ? 'Payment' : 'Order ${payment.orderId}'}'

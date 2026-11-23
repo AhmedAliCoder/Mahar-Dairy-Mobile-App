@@ -60,7 +60,11 @@ class _SplashScreenState extends State<SplashScreen> {
             SpinKitPouringHourGlass(color: TColors.primaryColor, size: 80),
             const SizedBox(height: 150),
             Center(
-              child: Image.asset("assets/Logo.jfif", width: 150, height: 150),
+              child: Image.asset(
+                "assets/light_logo.jfif",
+                width: 150,
+                height: 150,
+              ),
             ),
             const SizedBox(height: 10),
             const Text(

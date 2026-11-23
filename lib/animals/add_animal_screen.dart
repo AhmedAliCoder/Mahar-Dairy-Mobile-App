@@ -583,7 +583,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
   Widget genderSelection() {
     return Card(
-      color: Colors.green.withOpacity(7),
+      color: const Color(0xFFE8F5E9),
       child: Column(
         children: [
           RadioListTile<String>(
@@ -704,9 +704,11 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
         sectionTitle('Calves Information'),
 
         Card(
+          color: const Color(0xFFE8F5E9),
           child: Column(
             children: [
               RadioListTile<bool>(
+                activeColor: TColors.primaryColor,
                 title: const Text('Yes, this animal has calves'),
                 value: true,
                 groupValue: hasCalves,

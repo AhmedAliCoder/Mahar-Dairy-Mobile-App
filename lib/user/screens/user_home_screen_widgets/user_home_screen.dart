@@ -117,10 +117,10 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                       const SizedBox(height: TSizes.spaceBtwItems),
                       TPromoSlider(
                         banners: [
-                          "assets/buffalo/buffalo2.jpg",
                           "assets/cow/cow2.jpg",
-                          "assets/buffalo/buffalo1.jpg",
+                          "assets/buffalo/buffalo2.jpg",
                           "assets/cow/cow1.jpg",
+                          "assets/buffalo/buffalo1.jpg",
                         ],
                       ),
                     ],

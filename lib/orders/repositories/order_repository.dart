@@ -35,4 +35,13 @@ class OrderRepository {
     final orderData = response['order'] as Map<String, dynamic>? ?? response;
     return OrderModel.fromJson(Map<String, dynamic>.from(orderData));
   }
+
+  Future<void> cancelOrder(String id) async {
+    if (id.trim().isEmpty) {
+      throw ArgumentError.value(id, 'id', 'Cannot be empty.');
+    }
+    await ApiClient.patch('orders/${Uri.encodeComponent(id)}/status', const {
+      'status': 'cancelled',
+    }, authenticated: true);
+  }
 }

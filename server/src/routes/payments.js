@@ -59,7 +59,10 @@ function transactionId() {
 function validMethod(value) {
   const method = string(value).toLowerCase();
   if (!paymentMethods.has(method)) {
-    throw httpError(400, 'Choose JazzCash Demo, Easypaisa Demo, or Cash on Delivery.');
+    throw httpError(
+      400,
+      'Choose Mobile Wallet, Alternative Mobile Wallet, or Cash on Delivery.',
+    );
   }
   return method;
 }
@@ -320,7 +323,7 @@ export function createPaymentRouter({ pool, authenticate, notificationService })
       });
       await notificationService?.notify(order.rows[0].buyer_id, {
         title: 'Payment pending',
-        body: `Choose a demo payment method to complete your order for ${order.rows[0].animal_type} (${order.rows[0].breed}).`,
+        body: `Choose a payment method to complete your order for ${order.rows[0].animal_type} (${order.rows[0].breed}).`,
         type: 'payment',
         relatedType: 'payment',
         relatedId: paymentId,
@@ -458,6 +461,27 @@ async function simulatePayment(pool, request, resultStatus, notificationService)
       if (!soldAnimal.rows[0]) {
         throw httpError(409, 'The animal listing is no longer reserved for this order.');
       }
+    } else {
+      const cancelledOrder = await client.query(
+        `UPDATE orders SET status = 'cancelled', updated_at = NOW()
+         WHERE id = $1 AND status = 'pending'
+         RETURNING id`,
+        [payment.order_id],
+      );
+      if (!cancelledOrder.rows[0]) {
+        throw httpError(409, 'The order is no longer eligible for cancellation.');
+      }
+      const releasedAnimal = await client.query(
+        `UPDATE animals
+         SET status = CASE WHEN sale_type = 'auction' THEN 'closed' ELSE 'approved' END,
+             updated_at = NOW()
+         WHERE id = $1 AND status = 'reserved'
+         RETURNING id`,
+        [payment.animal_id],
+      );
+      if (!releasedAnimal.rows[0]) {
+        throw httpError(409, 'The animal listing could not be released.');
+      }
     }
     await client.query('COMMIT');
   } catch (error) {
@@ -473,10 +497,10 @@ async function simulatePayment(pool, request, resultStatus, notificationService)
   ]);
   const updatedPayment = serializePayment(request, rows[0]);
   const payload = {
-    title: resultStatus === 'paid' ? 'Demo payment completed' : 'Demo payment failed',
+    title: resultStatus === 'paid' ? 'Payment Successful' : 'Payment Failed',
     body: resultStatus === 'paid'
-      ? `Demo payment for PKR ${updatedPayment.amount.toLocaleString('en-US')} was completed. No real money was transferred.`
-      : 'The demo payment did not complete. You can try another demo payment method.',
+      ? `Payment of PKR ${updatedPayment.amount.toLocaleString('en-US')} was completed as a practice transaction. No real money was transferred.`
+      : 'The payment did not complete. The order was cancelled and the listing was released.',
     type: 'payment',
     relatedType: 'payment',
     relatedId: updatedPayment.id,
@@ -484,7 +508,7 @@ async function simulatePayment(pool, request, resultStatus, notificationService)
   if (resultStatus === 'paid') {
     await notificationService?.notify(processedPayment.seller_id, {
       ...payload,
-      title: 'Buyer payment completed (demo)',
+      title: 'Buyer payment completed',
       dedupeKey: `payment_paid_seller:${processedPayment.id}`,
     });
     await notificationService?.notify(processedPayment.buyer_id, {

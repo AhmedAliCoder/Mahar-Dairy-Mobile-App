@@ -143,7 +143,7 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
     if (normalizedMethod !== 'cod') {
       throw httpError(
         409,
-        'Online payment is unavailable through orders. Use /api/payments/create for JazzCash Demo or Easypaisa Demo.',
+        'Online payment is unavailable through orders. Use /api/payments/create to choose a payment method.',
       );
     }
 
@@ -377,7 +377,7 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
       if (notificationService) {
         await notificationService.notify(topBid.bidder_id, {
           title: 'Auction won - payment pending',
-          body: `You are the winning bidder for ${animal.animal_type} (${animal.breed}) at PKR ${Number(topBid.amount).toLocaleString('en-US')}. Complete demo payment from your purchases.`,
+          body: `You are the winning bidder for ${animal.animal_type} (${animal.breed}) at PKR ${Number(topBid.amount).toLocaleString('en-US')}. Complete payment from your purchases.`,
           type: 'auction',
           relatedType: 'order',
           relatedId: createdOrder.id,

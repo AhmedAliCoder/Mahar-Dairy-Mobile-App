@@ -254,7 +254,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 groupValue: _selectedPaymentMethod,
                 onChanged:
                     (val) => setState(() => _selectedPaymentMethod = val!),
-                title: const Text('JazzCash DEMO'),
+                title: const Text('Mobile Wallet (Practice)'),
                 secondary: const Icon(Icons.account_balance_wallet_outlined),
               ),
               RadioListTile<String>(
@@ -262,7 +262,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 groupValue: _selectedPaymentMethod,
                 onChanged:
                     (val) => setState(() => _selectedPaymentMethod = val!),
-                title: const Text('Easypaisa DEMO'),
+                title: const Text('Alternative Mobile Wallet (Practice)'),
                 secondary: const Icon(Icons.account_balance_wallet_outlined),
               ),
               RadioListTile<String>(
@@ -288,7 +288,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   border: Border.all(color: Colors.amber.shade800),
                 ),
                 child: const Text(
-                  'DEMO PAYMENT ONLY. No real money is moved. Never enter card or bank credentials, PINs, or OTPs. COD is settled directly with the seller; the app does not collect it.',
+                  'PRACTICE PAYMENT ONLY. No real money is transferred. Never enter card or bank credentials, PINs, or OTPs. COD is settled directly with the seller; the app does not collect it.',
                 ),
               ),
 

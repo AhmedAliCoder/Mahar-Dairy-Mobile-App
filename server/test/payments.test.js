@@ -204,6 +204,13 @@ function makePool() {
             }
             return { rows: [{ id: orderId }] };
           }
+          if (sql.includes("UPDATE orders SET status = 'cancelled'")) {
+            if (!order || order.id !== values[0] || order.status !== 'pending') {
+              return { rows: [] };
+            }
+            order.status = 'cancelled';
+            return { rows: [{ id: order.id }] };
+          }
           throw new Error(`Unexpected payment transaction query: ${sql}`);
         },
         release() {},
@@ -332,7 +339,7 @@ test('successful demo payment completes the reserved sale and rejects duplicate 
     userId === sellerId && payload.title.includes('payment completed'),
   ));
   assert.ok(notifications.some(({ userId, payload }) =>
-    userId === buyerId && payload.title === 'Demo payment completed',
+    userId === buyerId && payload.title === 'Payment Successful',
   ));
 
   const duplicate = await request(`/api/payments/${data.payment.id}/simulate-success`, {
@@ -366,7 +373,7 @@ test('payment and order roll back if the reserved animal cannot be marked sold',
   assert.equal(payments.find((entry) => entry.id === payment.id).status, 'pending');
 });
 
-test('failed payments keep an unpaid order and allow a fresh retry', async () => {
+test('failed payments cancel the order and release the animal for resale', async () => {
   const created = await request('/api/payments/create', {
     method: 'POST',
     body: JSON.stringify({ animalId, method: 'easypaisa_demo', ...shipping }),
@@ -378,18 +385,35 @@ test('failed payments keep an unpaid order and allow a fresh retry', async () =>
   });
   assert.equal(failed.status, 200);
   assert.equal((await failed.json()).payment.status, 'failed');
-  assert.equal(order.status, 'pending');
-  assert.equal(animal.status, 'reserved');
+  assert.equal(order.status, 'cancelled');
+  assert.equal(animal.status, 'approved');
 
   const retry = await request('/api/payments/create', {
     method: 'POST',
     body: JSON.stringify({ orderId, method: 'easypaisa_demo' }),
   });
-  assert.equal(retry.status, 201);
-  const retryData = await retry.json();
-  assert.notEqual(retryData.payment.id, payment.id);
-  assert.equal(retryData.payment.status, 'pending');
-  assert.equal(retryData.payment.orderId, orderId);
+  assert.equal(retry.status, 409);
+  assert.match((await retry.json()).error, /only unpaid pending orders can be retried/i);
+  assert.equal(payments.find((entry) => entry.id === payment.id).status, 'failed');
+});
+
+test('failed auction payment closes the auction without marking the animal sold', async () => {
+  const created = await request('/api/payments/create', {
+    method: 'POST',
+    body: JSON.stringify({ animalId, method: 'jazzcash_demo', ...shipping }),
+  });
+  const { payment } = await created.json();
+  animal.sale_type = 'auction';
+
+  const failed = await request(`/api/payments/${payment.id}/simulate-failure`, {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+
+  assert.equal(failed.status, 200);
+  assert.equal(order.status, 'cancelled');
+  assert.equal(animal.status, 'closed');
+  assert.notEqual(animal.status, 'sold');
 });
 
 test('COD is recorded as cod_pending and only an admin can mark collection', async () => {

@@ -10,8 +10,8 @@ class SuccessfullyEmailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = THelperFunctions.isDarkMode(context);
-    var lightLogo = "assets/Logo.jfif";
-    var darkLogo = "assets/Logo.jfif";
+    var lightLogo = "assets/light_logo.jfif";
+    var darkLogo = "assets/light_logo.jfif";
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,

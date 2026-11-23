@@ -91,7 +91,7 @@ export async function finalizeExpiredAuctions({
         {
           userId: topBid.bidder_id,
           title: 'Auction won - payment pending',
-          body: `You are the winning bidder for ${animal.animal_type} (${animal.breed}) at PKR ${Number(topBid.amount).toLocaleString('en-US')}. Complete demo payment from your purchases.`,
+          body: `You are the winning bidder for ${animal.animal_type} (${animal.breed}) at PKR ${Number(topBid.amount).toLocaleString('en-US')}. Complete payment from your purchases.`,
           type: 'auction',
           relatedType: 'order',
           relatedId: order.id,

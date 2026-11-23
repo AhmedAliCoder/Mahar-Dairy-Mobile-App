@@ -177,16 +177,22 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
           (dialogContext) => AlertDialog(
             title: const Text('Continue from ended auction?'),
             content: const Text(
-              'Only the winning bidder can create an order. The server verifies the auction result. Next you can choose DEMO PAYMENT or COD.',
+              'Only the winning bidder can create an order. The server verifies the auction result. Next you can choose a payment method or COD.',
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Cancel'),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8.0, right: 8.0),
+                  child: const Text('Cancel'),
+                ),
               ),
               ElevatedButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Continue'),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 8.0, right: 8.0),
+                  child: const Text('Continue'),
+                ),
               ),
             ],
           ),
@@ -251,7 +257,10 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Cancel'),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8.0, right: 8.0),
+                    child: const Text('Cancel'),
+                  ),
                 ),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(dialogContext, true),
@@ -502,8 +511,6 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                             Text(
                               'Prediction date: ${DateFormat('dd MMM yyyy').format(animal.aiPredictionDate!)}',
                             ),
-                          if (animal.aiModelVersion.isNotEmpty)
-                            Text('Model: ${animal.aiModelVersion}'),
                         ],
                       ),
                     ),
@@ -535,17 +542,13 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                             ),
                           if (animal.health.isNotEmpty) ...[
                             const SizedBox(height: 4),
-                            const Text('Seller-reported health'),
+                            const Text('Seller-reported health:'),
                             Text(animal.health),
                           ],
                           if (animal.aiHealthConfidence != null)
                             Text(
                               'Model probability: ${((animal.aiHealthConfidence! * 100).round())}%',
                             ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'This AI-generated estimate is informational and does not replace a veterinary examination.',
-                          ),
                         ],
                       ),
                     ),
@@ -595,7 +598,10 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                             builder: (_) => const MyAnimalListingsScreen(),
                           ),
                         ),
-                    icon: const Icon(Icons.inventory_2_outlined),
+                    icon: const Icon(
+                      Icons.inventory,
+                      color: TColors.primaryColor,
+                    ),
                     label: const Text('Manage My Listings'),
                   ),
                 ),
