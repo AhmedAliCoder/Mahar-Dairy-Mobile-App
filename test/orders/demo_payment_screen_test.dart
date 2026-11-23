@@ -34,4 +34,33 @@ void main() {
       expect(find.textContaining('OTP'), findsOneWidget);
     },
   );
+
+  testWidgets('successful payment displays its transaction receipt', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: DemoPaymentScreen(
+          initialPayment: PaymentModel(
+            id: 'payment-2',
+            orderId: 'order-2',
+            transactionId: 'DEMO-123',
+            method: 'jazzcash_demo',
+            status: 'paid',
+            amount: 125000,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Transaction ID'), findsOneWidget);
+    expect(find.text('Receipt ID'), findsOneWidget);
+    expect(find.text('DEMO-123'), findsNWidgets(2));
+    expect(
+      find.textContaining(
+        'The order is confirmed and the animal is marked sold',
+      ),
+      findsOneWidget,
+    );
+  });
 }

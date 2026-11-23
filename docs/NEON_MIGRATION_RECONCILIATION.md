@@ -18,6 +18,14 @@ deployed under another name. Do not run `npm run migrate` against this target
 until the lineage is reconciled. Development startup skips automatic migration
 by default to prevent the duplicate-column startup failure.
 
+The runner now has a narrowly scoped `npm run migrate:reserved-status` command
+for the guarded `012_reserved_animal_status.sql` migration only. It requires
+existing migration history and cannot target any other migration. This does
+not reconcile or mark local 010/011 as applied; the ordinary `npm run migrate`
+will remain blocked until that lineage is reconciled. Run the targeted command
+only after read-only preflight confirms the constraint is the expected
+seven-status definition and the database owner approves the schema change.
+
 ## Migration history comparison
 
 | Database history | Local checkout | Finding |
@@ -110,12 +118,30 @@ selling an animal, roll back a payment/order if the animal cannot become
 `sold`, and reject moderation of a `reserved` listing. Focused tests cover
 those protections. These changes do not alter the database.
 
+The PostgreSQL `23514` raised when finalizing an auction or creating its
+pending order is consistent with the deployed constraint excluding
+`reserved`. The write is intentional: a valid winning bid creates a pending
+order and reserves the animal; payment later changes it to `sold`. An auction
+with no valid bid is instead marked `closed`. Do not replace these application
+transitions with `sold` or `closed` to work around the constraint.
+
+Migration `012_reserved_animal_status.sql` is the forward schema fix. It
+changes only `animals_status_check`, validates the replacement constraint, and
+does not rewrite animal/order data. The targeted `npm run migrate:reserved-status`
+command can apply only this independently guarded migration after the preflight
+and approval above. It deliberately does not resolve the other history drift.
+The ordinary `npm run migrate` remains **unsafe on the currently reconciled
+target**: local 010 attempts to add AI columns already present, and local 011
+attempts to create the existing payments table. Reconcile those migration-
+history entries before running the full migration set. Do not mark migrations
+applied manually or run a migration against the shared target without
+preflight and database-owner approval.
+
 ## Candidate forward migration (not executed)
 
 After the owner approves a disposable branch and migration history has been
-reconciled, the status change can be delivered by
-`server/db/migrations/012_reserved_animal_status.sql`. The migration runner
-must not apply this file before the pending 010/011 lineage has been resolved.
+reconciled or the targeted command's preflight is complete, the status change
+can be delivered by `server/db/migrations/012_reserved_animal_status.sql`.
 Preflight must confirm the existing constraint definition and that no status
 outside the allow-list below is present. The transaction below replaces only
 the check constraint, never a table or application data:

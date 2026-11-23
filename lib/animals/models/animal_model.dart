@@ -61,7 +61,8 @@ class AnimalPricePrediction {
   final double? confidence;
 
   factory AnimalPricePrediction.fromJson(Map<String, dynamic> json) {
-    final price = _parseNum(
+    final price =
+        _parseNum(
           json['aiPredictedPrice'] ?? json['predictedPrice'] ?? json['price'],
         ) ??
         0;
@@ -75,10 +76,10 @@ class AnimalPricePrediction {
       predictionDate: _parseDate(
         json['aiPredictionDate'] ?? json['predictionDate'],
       ),
-      confidence: _parseNum(
+      confidence:
+          _parseNum(
             json['confidence'] ?? json['aiPredictionConfidence'],
-          )
-          ?.toDouble(),
+          )?.toDouble(),
     );
   }
 
@@ -108,9 +109,8 @@ class AnimalHealthPrediction {
   final DateTime? predictionDate;
 
   factory AnimalHealthPrediction.fromJson(Map<String, dynamic> json) {
-    final confidenceValue = _parseNum(
-      json['aiHealthConfidence'] ?? json['confidence'],
-    )?.toDouble();
+    final confidenceValue =
+        _parseNum(json['aiHealthConfidence'] ?? json['confidence'])?.toDouble();
     return AnimalHealthPrediction(
       predictedHealth:
           json['aiPredictedHealth']?.toString() ??
@@ -212,6 +212,9 @@ class AnimalModel {
   final String videoUrl;
   final String status;
   final String moderationNote;
+  final int bidCount;
+  final String latestOrderStatus;
+  final String latestPaymentStatus;
 
   // =========================================================
   // CREATED AT
@@ -268,6 +271,9 @@ class AnimalModel {
     required this.videoUrl,
     this.status = 'pending',
     this.moderationNote = '',
+    this.bidCount = 0,
+    this.latestOrderStatus = '',
+    this.latestPaymentStatus = '',
 
     this.createdAt,
     this.aiPredictedPrice,
@@ -506,9 +512,8 @@ class AnimalModel {
     final aiPredictedPrice = _parseNum(
       json['aiPredictedPrice'] ?? json['predictedPrice'] ?? json['price'],
     );
-    final aiHealthConfidence = _parseNum(
-      json['aiHealthConfidence'] ?? json['confidence'],
-    )?.toDouble();
+    final aiHealthConfidence =
+        _parseNum(json['aiHealthConfidence'] ?? json['confidence'])?.toDouble();
 
     return AnimalModel(
       id: json['id']?.toString() ?? '',
@@ -559,6 +564,19 @@ class AnimalModel {
       videoUrl: json['videoUrl']?.toString() ?? '',
       status: json['status']?.toString() ?? 'pending',
       moderationNote: json['moderationNote']?.toString() ?? '',
+      bidCount:
+          int.tryParse(
+            (json['bidCount'] ?? json['bid_count'] ?? 0).toString(),
+          ) ??
+          0,
+      latestOrderStatus:
+          json['latestOrderStatus']?.toString() ??
+          json['latest_order_status']?.toString() ??
+          '',
+      latestPaymentStatus:
+          json['latestPaymentStatus']?.toString() ??
+          json['latest_payment_status']?.toString() ??
+          '',
 
       // Created
       createdAt: parsedCreatedAt,
@@ -624,6 +642,9 @@ class AnimalModel {
     String? videoUrl,
     String? status,
     String? moderationNote,
+    int? bidCount,
+    String? latestOrderStatus,
+    String? latestPaymentStatus,
 
     DateTime? createdAt,
     num? aiPredictedPrice,
@@ -676,6 +697,9 @@ class AnimalModel {
       videoUrl: videoUrl ?? this.videoUrl,
       status: status ?? this.status,
       moderationNote: moderationNote ?? this.moderationNote,
+      bidCount: bidCount ?? this.bidCount,
+      latestOrderStatus: latestOrderStatus ?? this.latestOrderStatus,
+      latestPaymentStatus: latestPaymentStatus ?? this.latestPaymentStatus,
 
       createdAt: createdAt ?? this.createdAt,
       aiPredictedPrice: aiPredictedPrice ?? this.aiPredictedPrice,

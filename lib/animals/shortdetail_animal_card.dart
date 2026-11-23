@@ -313,15 +313,19 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                       ),
                     ],
                   ),
-                  if ((cardAnimal.aiPredictedPrice != null || widget.aiPrice.isNotEmpty) ||
-                      (cardAnimal.aiPredictedHealth.isNotEmpty || widget.aiHealth.isNotEmpty)) ...[
+                  if ((cardAnimal.aiPredictedPrice != null ||
+                          widget.aiPrice.isNotEmpty) ||
+                      (cardAnimal.aiPredictedHealth.isNotEmpty ||
+                          widget.aiHealth.isNotEmpty)) ...[
                     Divider(color: TColors.black),
-                    if (cardAnimal.aiPredictedPrice != null || widget.aiPrice.isNotEmpty)
+                    if (cardAnimal.aiPredictedPrice != null ||
+                        widget.aiPrice.isNotEmpty)
                       Text(
                         'AI price: Rs. ${NumberFormat('#,##0.##', 'en_US').format((cardAnimal.aiPredictedPrice ?? num.tryParse(widget.aiPrice.replaceAll(RegExp(r'[^0-9.-]'), '')) ?? 0))}',
                         style: Theme.of(context).textTheme.bodyMedium,
                       ),
-                    if (cardAnimal.aiPredictedHealth.isNotEmpty || widget.aiHealth.isNotEmpty)
+                    if (cardAnimal.aiPredictedHealth.isNotEmpty ||
+                        widget.aiHealth.isNotEmpty)
                       Text(
                         'AI health: ${cardAnimal.aiPredictedHealth.isNotEmpty ? cardAnimal.aiPredictedHealth : widget.aiHealth}',
                         style: Theme.of(context).textTheme.bodyMedium,
@@ -349,7 +353,6 @@ class _ShortDetailAnimalCardState extends State<ShortDetailAnimalCard> {
                       ),
                     ],
                   ),
-                  Divider(color: TColors.black),
                   Row(
                     spacing: 10,
                     crossAxisAlignment: CrossAxisAlignment.center,

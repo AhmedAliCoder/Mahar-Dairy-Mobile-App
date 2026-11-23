@@ -53,8 +53,22 @@ const editableFields = new Set([
 
 const selectAnimal = `
   SELECT a.*,
-    (SELECT MAX(b.amount) FROM bids b WHERE b.animal_id = a.id) AS current_highest_bid,
-    (SELECT COUNT(*)::INT FROM bids b WHERE b.animal_id = a.id) AS bid_count,
+    (SELECT MAX(b.amount) FROM bids b
+     WHERE b.animal_id = a.id
+       AND b.bidder_id <> a.owner_id
+       AND b.amount >= a.start_price) AS current_highest_bid,
+    (SELECT COUNT(*)::INT FROM bids b
+     WHERE b.animal_id = a.id
+       AND b.bidder_id <> a.owner_id
+       AND b.amount >= a.start_price) AS bid_count,
+    (SELECT o.status FROM orders o
+     WHERE o.animal_id = a.id
+       AND o.status NOT IN ('cancelled', 'returned')
+     ORDER BY o.created_at DESC LIMIT 1) AS latest_order_status,
+    (SELECT p.status FROM payments p
+     JOIN orders o ON o.id = p.order_id
+     WHERE o.animal_id = a.id
+     ORDER BY p.created_at DESC LIMIT 1) AS latest_payment_status,
     COALESCE((
       SELECT m.file_path FROM animal_media m
       WHERE m.animal_id = a.id AND m.media_type = 'main_image'
@@ -184,6 +198,8 @@ function serializeAnimal(request, row) {
     videoUrl: publicUrl(row.video_url),
     status: row.status,
     moderationNote: row.moderation_note,
+    latestOrderStatus: row.latest_order_status || '',
+    latestPaymentStatus: row.latest_payment_status || '',
     reviewedAt: row.reviewed_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -454,13 +470,16 @@ export function createAnimalRouter({
     if (!maySeeBids) throw httpError(404, 'Animal not found.');
 
     const { rows } = await pool.query(
-      `SELECT b.id, b.amount, b.created_at, b.bidder_id, u.full_name
+      `SELECT b.id, b.amount, b.created_at, b.bidder_id, u.full_name,
+              COUNT(*) OVER()::INT AS valid_bid_count
        FROM bids b
        JOIN users u ON u.id = b.bidder_id
        WHERE b.animal_id = $1
+         AND b.bidder_id <> $2
+         AND b.amount >= $3
        ORDER BY b.amount DESC, b.created_at ASC
        LIMIT 100`,
-      [request.params.id],
+      [request.params.id, animal.owner_id, Number(animal.start_price)],
     );
     const hasBids = rows.length > 0;
     const highestBid = hasBids ? Number(rows[0].amount) : null;
@@ -471,6 +490,7 @@ export function createAnimalRouter({
       currentHighestBid: highestBid,
       minimumNextBid: minimumBid,
       auctionEndAt: endAt?.toISOString() ?? null,
+      bidCount: Number(rows[0]?.valid_bid_count ?? 0),
       biddingAllowed: animal.sale_type === 'auction' &&
         animal.status === 'approved' &&
         endAt !== null &&

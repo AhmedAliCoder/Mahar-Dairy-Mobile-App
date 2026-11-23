@@ -620,7 +620,10 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          icon: const Icon(Icons.chat_outlined),
+                          icon: Icon(
+                            Icons.chat_outlined,
+                            color: Colors.green.shade700,
+                          ),
                           label: const Text('Contact Seller'),
                           onPressed: _chatWithSeller,
                         ),

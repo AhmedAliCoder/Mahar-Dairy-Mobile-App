@@ -15,6 +15,8 @@ class OrderModel {
   final String notes;
   final String animalType;
   final String breed;
+  final String saleType;
+  final String paymentStatus;
   final String mainImage;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -36,6 +38,8 @@ class OrderModel {
     this.notes = '',
     this.animalType = '',
     this.breed = '',
+    this.saleType = '',
+    this.paymentStatus = '',
     this.mainImage = '',
     this.createdAt,
     this.updatedAt,
@@ -59,6 +63,8 @@ class OrderModel {
       notes: json['notes']?.toString() ?? '',
       animalType: json['animalType']?.toString() ?? '',
       breed: json['breed']?.toString() ?? '',
+      saleType: json['saleType']?.toString() ?? '',
+      paymentStatus: json['paymentStatus']?.toString() ?? '',
       mainImage: json['mainImage']?.toString() ?? '',
       createdAt:
           json['createdAt'] != null
@@ -89,6 +95,8 @@ class OrderModel {
       'notes': notes,
       'animalType': animalType,
       'breed': breed,
+      'saleType': saleType,
+      'paymentStatus': paymentStatus,
       'mainImage': mainImage,
       'createdAt': createdAt?.toIso8601String(),
       'updatedAt': updatedAt?.toIso8601String(),

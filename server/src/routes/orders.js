@@ -6,6 +6,14 @@ const selectOrder = `
   SELECT o.*,
     a.animal_type,
     a.breed,
+    a.sale_type,
+    (
+      SELECT p.status
+      FROM payments p
+      WHERE p.order_id = o.id
+      ORDER BY p.created_at DESC
+      LIMIT 1
+    ) AS latest_payment_status,
     ub.full_name AS buyer_name,
     us.full_name AS seller_name,
     COALESCE((
@@ -45,6 +53,8 @@ function serializeOrder(request, row) {
     notes: row.notes || '',
     animalType: row.animal_type || '',
     breed: row.breed || '',
+    saleType: row.sale_type || '',
+    paymentStatus: row.latest_payment_status || '',
     mainImage: publicUrl(row.main_image),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -262,10 +272,13 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
 
       const isOwner = animal.owner_id === request.auth.sub;
       const isAdmin = request.auth.role === 'admin';
-      const hasEnded = Boolean(
-        animal.auction_end_at &&
-        new Date(animal.auction_end_at) <= new Date(),
-      );
+      const endAt = animal.auction_end_at
+        ? new Date(animal.auction_end_at)
+        : null;
+      if (!endAt || Number.isNaN(endAt.getTime())) {
+        throw httpError(409, 'This auction has no valid end time.');
+      }
+      const hasEnded = endAt <= new Date();
 
       if (!hasEnded && !isOwner) {
         throw httpError(403, 'Only the listing seller can sell an active auction early.');
@@ -349,7 +362,8 @@ export function createOrderRouter({ pool, authenticate, notificationService }) {
       const createdOrder = orderResult.rows[0];
 
       const reservedAnimal = await client.query(
-        `UPDATE animals SET status = 'reserved', updated_at = NOW()
+        `UPDATE animals SET status = 'reserved', auction_end_at = NOW(),
+           updated_at = NOW()
          WHERE id = $1 AND status = 'approved'
          RETURNING id`,
         [animalId],

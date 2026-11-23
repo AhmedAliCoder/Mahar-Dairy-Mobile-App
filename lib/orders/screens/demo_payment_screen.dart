@@ -181,6 +181,8 @@ class _DemoPaymentScreenState extends State<DemoPaymentScreen> {
           ],
           if (payment != null) ...[
             _infoRow('Payment ID', payment.id),
+            if (payment.transactionId.isNotEmpty)
+              _infoRow('Transaction ID', payment.transactionId),
             if (payment.orderId.isNotEmpty)
               _infoRow('Order ID', payment.orderId),
             _infoRow('Method', _methodLabel(payment.method)),
@@ -197,7 +199,18 @@ class _DemoPaymentScreenState extends State<DemoPaymentScreen> {
               const Text(
                 'COD is not an online payment. Pay the seller on delivery or inspection; this app does not collect money.',
               )
-            else if (_isDemoMethod && _isPending) ...[
+            else if (payment.status.toLowerCase() == 'paid') ...[
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(TSizes.md),
+                  child: Text(
+                    'Payment receipt confirmed. The order is confirmed and the animal is marked sold.',
+                  ),
+                ),
+              ),
+              if (payment.transactionId.isNotEmpty)
+                _infoRow('Receipt ID', payment.transactionId),
+            ] else if (_isDemoMethod && _isPending) ...[
               const Text('Use the demo controls below to simulate a result.'),
               const SizedBox(height: TSizes.spaceBtwItems),
               ElevatedButton.icon(

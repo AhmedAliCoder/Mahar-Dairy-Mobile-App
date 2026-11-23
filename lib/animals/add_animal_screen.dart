@@ -583,11 +583,13 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
   Widget genderSelection() {
     return Card(
+      color: Colors.green.withOpacity(7),
       child: Column(
         children: [
           RadioListTile<String>(
             title: const Text('Male'),
             value: 'Male',
+            activeColor: TColors.primaryColor,
             groupValue: selectedGender,
             secondary: const Icon(Icons.male),
             onChanged: (value) {
@@ -612,6 +614,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
           RadioListTile<String>(
             title: const Text('Female'),
             value: 'Female',
+            activeColor: TColors.primaryColor,
             groupValue: selectedGender,
             secondary: const Icon(Icons.female),
             onChanged: (value) {
@@ -1149,8 +1152,6 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
               SizedBox(height: TSizes.sm),
 
               buildTextField(controller: controller.breed, label: 'Breed'),
-              _pricePredictionCard(),
-              _healthPredictionCard(),
 
               // =================================================
               // GENDER
@@ -1159,7 +1160,7 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
 
               genderSelection(),
 
-              const SizedBox(height: 5),
+              const SizedBox(height: 10),
 
               // =================================================
               // AGE
@@ -1324,6 +1325,8 @@ class _AddAnimalScreenState extends State<AddAnimalScreen> {
                 controller: controller.city,
                 label: 'City / Location',
               ),
+              _pricePredictionCard(),
+              _healthPredictionCard(),
 
               // =================================================
               // DESCRIPTION

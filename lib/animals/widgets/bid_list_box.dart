@@ -211,7 +211,10 @@ class _BidListBoxState extends State<BidListBox> {
                           dimension: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                        : const Text('Place bid'),
+                        : Padding(
+                          padding: const EdgeInsets.only(left: 8.0, right: 8.0),
+                          child: const Text('Place bid'),
+                        ),
               ),
             ],
           ),
@@ -228,7 +231,7 @@ class _BidListBoxState extends State<BidListBox> {
                   _biddingAllowed && !_isSubmitting && _minimumNextBid != null
                       ? () => _submitBid(_minimumNextBid!)
                       : null,
-              icon: const Icon(Icons.gavel),
+              icon: const Icon(Icons.gavel, color: Colors.white),
               label:
                   _isSubmitting
                       ? const SizedBox.square(

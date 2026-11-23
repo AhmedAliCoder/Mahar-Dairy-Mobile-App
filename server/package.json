@@ -8,6 +8,7 @@
     "dev": "node --watch src/dev.js",
     "test": "node --import ./runtime-env.js --test",
     "migrate": "node scripts/migrate.js",
+    "migrate:reserved-status": "node scripts/migrate.js --only 012_reserved_animal_status.sql",
     "migrate:legacy": "node scripts/migrate-legacy.js",
     "seed:owner": "node scripts/seed-owner.js",
     "seed:demo": "node scripts/seed-demo-accounts.js"

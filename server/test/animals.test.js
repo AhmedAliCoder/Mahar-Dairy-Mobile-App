@@ -55,6 +55,41 @@ const pool = {
     if (sql.trim().startsWith('SELECT 1 FROM revoked_access_tokens')) {
       return { rows: [] };
     }
+    if (sql.includes('SELECT owner_id, status, sale_type, start_price')) {
+      return {
+        rows: [{
+          owner_id: sellerId,
+          status: 'approved',
+          sale_type: 'auction',
+          start_price: '1000',
+          auction_end_at: new Date(Date.now() + 60_000),
+          auction_duration: 1,
+          created_at: new Date().toISOString(),
+        }],
+      };
+    }
+    if (sql.includes('FROM bids b') && sql.includes('valid_bid_count')) {
+      return {
+        rows: [
+          {
+            id: 'bid-highest',
+            amount: '5000',
+            created_at: new Date().toISOString(),
+            bidder_id: ownerId,
+            full_name: 'Highest Bidder',
+            valid_bid_count: 3,
+          },
+          {
+            id: 'bid-lower',
+            amount: '3000',
+            created_at: new Date().toISOString(),
+            bidder_id: ownerId,
+            full_name: 'Other Bidder',
+            valid_bid_count: 3,
+          },
+        ],
+      };
+    }
     if (sql.includes('FROM animals a')) {
       if (sql.includes('WHERE a.id = $1')) {
         const status = parameters[0] === animalRow('pending').id
@@ -173,6 +208,32 @@ test('an authenticated user can request only their own listings', async () => {
   );
   assert.match(ownListingsQuery.sql, /a\.owner_id = \$1/);
   assert.deepEqual(ownListingsQuery.parameters, [sellerId]);
+});
+
+test('seller bid summary returns valid bid count and highest bidder for early sale', async () => {
+  statements.length = 0;
+  const sellerToken = createAccessToken({ id: sellerId, role: 'user' });
+  const response = await request(
+    '/api/animals/20971723-b855-4404-99c6-68525a4edab9/bids',
+    { token: sellerToken },
+  );
+
+  assert.equal(response.status, 200);
+  const summary = await response.json();
+  assert.equal(summary.bidCount, 3);
+  assert.equal(summary.currentHighestBid, 5000);
+  assert.equal(summary.bids[0].bidderName, 'Highest Bidder');
+  assert.equal(summary.biddingAllowed, true);
+  const bidsQuery = statements.find(({ sql }) =>
+    sql.includes('FROM bids b') && sql.includes('valid_bid_count'),
+  );
+  assert.match(bidsQuery.sql, /b\.bidder_id <> \$2/);
+  assert.match(bidsQuery.sql, /b\.amount >= \$3/);
+  assert.deepEqual(bidsQuery.parameters, [
+    '20971723-b855-4404-99c6-68525a4edab9',
+    sellerId,
+    1000,
+  ]);
 });
 
 test('private listings are hidden from other visitors but visible to their seller', async () => {

@@ -67,6 +67,8 @@ const pool = {
               seller_name: 'Animal Seller',
               animal_type: 'Cow',
               breed: 'Sahiwal',
+              sale_type: 'auction',
+              latest_payment_status: '',
               main_image: '',
             }]
           : [],
@@ -101,7 +103,11 @@ const pool = {
             (left, right) =>
               Number(right.amount) - Number(left.amount) ||
               left.created_at.localeCompare(right.created_at),
-          )[0];
+          ).find(
+            (bid) =>
+              bid.bidder_id !== state.animal.owner_id &&
+              Number(bid.amount) >= Number(state.animal.start_price),
+          );
           return { rows: highest ? [{ ...highest }] : [] };
         }
         if (sql.includes('highest_bidder_id')) {
@@ -150,6 +156,9 @@ const pool = {
         }
         if (sql.includes("UPDATE animals SET status = 'reserved'")) {
           state.animal.status = 'reserved';
+          if (sql.includes('auction_end_at = NOW()')) {
+            state.animal.auction_end_at = new Date();
+          }
           return { rows: [{ id: animalId }] };
         }
         if (sql.includes("UPDATE animals SET status = 'closed'")) {
@@ -245,7 +254,11 @@ test('early sale requires a valid bid and settles only the current highest bid',
     body: { animalId },
   });
   assert.equal(saleResponse.status, 201);
+  const saleData = await saleResponse.json();
+  assert.equal(saleData.order.saleType, 'auction');
+  assert.equal(saleData.order.paymentStatus, '');
   assert.equal(state.animal.status, 'reserved');
+  assert.ok(state.animal.auction_end_at <= new Date());
   assert.equal(state.orders.length, 1);
   assert.equal(state.orders[0].buyer_id, secondBidderId);
   assert.equal(Number(state.orders[0].amount), 5000);
@@ -290,6 +303,51 @@ test('only the winning bidder can settle an expired auction when seller does not
   });
   assert.equal(winner.status, 201);
   assert.equal(state.orders[0].buyer_id, secondBidderId);
+});
+
+test('only the owner can initiate an early sale and owner bids cannot win', async () => {
+  reset({
+    bids: [
+      { bidderId: sellerId, amount: 9000 },
+      { bidderId: firstBidderId, amount: 5000 },
+    ],
+  });
+  const buyerRequest = await request('/api/orders/from-auction', {
+    method: 'POST',
+    userId: firstBidderId,
+    body: { animalId },
+  });
+  assert.equal(buyerRequest.status, 403);
+  assert.equal(state.orders.length, 0);
+
+  const sellerRequest = await request('/api/orders/from-auction', {
+    method: 'POST',
+    userId: sellerId,
+    body: { animalId },
+  });
+  assert.equal(sellerRequest.status, 201);
+  assert.equal(state.orders[0].buyer_id, firstBidderId);
+  assert.equal(Number(state.orders[0].amount), 5000);
+});
+
+test('simultaneous early-sale requests create only one winning order', async () => {
+  reset({ bids: [{ bidderId: firstBidderId, amount: 5000 }] });
+  const [first, second] = await Promise.all([
+    request('/api/orders/from-auction', {
+      method: 'POST',
+      userId: sellerId,
+      body: { animalId },
+    }),
+    request('/api/orders/from-auction', {
+      method: 'POST',
+      userId: sellerId,
+      body: { animalId },
+    }),
+  ]);
+
+  assert.equal([first.status, second.status].filter((status) => status === 201).length, 1);
+  assert.equal(state.orders.length, 1);
+  assert.equal(state.animal.status, 'reserved');
 });
 
 test('seller confirmation is rejected if the highest bid changed', async () => {

@@ -2,6 +2,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 
 void main() {
+  test('parses early auction and payment lifecycle data from the API', () {
+    final animal = AnimalModel.fromJson({
+      'id': 'animal-early-sale',
+      'ownerId': 'seller-1',
+      'saleType': 'auction',
+      'status': 'reserved',
+      'bidCount': 3,
+      'latestOrderStatus': 'pending',
+      'latestPaymentStatus': 'failed',
+    });
+
+    expect(animal.bidCount, 3);
+    expect(animal.latestOrderStatus, 'pending');
+    expect(animal.latestPaymentStatus, 'failed');
+  });
+
   test(
     'parses an API animal including optional media and auction end time',
     () {
