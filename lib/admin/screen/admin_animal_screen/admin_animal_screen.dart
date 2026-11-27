@@ -58,12 +58,13 @@ class _AdminAnimalScreenState extends State<AdminAnimalScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton(
+        backgroundColor: TColors.primaryColor,
         onPressed:
             () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AddAnimalScreen()),
             ),
-        child: const Icon(Icons.add),
+        child: const Icon(Icons.add, color: TColors.white),
       ),
       body: RefreshIndicator(
         onRefresh:

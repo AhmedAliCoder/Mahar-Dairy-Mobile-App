@@ -45,9 +45,12 @@ class _LoginScreenState extends State<LoginScreen> {
             children: [
               const SizedBox(height: 40),
 
-              const CircleAvatar(
-                radius: 10,
-                backgroundImage: AssetImage("assets/light_logo.jfif"),
+              Center(
+                child: Image.asset(
+                  "assets/light_logo.jfif",
+                  width: 200,
+                  height: 200,
+                ),
               ),
 
               const SizedBox(height: 20),

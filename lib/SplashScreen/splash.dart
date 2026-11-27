@@ -57,13 +57,12 @@ class _SplashScreenState extends State<SplashScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            SpinKitPouringHourGlass(color: TColors.primaryColor, size: 80),
-            const SizedBox(height: 150),
+            const SizedBox(height: 250),
             Center(
               child: Image.asset(
                 "assets/light_logo.jfif",
-                width: 150,
-                height: 150,
+                width: 200,
+                height: 200,
               ),
             ),
             const SizedBox(height: 10),
