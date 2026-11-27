@@ -177,7 +177,7 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
           (dialogContext) => AlertDialog(
             title: const Text('Continue from ended auction?'),
             content: const Text(
-              'Only the winning bidder can create an order. The server verifies the auction result. Next you can choose a payment method or COD.',
+              'Only the winning bidder can create an order. The server verifies the auction result. Next you can choose DEMO PAYMENT or COD.',
             ),
             actions: [
               TextButton(
@@ -264,7 +264,10 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                 ),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(dialogContext, true),
-                  child: const Text('Confirm Sale'),
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8.0, right: 8.0),
+                    child: const Text('Confirm Sale'),
+                  ),
                 ),
               ],
             ),
@@ -630,7 +633,10 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                             Icons.chat_outlined,
                             color: Colors.green.shade700,
                           ),
-                          label: const Text('Contact Seller'),
+                          label: Padding(
+                            padding: const EdgeInsets.only(left: 8.0, right: 8.0),
+                            child: const Text('Contact Seller'),
+                          ),
                           onPressed: _chatWithSeller,
                         ),
                       ),
@@ -640,7 +646,10 @@ class _CattleDetailScreenState extends State<CattleDetailScreen> {
                         Expanded(
                           child: ElevatedButton.icon(
                             icon: const Icon(Icons.shopping_bag_outlined),
-                            label: const Text('Buy Now'),
+                            label: Padding(
+                              padding: const EdgeInsets.only(left: 8.0, right: 8.0),
+                              child: const Text('Buy Now'),
+                            ),
                             onPressed: () {
                               Navigator.push(
                                 context,
