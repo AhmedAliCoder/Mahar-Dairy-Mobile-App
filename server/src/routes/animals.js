@@ -10,6 +10,7 @@ import {
 import { config } from '../config.js';
 import { minimumNextBid, requiredBidIncrement } from '../auction.js';
 import { predictAnimalHealth, predictAnimalPrice } from '../price-prediction.js';
+import { isUuid } from '../http.js';
 
 const animalTypes = new Set(['Cow', 'Buffalo', 'Goat', 'Sheep']);
 const saleTypes = new Set(['auction', 'fixed']);
@@ -383,6 +384,25 @@ export function createAnimalRouter({
     throw new Error('Animal routes require the database pool and auth middleware.');
   }
   const router = Router();
+  const respondWithExistingSubmission = async (request, response, row) => {
+    await notificationService?.notify(request.auth.sub, {
+      title: row.status === 'approved' ? 'Animal listing published' : 'Animal submitted',
+      body: row.status === 'approved'
+        ? 'Your animal listing is now available in the marketplace.'
+        : row.status === 'draft'
+          ? 'Your animal draft was saved.'
+          : 'Your animal listing was submitted for Admin approval.',
+      type: 'animal_submission',
+      relatedType: 'animal',
+      relatedId: row.id,
+      dedupeKey: `animal_submission:${row.id}:${row.status}`,
+    });
+    return response.status(200).json({
+      animalId: row.id,
+      animal: serializeAnimal(request, row),
+      message: 'This listing was already accepted by the server.',
+    });
+  };
 
   router.post('/price-prediction', authenticate, asyncRoute(async (request, response) => {
     const input = pricePredictionInput(request.body || {});
@@ -687,6 +707,11 @@ export function createAnimalRouter({
   router.post('/', authenticate, animalUpload, asyncRoute(async (request, response) => {
     const files = request.files || {};
     const uploadedPaths = uploadedMediaPaths(files);
+    const clientOperationId = string(request.get('Idempotency-Key'));
+    if (clientOperationId && !isUuid(clientOperationId)) {
+      await removeUploadedFiles(uploadedPaths);
+      throw httpError(400, 'Invalid animal idempotency key.');
+    }
     if (!files.mainImage?.[0]) {
       await removeUploadedFiles(uploadedPaths);
       throw httpError(400, 'A main image is required.');
@@ -703,6 +728,21 @@ export function createAnimalRouter({
     let transactionCommitted = false;
     try {
       client = await pool.connect();
+      if (clientOperationId) {
+        const existing = await client.query(
+          `${selectAnimal}
+           WHERE a.owner_id = $1 AND a.client_operation_id = $2`,
+          [request.auth.sub, clientOperationId],
+        );
+        if (existing.rows[0]) {
+          await removeUploadedFiles(uploadedPaths);
+          return await respondWithExistingSubmission(
+            request,
+            response,
+            existing.rows[0],
+          );
+        }
+      }
       operation = 'build animal listing';
       const isOwner = request.auth.role === 'admin';
       const draft = string(request.body.draft).toLowerCase() === 'true';
@@ -724,11 +764,14 @@ export function createAnimalRouter({
            fixed_price, discount_price, city, area, description, status, reviewed_at, reviewed_by,
            calves, ai_predicted_price, ai_model_version, ai_prediction_date,
            ai_predicted_health, ai_health_confidence, ai_health_model_version,
-           ai_health_prediction_date)
+           ai_health_prediction_date, client_operation_id)
          VALUES
           ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,
            $18,$19,$20,$21,$22,$23,CASE WHEN $23 = 'approved' THEN NOW() ELSE NULL END,$24,
-           $25,$26,$27,$28,$29,$30,$31,$32)
+           $25,$26,$27,$28,$29,$30,$31,$32,$33)
+         ON CONFLICT (owner_id, client_operation_id)
+           WHERE client_operation_id IS NOT NULL
+         DO NOTHING
          RETURNING id`,
         [
           animal.ownerId,
@@ -763,8 +806,28 @@ export function createAnimalRouter({
           animal.aiHealthConfidence,
           animal.aiHealthModelVersion,
           animal.aiHealthPredictionDate,
+          clientOperationId || null,
         ],
       );
+      if (!rows[0] && clientOperationId) {
+        operation = 'resolve duplicate animal submission';
+        await client.query('ROLLBACK');
+        transactionStarted = false;
+        await removeUploadedFiles(uploadedPaths);
+        const existing = await client.query(
+          `${selectAnimal}
+           WHERE a.owner_id = $1 AND a.client_operation_id = $2`,
+          [request.auth.sub, clientOperationId],
+        );
+        if (!existing.rows[0]) {
+          throw httpError(409, 'Animal submission could not be confirmed.');
+        }
+        return await respondWithExistingSubmission(
+          request,
+          response,
+          existing.rows[0],
+        );
+      }
       operation = 'save animal media';
       await addMediaQuery(client, rows[0].id, files);
       operation = 'read created animal';

@@ -1,3 +1,7 @@
+import os
+from pathlib import Path
+from urllib.parse import urlparse
+
 from fastapi import FastAPI, HTTPException, Depends
 from pydantic import BaseModel
 from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean
@@ -9,7 +13,11 @@ from sklearn.ensemble import RandomForestRegressor
 # ==========================================
 # 1. PostgreSQL Database Configuration
 # ==========================================
-DATABASE_URL = "postgresql+psycopg2://postgres:12345@localhost/cattle_mandi_db"
+DATABASE_URL = os.environ.get("AI_DATABASE_URL") or os.environ.get("DATABASE_URL")
+if not DATABASE_URL:
+    raise RuntimeError("Set AI_DATABASE_URL in the environment before starting this legacy service.")
+if urlparse(DATABASE_URL).hostname not in {"localhost", "127.0.0.1", "::1"}:
+    raise RuntimeError("AI_DATABASE_URL must point to local PostgreSQL.")
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -38,12 +46,15 @@ Base.metadata.create_all(bind=engine)
 # ==========================================
 # 3. Load Trained AI Models
 # ==========================================
+MODEL_DIR = Path(
+    os.environ.get("AI_MODEL_DIRECTORY") or Path(__file__).resolve().parent
+).resolve()
 try:
-    health_model = joblib.load('health_model.pkl')
-    price_model = joblib.load('price_model.pkl')
-    label_encoders = joblib.load('label_encoders.pkl')
-except Exception as e:
-    print(f"Error loading models: {e}")
+    health_model = joblib.load(MODEL_DIR / 'health_model.pkl')
+    price_model = joblib.load(MODEL_DIR / 'price_model.pkl')
+    label_encoders = joblib.load(MODEL_DIR / 'label_encoders.pkl')
+except Exception as error:
+    raise RuntimeError(f"Unable to load trained models from '{MODEL_DIR}'.") from error
 
 # ==========================================
 # 4. FastAPI Setup & Schemas

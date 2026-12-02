@@ -1,6 +1,11 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:mahar_dairy_farm/utils/constants/api_constants.dart';
 import 'package:mahar_dairy_farm/utils/local_storage/token_storage.dart';
+import 'package:mahar_dairy_farm/utils/offline/offline_store.dart';
 
 class AnimalNetworkImage extends StatefulWidget {
   const AnimalNetworkImage({
@@ -23,12 +28,13 @@ class AnimalNetworkImage extends StatefulWidget {
 }
 
 class _AnimalNetworkImageState extends State<AnimalNetworkImage> {
-  late Future<Map<String, String>?> _headers;
+  static const _maximumCachedImageBytes = 256 * 1024;
+  late Future<Uint8List?> _imageBytes;
 
   @override
   void initState() {
     super.initState();
-    _headers = _loadHeaders();
+    _imageBytes = _loadImageBytes();
   }
 
   Future<Map<String, String>?> _loadHeaders() async {
@@ -45,16 +51,75 @@ class _AnimalNetworkImageState extends State<AnimalNetworkImage> {
     return {'Authorization': 'Bearer $token'};
   }
 
-  @override
-  void didUpdateWidget(covariant AnimalNetworkImage oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.url != widget.url) _headers = _loadHeaders();
+  String get _cacheKey =>
+      'animal-image-${base64Url.encode(utf8.encode(widget.url))}';
+
+  Future<Uint8List?> _loadCachedImage() async {
+    try {
+      final cached = await OfflineStore.read(_cacheKey);
+      if (cached is String) return base64Decode(cached);
+    } catch (error) {
+      if (kDebugMode) debugPrint('Could not read cached animal image: $error');
+    }
+    return null;
+  }
+
+  Future<Uint8List?> _loadImageBytes() async {
+    if (widget.url.isEmpty) return null;
+    final cached = await _loadCachedImage();
+    if (cached != null) return cached;
+    try {
+      final headers = await _loadHeaders();
+      final response = await http
+          .get(Uri.parse(widget.url), headers: headers)
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200 || response.bodyBytes.isEmpty) {
+        return cached;
+      }
+
+      final bytes = response.bodyBytes;
+      if (bytes.length <= _maximumCachedImageBytes) {
+        try {
+          await OfflineStore.write(_cacheKey, base64Encode(bytes));
+        } catch (error) {
+          if (kDebugMode) {
+            debugPrint('Could not cache animal image: $error');
+          }
+        }
+      }
+      return bytes;
+    } on TimeoutException {
+      return cached;
+    } on http.ClientException {
+      return cached;
+    } catch (error) {
+      if (kDebugMode) debugPrint('Could not load animal image: $error');
+      return cached;
+    }
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<Map<String, String>?>(
-    future: _headers,
+  void didUpdateWidget(covariant AnimalNetworkImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.url != widget.url) _imageBytes = _loadImageBytes();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
+    future: _imageBytes,
     builder: (context, snapshot) {
+      if (snapshot.hasData) {
+        return Image.memory(
+          snapshot.data!,
+          fit: widget.fit,
+          width: widget.width,
+          height: widget.height,
+          gaplessPlayback: true,
+          errorBuilder:
+              widget.errorBuilder ??
+              (_, __, ___) => const Icon(Icons.broken_image_outlined),
+        );
+      }
       if (snapshot.hasError) {
         return widget.errorBuilder?.call(
               context,
@@ -65,23 +130,14 @@ class _AnimalNetworkImageState extends State<AnimalNetworkImage> {
       }
       if (!snapshot.hasData &&
           snapshot.connectionState != ConnectionState.done) {
-        return const Center(
-          child: SizedBox.square(
-            dimension: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-        );
+        return const Icon(Icons.image_outlined);
       }
-      return Image.network(
-        widget.url,
-        headers: snapshot.data,
-        fit: widget.fit,
-        width: widget.width,
-        height: widget.height,
-        errorBuilder:
-            widget.errorBuilder ??
-            (_, __, ___) => const Icon(Icons.broken_image_outlined),
-      );
+      return widget.errorBuilder?.call(
+            context,
+            StateError('Image is not available locally.'),
+            null,
+          ) ??
+          const Icon(Icons.broken_image_outlined);
     },
   );
 }

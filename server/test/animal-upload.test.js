@@ -20,6 +20,7 @@ let failCreatedAnimalRead = false;
 let lastAnimalInsertValues;
 let insertedMediaValues = [];
 let transactionCommands = [];
+const animalsByOperationId = new Map();
 
 const pool = {
   async query(sql) {
@@ -38,6 +39,11 @@ const pool = {
           transactionCommands.push(sql);
           return { rows: [] };
         }
+        if (sql.includes('a.client_operation_id = $2')) {
+          return {
+            rows: [animalsByOperationId.get(values[1])].filter(Boolean),
+          };
+        }
         if (sql.includes('INSERT INTO animals')) {
           if (failAnimalInsert) {
             throw new Error(
@@ -55,7 +61,10 @@ const pool = {
           if (failCreatedAnimalRead) {
             throw new Error('simulated created animal read failure');
           }
-          return { rows: [animalRow()] };
+          const createdAnimal = animalRow();
+          const operationId = lastAnimalInsertValues?.[32];
+          if (operationId) animalsByOperationId.set(operationId, createdAnimal);
+          return { rows: [createdAnimal] };
         }
         throw new Error(`Unexpected transaction query in animal upload test: ${sql}`);
       },
@@ -115,6 +124,7 @@ afterEach(async () => {
   insertedMediaValues = [];
   lastAnimalInsertValues = undefined;
   transactionCommands = [];
+  animalsByOperationId.clear();
   await Promise.all(
     (await readdir(uploadDirectory)).map((filename) =>
       unlink(path.join(uploadDirectory, filename)),
@@ -129,7 +139,13 @@ after(async () => {
   await rm(uploadDirectory, { recursive: true, force: true });
 });
 
-async function upload({ mainImage, extraImages = [], video, fields = {} } = {}) {
+async function upload({
+  mainImage,
+  extraImages = [],
+  video,
+  fields = {},
+  idempotencyKey,
+} = {}) {
   const form = new FormData();
   form.set('animalType', 'Cow');
   form.set('saleType', 'fixed');
@@ -140,7 +156,10 @@ async function upload({ mainImage, extraImages = [], video, fields = {} } = {}) 
   if (video) appendFile(form, 'video', video);
   return fetch(`${baseUrl}/api/animals`, {
     method: 'POST',
-    headers: { authorization: `Bearer ${createAccessToken({ id: sellerId, role: 'user' })}` },
+    headers: {
+      authorization: `Bearer ${createAccessToken({ id: sellerId, role: 'user' })}`,
+      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+    },
     body: form,
   });
 }
@@ -332,6 +351,21 @@ test('creates a pending listing for the authenticated user, not a posted ownerId
   assert.equal(response.status, 201);
   assert.equal(lastAnimalInsertValues[0], sellerId);
   assert.equal(lastAnimalInsertValues[22], 'pending');
+});
+
+test('animal idempotency key prevents duplicate listings after a retry', async () => {
+  const idempotencyKey = '77777777-7777-4777-8777-777777777777';
+  const first = await upload({ mainImage: jpg, idempotencyKey });
+  const firstData = await first.json();
+  const second = await upload({ mainImage: jpg, idempotencyKey });
+  const secondData = await second.json();
+
+  assert.equal(first.status, 201);
+  assert.equal(second.status, 200);
+  assert.equal(firstData.animalId, secondData.animalId);
+  assert.equal(animalsByOperationId.size, 1);
+  assert.deepEqual(transactionCommands, ['BEGIN', 'COMMIT']);
+  assert.equal((await readdir(uploadDirectory)).length, 1);
 });
 
 test('rejects unauthenticated animal creation', async () => {

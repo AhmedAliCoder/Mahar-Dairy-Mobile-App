@@ -9,6 +9,7 @@ class ChatBubble extends StatelessWidget {
   final bool isMe;
   final String time;
   final String senderLabel;
+  final String deliveryStatus;
 
   const ChatBubble({
     super.key,
@@ -16,6 +17,7 @@ class ChatBubble extends StatelessWidget {
     required this.isMe,
     required this.time,
     this.senderLabel = '',
+    this.deliveryStatus = '',
   });
 
   @override
@@ -67,6 +69,17 @@ class ChatBubble extends StatelessWidget {
                 color: isMe ? TColors.lightGrey : TColors.darkGrey,
               ),
             ),
+            if (deliveryStatus.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(
+                deliveryStatus,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontStyle: FontStyle.italic,
+                  color: isMe ? TColors.lightGrey : TColors.darkGrey,
+                ),
+              ),
+            ],
           ],
         ),
       ),

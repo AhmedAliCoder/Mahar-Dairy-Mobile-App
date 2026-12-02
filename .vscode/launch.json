@@ -31,7 +31,9 @@
             "type": "dart",
             "deviceId": "chrome",
             "toolArgs": [
-                "--dart-define=API_BASE_URL=http://localhost:5000"
+                "--dart-define=API_BASE_URL=http://localhost:5000",
+                "--web-port=8080",
+                "--web-launch-url=http://localhost:8080"
             ]
         }
     ]

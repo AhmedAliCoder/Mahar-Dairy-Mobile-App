@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:mahar_dairy_farm/authentication/user/models/user_model.dart';
 import 'package:mahar_dairy_farm/data/services/api_client.dart';
@@ -91,15 +93,20 @@ class AuthenticationRepository {
       if (!context.mounted) return;
       await _saveProfile(user);
       if (!context.mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => AppRoles.homeFor(user.role)),
-      );
+      _navigateToHome(context, user);
     } on ApiException catch (error) {
-      if (error.statusCode != 401) rethrow;
-      await logout();
+      if (error.statusCode == 401) {
+        await logout();
+        if (!context.mounted) return;
+        Navigator.pushReplacementNamed(context, '/login');
+        return;
+      }
+      if (error.statusCode != null && error.statusCode! < 500) rethrow;
+
+      final cachedUser = await _readCachedProfile();
+      if (cachedUser == null) rethrow;
       if (!context.mounted) return;
-      Navigator.pushReplacementNamed(context, '/login');
+      _navigateToHome(context, cachedUser);
     }
   }
 
@@ -142,5 +149,33 @@ class AuthenticationRepository {
     await preferences.setString('userId', user.id);
     await preferences.setString('role', AppRoles.normalize(user.role));
     await preferences.setBool('isLoggedIn', true);
+    await preferences.setString(
+      'cachedProfile.${user.id}',
+      jsonEncode(user.toJson()),
+    );
+  }
+
+  Future<UserModel?> _readCachedProfile() async {
+    final preferences = await SharedPreferences.getInstance();
+    final userId = preferences.getString('userId');
+    if (userId == null || userId.isEmpty) return null;
+    final encoded = preferences.getString('cachedProfile.$userId');
+    if (encoded == null) return null;
+    try {
+      final decoded = jsonDecode(encoded);
+      if (decoded is! Map<String, dynamic>) return null;
+      final user = UserModel.fromJson(decoded);
+      return user.id == userId ? user : null;
+    } on FormatException {
+      await preferences.remove('cachedProfile.$userId');
+      return null;
+    }
+  }
+
+  void _navigateToHome(BuildContext context, UserModel user) {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => AppRoles.homeFor(user.role)),
+    );
   }
 }

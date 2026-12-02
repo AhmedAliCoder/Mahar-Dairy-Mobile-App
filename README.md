@@ -1,68 +1,128 @@
 # Mahar Dairy Farm
 
-Flutter application with a Node.js/Express API and PostgreSQL database hosted on Neon.
+Flutter Web client, Express API, local PostgreSQL, and the existing local
+livestock prediction models. The canonical backend is `server/`; the separate
+`backend/` directory is legacy and is not used by the Flutter app.
 
-## Backend setup
+## Run the application offline on Windows
 
-1. Create a Neon PostgreSQL project and copy its connection string. Keep it private.
-2. Copy `server/.env.example` to `server/.env` and set `DATABASE_URL` and a long,
-   random `JWT_SECRET`. The example file contains placeholders only. Keep `.env`
-   out of source control.
-3. From `server/`, run `npm ci`, then `npm run migrate` to apply the versioned
-   PostgreSQL migrations. The original [`server/db/schema.sql`](server/db/schema.sql)
-   remains available for manual/bootstrap inspection.
-   For an existing legacy database without `schema_migrations`, do not run
-   `npm run migrate` directly. Review and back up the database first; the
-   guarded `npm run migrate:legacy -- --confirm-legacy-upgrade` command is only
-   for the inspected legacy schema and must not be run without explicit
-   approval.
-4. For email verification and password-reset email, configure `SMTP_HOST`,
-   `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`.
-   Set `EMAIL_VERIFICATION_ENABLED=true` to require email verification during
-   registration. Password-reset codes are available whenever SMTP is configured.
-<<<<<<< HEAD
-5. From `server/`, run `npm run dev` for local development. This enables and
-=======
-5. Install the AI inference runtime before starting the API:
-   `python -m pip install -r "ai trained model/requirements.txt"`. Deploy the
-   `ai trained model/` directory, including `predict_price.py`, the original
-   dataset, and trained model artifacts, with the repository. At API startup,
-   Node starts the existing prediction script as a local HTTP service and waits
-   for the trained models to load once. `AI_SERVICE_URL` defaults to
-   `http://127.0.0.1:8765/predict`; set it to an externally managed compatible
-   service URL to disable local startup. Set `AI_PYTHON_EXECUTABLE` if Python
-   differs on the host, or `AI_MODEL_DIRECTORY` to point to a deployed
-   artifact directory. The price predictor uses the original
-   `price_model.pkl`, `label_encoders.pkl`, and `health_model.pkl`; it does not
-   retrain models or query PostgreSQL. Animal listings can still be submitted
-   when inference is unavailable, but no estimate will be stored for that
-   listing.
-   The older standalone FastAPI app in `ai trained model/main.py` is not used
-   by the Mahar Dairy API.
-6. From `server/`, run `npm run dev` for local development. This enables and
->>>>>>> 2f9b266 (fix bugs of AI Prediction)
-   seeds the development-only demo accounts. Use `npm start` for deployment;
-   demo accounts are disabled in production. The API listens on port 5000 by
-   default; `/api/health` is a liveness check and `/api/health/ready` checks
-   PostgreSQL connectivity.
+The local service addresses are:
 
-To configure Neon, create a project and copy its PostgreSQL connection string
-into `DATABASE_URL` in `server/.env`; do not put that URL in Flutter or source
-control. Generate a JWT secret locally with:
+| Service | Address |
+| --- | --- |
+| Flutter Web | `http://localhost:8080` |
+| Express API | `http://localhost:5000` |
+| AI prediction | `http://127.0.0.1:8765` |
+| PostgreSQL | `127.0.0.1:5432` |
+
+PostgreSQL, Node.js 20+, Python, Flutter, and Chrome must be installed locally.
+The checked-in migrations create and preserve the application tables; the
+startup does not contact Neon, Firebase, or another hosted service.
+
+1. Keep the existing `server/.env` file and set `PGHOST=127.0.0.1`,
+   `PGPORT=5432`, `PGDATABASE=mahar_dairy_local`, and `PGUSER=postgres`.
+   Set `PGPASSWORD` there to the password for your local PostgreSQL role.
+   Credentials remain in the ignored `.env`; do not put them in source code.
+2. The existing trained artifacts are in `ai trained model/`. Verify/install
+   the Python packages once while setup access is available:
+   `python -m pip install -r "ai trained model/requirements.txt"`.
+   Node modules and Flutter packages likewise need to be installed once with
+   `npm ci` in `server/` and `flutter pub get` in the project root if their
+   existing local caches are unavailable. Startup itself does not install or
+   download dependencies.
+3. Double-click [`start_mahar_dairy_offline.bat`](./start_mahar_dairy_offline.bat).
+   It starts PostgreSQL when needed, creates the local database if absent,
+   applies the existing ordered migrations, starts the model service and API,
+   then runs Flutter in Chrome. Each application service has its own terminal
+   for logs. If PostgreSQL refuses the configured credentials, update
+   `PGPASSWORD` in `server/.env` and run the launcher again.
+4. To stop the services started by the launcher, run
+   [`stop_mahar_dairy_offline.bat`](./stop_mahar_dairy_offline.bat). It stops
+   only recorded local process IDs and stops PostgreSQL only if this launcher
+   started it. It never removes the database or uploaded files.
+
+VS Code's **Terminal > Run Task** menu also provides **Start Local PostgreSQL**,
+**Start AI Service**, **Start Backend**, **Run Flutter Web in Chrome**, and
+**Start Complete Application**. The complete-application task uses the same
+startup script.
+
+For manual setup, copy the keys in `server/.env.example` into the existing
+`server/.env` without overwriting its JWT or seed credentials. From `server/`,
+run `npm run offline:setup` to create `mahar_dairy_local` and apply migrations,
+then `npm run dev` to start the API and its local AI service. Run Flutter from
+the repository root with:
 
 ```powershell
-Copy-Item server\.env.example server\.env
+flutter run -d chrome --web-port=8080 --dart-define=API_BASE_URL=http://localhost:5000
+```
+
+The API starts only against loopback PostgreSQL (`PGHOST` must be `localhost`,
+`127.0.0.1`, or `::1`). Connection attempts and SQL queries have bounded
+timeouts. `/api/health/ready` reports whether PostgreSQL is reachable.
+PostgreSQL must allow the configured local role to create a database and run
+migrations; if the role lacks `CREATEDB`, create `mahar_dairy_local` in
+pgAdmin and rerun `npm run offline:setup`.
+
+### AI price and health prediction
+
+The backend launches `ai trained model/predict_price.py` locally and loads
+`price_model.pkl`, `health_model.pkl`, and `label_encoders.pkl` from that
+directory. It does not retrain the models. `AI_SERVICE_URL` defaults to
+`http://127.0.0.1:8765/predict`; `AI_PYTHON_EXECUTABLE` and
+`AI_MODEL_DIRECTORY` may be set in `server/.env` when the local Python/model
+paths differ. Unsupported animal, breed, or location values return a clear
+prediction error; a listing may still be saved without an estimate.
+
+### Offline-first behavior
+
+The Flutter app checks the real local API health endpoint (`/api/health/ready`);
+having Wi-Fi or internet access alone does not count as the backend being online.
+Previously loaded animal listings/details, the signed-in profile, orders,
+notifications, and chat history are cached per user where applicable. Small
+animal images (up to 256 KiB each) are retained for offline display when local
+browser/device storage permits.
+
+Sellers can save and edit local listing drafts. They remain private to the
+signed-in device and are never shown as approved or publicly available. Draft
+media is limited to 2 MiB total per listing; queued drafts upload with the same
+idempotency key on retry, then continue through the existing Admin approval
+workflow. Chat messages composed offline are labeled pending and are not shown
+as delivered until the API confirms them. Reconnect synchronization uses the
+local PostgreSQL-backed API and migration `013_offline_idempotency.sql`.
+
+Bids, auction settlement, order changes, and payments remain server-authoritative
+and cannot be completed offline. No local payment success, bid acceptance, or
+auction result is generated. Predictions are requested through the backend and
+local AI service; if either is unavailable, the form reports that state and
+allows manual price entry instead of fabricating a prediction. Browser storage
+is not a backup: clearing site data removes local caches and unsynchronized
+drafts/messages.
+
+### Local chat, notifications, uploads, and payment
+
+Chat messages, notifications, orders, bids, and payment records are stored in
+the local PostgreSQL database. Chat uses the local Socket.IO API; notifications
+are persisted and their unread count is read from PostgreSQL. Browser
+notifications require browser permission; localhost is treated as a secure
+context by Chrome. Uploaded animal media stays in `server/uploads/` and is
+served by the local API.
+
+The existing demo payment flow remains local: it records payment/order status
+in PostgreSQL and does not transfer money or contact a payment provider.
+Confirmation is displayed only after the backend records the payment result.
+Email verification/reset requires separately configured SMTP; leave it disabled
+for an entirely offline run.
+
+Generate a JWT secret locally if a new one is required:
+
+```powershell
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 ```
 
-Set the output as `JWT_SECRET` in `server\.env`. The API refuses secrets shorter
-than 32 bytes. Use `DATABASE_URL` from your PostgreSQL provider; never paste the
-connection URL into Flutter or a committed file.
-The API and CLI load `server/.env` regardless of the directory they are started
-from. An operating-system or shell `DATABASE_URL` takes precedence over the
-`.env` value; clear any stale override before running a command. If you rebuild
-the provider URL manually, URL-encode reserved characters in the database
-password; copying the complete connection string from Neon avoids this issue.
+Set the output as `JWT_SECRET` in `server/.env`. The API refuses secrets shorter
+than 32 bytes. The API and database scripts load `server/.env` regardless of the
+directory they are started from.
+
 For the initial Owner account, set `SEED_OWNER_NAME`, `SEED_OWNER_USERNAME`,
 `SEED_OWNER_EMAIL`, and `SEED_OWNER_PASSWORD` in `server/.env`, then run
 `npm run seed:owner` from `server/`. The command only creates a new Owner; it refuses a
@@ -75,16 +135,11 @@ command. Admin-only user management endpoints validate the role in the signed
 API token.
 
 The canonical API includes account/profile management, animal listings and
-moderation, database-backed dashboard counts, transactional auction bidding
-with server-calculated increments, basic cash-on-delivery orders, admin purchase
-offers with seller acceptance and separate purchase confirmation,
-animal-specific admin/seller chat, and persisted notifications. Online payment
-verification, seller payouts, complaints/disputes, user suspension, and
-payment-backed order completion are not implemented. Orders remain pending
-after creation; the app does not verify COD collection or store a separate
-payment status. Purchase confirmation records the transaction and marks the
-listing sold, but does not represent payment. Screens or routes in the
-deprecated `backend/` directory do not provide these missing workflows.
+moderation, database-backed dashboard counts, transactional auction bidding,
+orders, local demo payments, admin purchase offers, animal-specific chat, and
+persisted notifications. It does not integrate a real payment gateway, seller
+payouts, or external notification service. Screens or routes in the deprecated
+`backend/` directory do not provide these workflows.
 
 The migration set includes purchase offers and confirmed animal purchase records.
 For bids, the API derives the minimum increment from the current highest bid
@@ -201,7 +256,7 @@ For other targets/configurations:
 flutter run -d <emulator-id> --dart-define=API_BASE_URL=http://10.0.2.2:5000
 
 # Flutter Web on the same computer as the API
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:5000
+flutter run -d chrome --web-port=8080 --dart-define=API_BASE_URL=http://localhost:5000
 
 # Production (HTTPS only)
 flutter run --dart-define=API_BASE_URL=https://your-api-host.example
@@ -211,14 +266,9 @@ The Web URL's `localhost` is for the browser on the development computer only.
 Do not use it as an Android device's backend address. `API_BASE_URL` is
 configurable per launch/build; alternatively, `API_PHYSICAL_DEVICE_HOST` can
 provide a physical-device host (the emulator fallback is `10.0.2.2`). Never put
-Neon credentials, SMTP credentials, JWT secrets, or other backend secrets in
-the Flutter app.
-
-The separate Python `ai model/` directory currently contains no application
-source, and the Flutter app/canonical `server/` API do not implement an AI
-price-prediction endpoint. Physical-device networking is configured for the
-canonical Node API; price prediction requires a backend endpoint and Flutter
-integration before that feature can be tested.
+SMTP credentials, JWT secrets, database passwords, or other backend secrets in
+the Flutter app. Price and health prediction are provided by the local Python
+service through the canonical Node API.
 
 Choose **Appearance** from either User or Admin Settings to select Light, Dark,
 or System default. The selection is stored locally and restored on app launch.

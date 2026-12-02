@@ -10,6 +10,7 @@ import 'package:mahar_dairy_farm/utils/constants/colors.dart';
 import 'package:mahar_dairy_farm/utils/constants/sizes.dart';
 import 'package:mahar_dairy_farm/utils/helpers/helper_function.dart';
 import 'package:mahar_dairy_farm/utils/local_storage/token_storage.dart';
+import 'package:mahar_dairy_farm/utils/network/connection_monitor.dart';
 import 'package:socket_io_client/socket_io_client.dart' as socket_io_client;
 
 class ChatDetailScreen extends StatefulWidget {
@@ -38,7 +39,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     _loadMessages();
     _connectRealtime();
     _pollingTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (mounted && !_realtimeConnected) _loadMessages(silent: true);
+      if (mounted &&
+          !_realtimeConnected &&
+          ConnectionMonitor.instance.isBackendAvailable) {
+        _loadMessages(silent: true);
+      }
     });
   }
 
@@ -105,10 +110,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       );
       if (!mounted) return;
       final messagesById = <String, ChatMessageModel>{
-        for (final message in _messages) message.id: message,
+        for (final message in _messages) _messageKey(message): message,
       };
       for (final message in list) {
-        messagesById[message.id] = message;
+        final key = _messageKey(message);
+        final previous = messagesById[key];
+        if (previous == null ||
+            message.deliveryStatus == ChatDeliveryStatus.sent) {
+          messagesById[key] = message;
+        }
       }
       final mergedMessages =
           messagesById.values.toList()..sort((left, right) {
@@ -134,12 +144,22 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   void _appendMessage(ChatMessageModel message) {
-    if (!mounted || _messages.any((existing) => existing.id == message.id)) {
-      return;
-    }
-    setState(() => _messages.add(message));
+    if (!mounted) return;
+    final existingIndex = _messages.indexWhere(
+      (existing) => _messageKey(existing) == _messageKey(message),
+    );
+    setState(() {
+      if (existingIndex < 0) {
+        _messages.add(message);
+      } else {
+        _messages[existingIndex] = message;
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
   }
+
+  String _messageKey(ChatMessageModel message) =>
+      message.clientMessageId.isNotEmpty ? message.clientMessageId : message.id;
 
   void _scrollToBottom() {
     if (_scrollController.hasClients) {
@@ -165,6 +185,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       );
       if (!mounted) return;
       _appendMessage(newMsg);
+      if (newMsg.deliveryStatus == ChatDeliveryStatus.pending) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Message saved and pending sync.')),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -270,6 +295,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                           message: msg.body,
                           isMe: isMe,
                           time: timeStr,
+                          deliveryStatus: switch (msg.deliveryStatus) {
+                            ChatDeliveryStatus.sent => '',
+                            ChatDeliveryStatus.pending => 'Pending sync',
+                            ChatDeliveryStatus.failed => 'Sync failed',
+                          },
                           senderLabel:
                               msg.senderName.isEmpty
                                   ? ''

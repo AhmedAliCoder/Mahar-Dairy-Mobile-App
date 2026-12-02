@@ -8,9 +8,11 @@ import 'package:http/testing.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
 import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('scopes public fetches to approved listings', () async {
     late Uri requestedUri;
@@ -99,6 +101,7 @@ void main() {
         headers: {'content-type': 'application/json'},
       );
     });
+
     addTearDown(client.close);
     final repository = AnimalRepository(
       client: client,
@@ -112,6 +115,43 @@ void main() {
     expect(animal.id, 'animal-detail');
     expect(animal.auctionEndDateTime, DateTime.utc(2026, 10, 25));
   });
+
+  test(
+    'serves previously loaded animal lists and details while offline',
+    () async {
+      var offline = false;
+      final client = MockClient((request) async {
+        if (offline) throw http.ClientException('Network unavailable.');
+        if (request.url.path.endsWith('/animal-cached')) {
+          return http.Response(
+            jsonEncode({'animal': _animalJson(id: 'animal-cached')}),
+            200,
+          );
+        }
+        return http.Response(
+          jsonEncode({
+            'animals': [_animalJson(id: 'animal-cached', status: 'approved')],
+          }),
+          200,
+        );
+      });
+      addTearDown(client.close);
+      final repository = AnimalRepository(
+        client: client,
+        apiBaseUrl: 'http://localhost:5000',
+        jsonHeaders: () async => {'Content-Type': 'application/json'},
+      );
+
+      expect(await repository.fetchAnimals(), hasLength(1));
+      expect((await repository.getAnimal('animal-cached')).id, 'animal-cached');
+      offline = true;
+
+      final cachedList = await repository.fetchAnimals();
+      final cachedDetail = await repository.getAnimal('animal-cached');
+      expect(cachedList.single.id, 'animal-cached');
+      expect(cachedDetail.id, 'animal-cached');
+    },
+  );
 
   test('reports a missing animal detail returned by the API', () async {
     final client = MockClient(
@@ -385,34 +425,32 @@ void main() {
     },
   );
 
-  test('surfaces a sanitized server error from animal creation', () async {
-    final client = MockClient(
-      (request) async => http.Response(
-        jsonEncode({'error': 'An unexpected server error occurred.'}),
-        500,
-        headers: {'content-type': 'application/json'},
-      ),
-    );
-    addTearDown(client.close);
-    final repository = AnimalRepository(
-      client: client,
-      apiBaseUrl: 'http://localhost:5000',
-      authHeaders: () async => {'Authorization': 'Bearer test-auth'},
-    );
+  test(
+    'stores a local draft when animal creation receives a server failure',
+    () async {
+      SharedPreferences.setMockInitialValues({'userId': 'seller-1'});
+      final client = MockClient(
+        (request) async => http.Response(
+          jsonEncode({'error': 'An unexpected server error occurred.'}),
+          500,
+          headers: {'content-type': 'application/json'},
+        ),
+      );
+      addTearDown(client.close);
+      final repository = AnimalRepository(
+        client: client,
+        apiBaseUrl: 'http://localhost:5000',
+        authHeaders: () async => {'Authorization': 'Bearer test-auth'},
+      );
 
-    await expectLater(
-      repository.saveAnimal(
+      final result = await repository.saveAnimal(
         animal: _animal(),
         mainImage: await _xFile('cow.jpg', [0xff, 0xd8, 0xff, 0xe0]),
-      ),
-      throwsA(
-        predicate(
-          (error) =>
-              error.toString().contains('An unexpected server error occurred.'),
-        ),
-      ),
-    );
-  });
+      );
+      expect(result.isPendingSync, isTrue);
+      expect(await repository.getOfflineAnimalDrafts(), hasLength(1));
+    },
+  );
 
   test(
     'sends authenticated moderation requests and surfaces authorization errors',

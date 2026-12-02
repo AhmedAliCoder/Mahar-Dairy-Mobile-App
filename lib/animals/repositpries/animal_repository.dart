@@ -1,20 +1,40 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:mahar_dairy_farm/utils/http/api_client.dart';
+import 'package:mahar_dairy_farm/utils/offline/offline_store.dart';
+import 'package:mahar_dairy_farm/utils/network/connection_monitor.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
 
 import '../models/animal_model.dart';
+import '../models/offline_animal_draft.dart';
 import '../utils/animal_media.dart';
 
 typedef AnimalAuthHeaderProvider = Future<Map<String, String>> Function();
 typedef AnimalJsonHeaderProvider = Future<Map<String, String>> Function();
 
 class AnimalCreationResult {
-  const AnimalCreationResult({required this.animalId, required this.message});
+  const AnimalCreationResult({
+    required this.animalId,
+    required this.message,
+    this.isPendingSync = false,
+    this.operationId = '',
+  });
 
   final String animalId;
+  final String message;
+  final bool isPendingSync;
+  final String operationId;
+}
+
+class _AnimalResponseException implements Exception {
+  const _AnimalResponseException(this.statusCode, this.message);
+
+  final int statusCode;
   final String message;
 }
 
@@ -152,141 +172,447 @@ class AnimalRepository {
     List<XFile> extraImages = const [],
     XFile? video,
   }) async {
+    if (mainImage == null) {
+      throw Exception('A main image is required.');
+    }
+    if (extraImages.length > 4) {
+      throw Exception('At most four extra images are allowed.');
+    }
+    final operationId = const Uuid().v4();
     try {
-      if (mainImage == null) {
-        throw Exception('A main image is required');
+      return await _submitAnimal(
+        animal: animal,
+        mainImage: mainImage,
+        extraImages: extraImages,
+        video: video,
+        operationId: operationId,
+        queueWhenUnavailable: true,
+      );
+    } on _AnimalResponseException catch (error) {
+      throw Exception(error.message);
+    }
+  }
+
+  Future<AnimalCreationResult> _submitAnimal({
+    required AnimalModel animal,
+    required XFile mainImage,
+    required List<XFile> extraImages,
+    required XFile? video,
+    required String operationId,
+    required bool queueWhenUnavailable,
+  }) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('$baseUrl/animals'),
+    );
+    final headers = await _authHeaders();
+    if (headers['Authorization'] == null || headers['Authorization']!.isEmpty) {
+      throw Exception('Please sign in to submit an animal listing.');
+    }
+    request.headers
+      ..addAll(headers)
+      ..['Idempotency-Key'] = operationId;
+
+    request.fields['animalType'] = animal.animalType;
+    request.fields['breed'] = animal.breed;
+    request.fields['gender'] = animal.gender;
+    request.fields['age'] = animal.age;
+    request.fields['color'] = animal.color;
+    request.fields['weight'] = animal.weight;
+    request.fields['health'] = animal.health;
+    request.fields['milk'] = animal.milk;
+    if (animal.calves.isNotEmpty) {
+      request.fields['calves'] = jsonEncode(
+        animal.calves.map((calf) => calf.toJson()).toList(),
+      );
+    }
+    request.fields['lactation'] = '';
+    request.fields['saleType'] = animal.saleType;
+    request.fields['startPrice'] = animal.startPrice;
+    request.fields['auctionDuration'] = animal.auctionDuration;
+    request.fields['fixedPrice'] = animal.fixedPrice;
+    request.fields['discountPrice'] = '';
+    request.fields['city'] = animal.city;
+    request.fields['area'] = animal.area;
+    request.fields['description'] = animal.description;
+    if (animal.aiPredictedPrice != null &&
+        animal.aiPredictedPrice! > 0 &&
+        animal.aiModelVersion.isNotEmpty &&
+        animal.aiPredictionDate != null) {
+      request.fields['aiPredictedPrice'] = animal.aiPredictedPrice.toString();
+      request.fields['aiModelVersion'] = animal.aiModelVersion;
+      request.fields['aiPredictionDate'] =
+          animal.aiPredictionDate!.toUtc().toIso8601String();
+    }
+    if (animal.aiPredictedHealth.isNotEmpty &&
+        animal.aiHealthModelVersion.isNotEmpty &&
+        animal.aiHealthPredictionDate != null) {
+      request.fields['aiPredictedHealth'] = animal.aiPredictedHealth;
+      request.fields['aiHealthModelVersion'] = animal.aiHealthModelVersion;
+      request.fields['aiHealthPredictionDate'] =
+          animal.aiHealthPredictionDate!.toUtc().toIso8601String();
+      if (animal.aiHealthConfidence != null) {
+        request.fields['aiHealthConfidence'] =
+            animal.aiHealthConfidence.toString();
       }
-      if (extraImages.length > 4) {
-        throw Exception('At most four extra images are allowed');
-      }
-
-      final uri = Uri.parse('$baseUrl/animals');
-
-      final request = http.MultipartRequest('POST', uri);
-
-      // -------------------------------------------------------
-      // ANIMAL DATA
-      // -------------------------------------------------------
-
-      final headers = await _authHeaders();
-      if (headers['Authorization'] == null ||
-          headers['Authorization']!.isEmpty) {
-        throw Exception('Please sign in to submit an animal listing.');
-      }
-      request.headers.addAll(headers);
-
-      request.fields['animalType'] = animal.animalType;
-      request.fields['breed'] = animal.breed;
-      request.fields['gender'] = animal.gender;
-      request.fields['age'] = animal.age;
-      request.fields['color'] = animal.color;
-      request.fields['weight'] = animal.weight;
-      request.fields['health'] = animal.health;
-      request.fields['milk'] = animal.milk;
-      if (animal.calves.isNotEmpty) {
-        request.fields['calves'] = jsonEncode(
-          animal.calves.map((calf) => calf.toJson()).toList(),
-        );
-      }
-      request.fields['lactation'] = '';
-
-      request.fields['saleType'] = animal.saleType;
-      request.fields['startPrice'] = animal.startPrice;
-      request.fields['auctionDuration'] = animal.auctionDuration;
-      request.fields['fixedPrice'] = animal.fixedPrice;
-      request.fields['discountPrice'] = '';
-
-      request.fields['city'] = animal.city;
-      request.fields['area'] = animal.area;
-      request.fields['description'] = animal.description;
-      if (animal.aiPredictedPrice != null &&
-          animal.aiPredictedPrice! > 0 &&
-          animal.aiModelVersion.isNotEmpty &&
-          animal.aiPredictionDate != null) {
-        request.fields['aiPredictedPrice'] =
-            animal.aiPredictedPrice.toString();
-        request.fields['aiModelVersion'] = animal.aiModelVersion;
-        request.fields['aiPredictionDate'] =
-            animal.aiPredictionDate!.toUtc().toIso8601String();
-      }
-      if (animal.aiPredictedHealth.isNotEmpty &&
-          animal.aiHealthModelVersion.isNotEmpty &&
-          animal.aiHealthPredictionDate != null) {
-        request.fields['aiPredictedHealth'] = animal.aiPredictedHealth;
-        request.fields['aiHealthModelVersion'] = animal.aiHealthModelVersion;
-        request.fields['aiHealthPredictionDate'] =
-            animal.aiHealthPredictionDate!.toUtc().toIso8601String();
-        if (animal.aiHealthConfidence != null) {
-          request.fields['aiHealthConfidence'] =
-              animal.aiHealthConfidence.toString();
-        }
-      }
-
-      // -------------------------------------------------------
-      // MAIN IMAGE
-      // -------------------------------------------------------
+    }
+    request.files.add(
+      await AnimalMedia.createMultipartFile('mainImage', mainImage),
+    );
+    for (final image in extraImages) {
       request.files.add(
-        await AnimalMedia.createMultipartFile('mainImage', mainImage),
+        await AnimalMedia.createMultipartFile('extraImages', image),
       );
+    }
+    if (video != null) {
+      request.files.add(await AnimalMedia.createMultipartFile('video', video));
+    }
 
-      // -------------------------------------------------------
-      // EXTRA IMAGES
-      // -------------------------------------------------------
-      for (final image in extraImages) {
-        request.files.add(
-          await AnimalMedia.createMultipartFile('extraImages', image),
+    late final http.StreamedResponse response;
+    try {
+      response = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 30));
+    } on TimeoutException {
+      if (queueWhenUnavailable) {
+        return _saveOfflineDraft(
+          animal: animal,
+          mainImage: mainImage,
+          extraImages: extraImages,
+          video: video,
+          operationId: operationId,
         );
       }
-
-      // -------------------------------------------------------
-      // VIDEO
-      // -------------------------------------------------------
-      if (video != null) {
-        request.files.add(
-          await AnimalMedia.createMultipartFile('video', video),
+      rethrow;
+    } on http.ClientException {
+      if (queueWhenUnavailable) {
+        return _saveOfflineDraft(
+          animal: animal,
+          mainImage: mainImage,
+          extraImages: extraImages,
+          video: video,
+          operationId: operationId,
         );
       }
-      // -------------------------------------------------------
-      // SEND REQUEST
-      // -------------------------------------------------------
+      rethrow;
+    }
 
-      final response = await _client.send(request);
-
-      final responseBody = await response.stream.bytesToString();
-
-      Map<String, dynamic> data = {};
-
-      if (responseBody.isNotEmpty) {
-        final decoded = jsonDecode(responseBody);
-        if (decoded is Map<String, dynamic>) data = decoded;
-      }
-
-      // -------------------------------------------------------
-      // SUCCESS
-      // -------------------------------------------------------
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        return AnimalCreationResult(
-          animalId:
-              data['animalId']?.toString() ??
-              data['animal']?['id']?.toString() ??
-              data['id']?.toString() ??
-              '',
-          message:
-              data['message']?.toString() ??
-              'Animal listing created successfully.',
+    late final String responseBody;
+    try {
+      responseBody = await response.stream.bytesToString();
+    } on TimeoutException {
+      if (queueWhenUnavailable) {
+        return _saveOfflineDraft(
+          animal: animal,
+          mainImage: mainImage,
+          extraImages: extraImages,
+          video: video,
+          operationId: operationId,
         );
       }
+      rethrow;
+    } on http.ClientException {
+      if (queueWhenUnavailable) {
+        return _saveOfflineDraft(
+          animal: animal,
+          mainImage: mainImage,
+          extraImages: extraImages,
+          video: video,
+          operationId: operationId,
+        );
+      }
+      rethrow;
+    }
+    if (response.statusCode >= 500 && queueWhenUnavailable) {
+      return _saveOfflineDraft(
+        animal: animal,
+        mainImage: mainImage,
+        extraImages: extraImages,
+        video: video,
+        operationId: operationId,
+      );
+    }
+    Map<String, dynamic> data = {};
+    if (responseBody.isNotEmpty) {
+      final decoded = jsonDecode(responseBody);
+      if (decoded is Map<String, dynamic>) data = decoded;
+    }
 
-      throw Exception(
-        data['error']?.toString() ??
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      final animalId =
+          data['animalId']?.toString() ??
+          data['animal']?['id']?.toString() ??
+          data['id']?.toString() ??
+          '';
+      if (animalId.isEmpty) {
+        if (queueWhenUnavailable) {
+          return _saveOfflineDraft(
+            animal: animal,
+            mainImage: mainImage,
+            extraImages: extraImages,
+            video: video,
+            operationId: operationId,
+          );
+        }
+        throw const _AnimalResponseException(
+          502,
+          'The server did not confirm the created animal listing.',
+        );
+      }
+      await _removeDraftBestEffort(operationId);
+      return AnimalCreationResult(
+        animalId: animalId,
+        message:
             data['message']?.toString() ??
-            'Failed to save animal',
+            'Animal listing submitted for approval.',
+        operationId: operationId,
       );
-    } catch (e) {
+    }
+
+    final message =
+        data['error']?.toString() ??
+        data['message']?.toString() ??
+        'Failed to save animal listing.';
+    throw _AnimalResponseException(response.statusCode, message);
+  }
+
+  static const _maximumOfflineMediaBytes = 2 * 1024 * 1024;
+
+  Future<AnimalCreationResult> _saveOfflineDraft({
+    required AnimalModel animal,
+    required XFile mainImage,
+    required List<XFile> extraImages,
+    required XFile? video,
+    required String operationId,
+  }) async {
+    if (extraImages.length > 4) {
+      throw ArgumentError('At most four extra images are allowed.');
+    }
+    final userId = await _currentUserId();
+    final drafts = await _readOfflineDrafts(userId);
+    final existing = drafts.indexWhere(
+      (draft) => draft.operationId == operationId,
+    );
+    final draft = await _buildOfflineDraft(
+      operationId: operationId,
+      animal: animal,
+      mainImage: mainImage,
+      extraImages: extraImages,
+      video: video,
+      createdAt: existing >= 0 ? drafts[existing].createdAt : DateTime.now(),
+    );
+    if (existing >= 0) {
+      drafts[existing] = draft;
+    } else {
+      drafts.add(draft);
+    }
+    await _writeOfflineDrafts(userId, drafts);
+    ConnectionMonitor.instance.setSyncStatus(
+      status: SyncStatus.pending,
+      pendingOperations: drafts.length,
+    );
+    return AnimalCreationResult(
+      animalId: 'draft:$operationId',
+      message: 'Saved locally as a draft. It is not published or approved.',
+      isPendingSync: true,
+      operationId: operationId,
+    );
+  }
+
+  Future<String> _currentUserId() async {
+    final preferences = await SharedPreferences.getInstance();
+    final userId = preferences.getString('userId');
+    if (userId == null || userId.isEmpty) {
       throw Exception(
-        'Failed to save animal: ${e.toString().replaceFirst('Exception: ', '')}',
+        'Sign in while online before saving a private offline listing draft.',
       );
+    }
+    return userId;
+  }
+
+  String _draftStorageKey(String userId) => 'animal-drafts-$userId';
+
+  Future<List<OfflineAnimalDraft>> getOfflineAnimalDrafts() async {
+    final userId = await _currentUserId();
+    return _readOfflineDrafts(userId);
+  }
+
+  Future<int> pendingOfflineAnimalDraftCount() async {
+    final preferences = await SharedPreferences.getInstance();
+    final userId = preferences.getString('userId');
+    if (userId == null || userId.isEmpty) return 0;
+    return (await _readOfflineDrafts(userId)).length;
+  }
+
+  Future<bool> hasFailedOfflineAnimalDrafts() async {
+    final preferences = await SharedPreferences.getInstance();
+    final userId = preferences.getString('userId');
+    if (userId == null || userId.isEmpty) return false;
+    final drafts = await _readOfflineDrafts(userId);
+    return drafts.any(
+      (draft) => draft.status == OfflineAnimalDraftStatus.failed,
+    );
+  }
+
+  Future<List<OfflineAnimalDraft>> _readOfflineDrafts(String userId) async {
+    final raw = await OfflineStore.read(_draftStorageKey(userId));
+    if (raw == null) return [];
+    if (raw is! List) {
+      throw const FormatException('Offline animal draft storage is invalid.');
+    }
+    return raw
+        .map(
+          (item) =>
+              OfflineAnimalDraft.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList();
+  }
+
+  Future<void> _writeOfflineDrafts(
+    String userId,
+    List<OfflineAnimalDraft> drafts,
+  ) async {
+    await OfflineStore.write(
+      _draftStorageKey(userId),
+      drafts.map((draft) => draft.toJson()).toList(),
+    );
+  }
+
+  Future<void> deleteOfflineAnimalDraft(String operationId) async {
+    final userId = await _currentUserId();
+    final drafts = await _readOfflineDrafts(userId);
+    drafts.removeWhere((draft) => draft.operationId == operationId);
+    await _writeOfflineDrafts(userId, drafts);
+  }
+
+  Future<int> retryOfflineAnimalDraft(String operationId) async {
+    final userId = await _currentUserId();
+    final drafts = await _readOfflineDrafts(userId);
+    final index = drafts.indexWhere(
+      (draft) => draft.operationId == operationId,
+    );
+    if (index < 0) throw StateError('Offline animal draft not found.');
+    drafts[index] = drafts[index].copyWith(
+      status: OfflineAnimalDraftStatus.pending,
+      error: '',
+    );
+    await _writeOfflineDrafts(userId, drafts);
+    return syncPendingAnimalDrafts();
+  }
+
+  Future<void> updateOfflineAnimalDraft({
+    required String operationId,
+    required AnimalModel animal,
+    required XFile mainImage,
+    List<XFile> extraImages = const [],
+    XFile? video,
+  }) async {
+    if (extraImages.length > 4) {
+      throw ArgumentError('At most four extra images are allowed.');
+    }
+    final userId = await _currentUserId();
+    final drafts = await _readOfflineDrafts(userId);
+    final index = drafts.indexWhere(
+      (draft) => draft.operationId == operationId,
+    );
+    if (index < 0) throw StateError('Offline animal draft not found.');
+    final replacement = await _buildOfflineDraft(
+      operationId: operationId,
+      animal: animal,
+      mainImage: mainImage,
+      extraImages: extraImages,
+      video: video,
+      createdAt: drafts[index].createdAt,
+    );
+    drafts[index] = replacement;
+    await _writeOfflineDrafts(userId, drafts);
+    ConnectionMonitor.instance.setSyncStatus(
+      status: SyncStatus.pending,
+      pendingOperations: drafts.length,
+    );
+  }
+
+  Future<OfflineAnimalDraft> _buildOfflineDraft({
+    required String operationId,
+    required AnimalModel animal,
+    required XFile mainImage,
+    required List<XFile> extraImages,
+    required XFile? video,
+    required DateTime createdAt,
+  }) async {
+    final media = <XFile>[mainImage, ...extraImages, if (video != null) video];
+    var totalBytes = 0;
+    final encodedMedia = <XFile, Map<String, dynamic>>{};
+    for (final file in media) {
+      final bytes = await file.readAsBytes();
+      totalBytes += bytes.length;
+      if (totalBytes > _maximumOfflineMediaBytes) {
+        throw Exception('Offline draft media must be 2 MB or smaller.');
+      }
+      encodedMedia[file] = {
+        'name': file.name,
+        'mimeType': file.mimeType,
+        'bytes': base64Encode(bytes),
+      };
+    }
+    return OfflineAnimalDraft(
+      operationId: operationId,
+      animal: animal,
+      mainImage: encodedMedia[mainImage]!,
+      extraImages: extraImages.map((file) => encodedMedia[file]!).toList(),
+      video: video == null ? null : encodedMedia[video],
+      createdAt: createdAt,
+    );
+  }
+
+  Future<int> syncPendingAnimalDrafts() async {
+    final userId = await _currentUserId();
+    final drafts = await _readOfflineDrafts(userId);
+    for (var index = 0; index < drafts.length; index++) {
+      final draft = drafts[index];
+      if (draft.status == OfflineAnimalDraftStatus.failed) continue;
+      try {
+        await _submitAnimal(
+          animal: draft.animal,
+          mainImage: draft.mainImageFile,
+          extraImages: draft.extraImageFiles,
+          video: draft.videoFile,
+          operationId: draft.operationId,
+          queueWhenUnavailable: false,
+        );
+        drafts.removeAt(index);
+        index--;
+        await _writeOfflineDrafts(userId, drafts);
+      } on _AnimalResponseException catch (error) {
+        if (error.statusCode >= 500) break;
+        drafts[index] = draft.copyWith(
+          status: OfflineAnimalDraftStatus.failed,
+          error: error.message,
+        );
+        await _writeOfflineDrafts(userId, drafts);
+      } on TimeoutException {
+        break;
+      } on http.ClientException {
+        break;
+      }
+    }
+    return drafts.length;
+  }
+
+  Future<void> _removeDraftBestEffort(String operationId) async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final userId = preferences.getString('userId');
+      if (userId == null || userId.isEmpty) {
+        return;
+      }
+      final drafts = await _readOfflineDrafts(userId);
+      drafts.removeWhere((draft) => draft.operationId == operationId);
+      await _writeOfflineDrafts(userId, drafts);
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('Could not remove synced animal draft: $error');
+      }
     }
   }
 
@@ -296,17 +622,26 @@ class AnimalRepository {
 
   Future<AnimalModel> getAnimal(String animalId) async {
     try {
-      final response = await _client.get(
-        Uri.parse('$baseUrl/animals/$animalId'),
-        headers: await _jsonHeaders(),
-      );
+      final response = await _client
+          .get(
+            Uri.parse('$baseUrl/animals/$animalId'),
+            headers: await _jsonHeaders(),
+          )
+          .timeout(const Duration(seconds: 15));
 
+      if (response.statusCode >= 500) {
+        final cached = await _readCachedAnimal(animalId);
+        if (cached != null) return cached;
+      }
       final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
 
       if (response.statusCode == 200) {
         final animalData = data['animal'] ?? data;
-
-        return AnimalModel.fromJson(Map<String, dynamic>.from(animalData));
+        final animal = AnimalModel.fromJson(
+          Map<String, dynamic>.from(animalData),
+        );
+        await _cacheAnimal(animalId, animal);
+        return animal;
       }
 
       if (response.statusCode == 404) {
@@ -315,6 +650,18 @@ class AnimalRepository {
 
       throw Exception(
         data['error'] ?? data['message'] ?? 'Failed to get animal',
+      );
+    } on TimeoutException {
+      final cached = await _readCachedAnimal(animalId);
+      if (cached != null) return cached;
+      throw Exception(
+        'Animal details are unavailable offline and have not been saved yet.',
+      );
+    } on http.ClientException {
+      final cached = await _readCachedAnimal(animalId);
+      if (cached != null) return cached;
+      throw Exception(
+        'Animal details are unavailable offline and have not been saved yet.',
       );
     } catch (e) {
       throw Exception(
@@ -341,7 +688,23 @@ class AnimalRepository {
     bool publicOnly = true,
     bool mine = false,
   }) async {
+    String? cacheKey;
     try {
+      try {
+        cacheKey = await _animalListCacheKey({
+          'status': status,
+          'saleType': saleType,
+          'type': type,
+          'search': search,
+          'limit': limit,
+          'offset': offset,
+          'publicOnly': publicOnly,
+          'mine': mine,
+        }, mine: mine);
+      } catch (error) {
+        if (kDebugMode) debugPrint('Could not prepare animal cache: $error');
+      }
+
       final effectiveStatus = publicOnly && !mine ? 'approved' : status;
       final queryParameters = <String, String>{
         if (effectiveStatus != null && effectiveStatus.isNotEmpty)
@@ -354,26 +717,51 @@ class AnimalRepository {
         'offset': offset.toString(),
       };
 
-      final response = await _client.get(
-        Uri.parse('$baseUrl/animals').replace(queryParameters: queryParameters),
-        headers: await _jsonHeaders(),
-      );
+      final response = await _client
+          .get(
+            Uri.parse(
+              '$baseUrl/animals',
+            ).replace(queryParameters: queryParameters),
+            headers: await _jsonHeaders(),
+          )
+          .timeout(const Duration(seconds: 15));
 
+      if (response.statusCode >= 500 && cacheKey != null) {
+        final cached = await _readCachedAnimalList(cacheKey);
+        if (cached != null) return cached;
+      }
       final data = response.body.isNotEmpty ? jsonDecode(response.body) : {};
 
       if (response.statusCode == 200) {
         final List animals = data['animals'] ?? [];
 
-        return animals
-            .map(
-              (animal) =>
-                  AnimalModel.fromJson(Map<String, dynamic>.from(animal)),
-            )
-            .toList();
+        final parsed =
+            animals
+                .map(
+                  (animal) =>
+                      AnimalModel.fromJson(Map<String, dynamic>.from(animal)),
+                )
+                .toList();
+        if (cacheKey != null) await _cacheAnimalList(cacheKey, parsed);
+        return parsed;
       }
 
       throw Exception(
         data['error'] ?? data['message'] ?? 'Failed to get animals',
+      );
+    } on TimeoutException {
+      final cached =
+          cacheKey == null ? null : await _readCachedAnimalList(cacheKey);
+      if (cached != null) return cached;
+      throw Exception(
+        'Animal listings are unavailable offline and have not been saved yet.',
+      );
+    } on http.ClientException {
+      final cached =
+          cacheKey == null ? null : await _readCachedAnimalList(cacheKey);
+      if (cached != null) return cached;
+      throw Exception(
+        'Animal listings are unavailable offline and have not been saved yet.',
       );
     } catch (e) {
       throw Exception(
@@ -506,5 +894,102 @@ class AnimalRepository {
     throw Exception(
       data['error'] ?? data['message'] ?? 'Failed to moderate animal',
     );
+  }
+
+  Future<String> _animalListCacheKey(
+    Map<String, Object?> query, {
+    required bool mine,
+  }) async {
+    var scope = 'public';
+    if (mine) {
+      final preferences = await SharedPreferences.getInstance();
+      scope = preferences.getString('userId') ?? 'unknown-user';
+    }
+    return 'animal-list-$scope-${Uri.encodeComponent(jsonEncode(query))}';
+  }
+
+  Future<String> _animalDetailCacheKey(String animalId) async {
+    final preferences = await SharedPreferences.getInstance();
+    final userId = preferences.getString('userId');
+    final scope = userId == null || userId.isEmpty ? 'public' : userId;
+    return 'animal-detail-$scope-$animalId';
+  }
+
+  Future<void> _cacheAnimalList(String key, List<AnimalModel> animals) async {
+    try {
+      await OfflineStore.write(
+        key,
+        animals.map((animal) => animal.toJson()).toList(),
+      );
+    } catch (error) {
+      if (kDebugMode) debugPrint('Could not cache animal listings: $error');
+    }
+  }
+
+  Future<List<AnimalModel>?> _readCachedAnimalList(String key) async {
+    Object? cached;
+    try {
+      cached = await OfflineStore.read(key);
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('Could not read cached animal listings: $error');
+      }
+      return null;
+    }
+    if (cached == null) return null;
+    if (cached is! List) {
+      await OfflineStore.remove(key);
+      return null;
+    }
+    try {
+      return cached
+          .map((item) => AnimalModel.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
+    } on TypeError {
+      await OfflineStore.remove(key);
+      return null;
+    } on FormatException {
+      await OfflineStore.remove(key);
+      return null;
+    }
+  }
+
+  Future<void> _cacheAnimal(String animalId, AnimalModel animal) async {
+    try {
+      await OfflineStore.write(
+        await _animalDetailCacheKey(animalId),
+        animal.toJson(),
+      );
+    } catch (error) {
+      if (kDebugMode) debugPrint('Could not cache animal details: $error');
+    }
+  }
+
+  Future<AnimalModel?> _readCachedAnimal(String animalId) async {
+    String key;
+    Object? cached;
+    try {
+      key = await _animalDetailCacheKey(animalId);
+      cached = await OfflineStore.read(key);
+    } catch (error) {
+      if (kDebugMode) {
+        debugPrint('Could not read cached animal details: $error');
+      }
+      return null;
+    }
+    if (cached == null) return null;
+    if (cached is! Map) {
+      await OfflineStore.remove(key);
+      return null;
+    }
+    try {
+      return AnimalModel.fromJson(Map<String, dynamic>.from(cached));
+    } on TypeError {
+      await OfflineStore.remove(key);
+      return null;
+    } on FormatException {
+      await OfflineStore.remove(key);
+      return null;
+    }
   }
 }

@@ -55,6 +55,22 @@ class ConversationModel {
       unreadCount: (json['unreadCount'] as num?)?.toInt() ?? 0,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'animalId': animalId,
+    'animalType': animalType,
+    'breed': breed,
+    'animalImage': animalImage,
+    'otherUserId': otherUserId,
+    'otherName': otherName,
+    'otherPicture': otherPicture,
+    'lastMessage': lastMessage,
+    'lastMessageAt': lastMessageAt?.toIso8601String(),
+    'createdAt': createdAt?.toIso8601String(),
+    'updatedAt': updatedAt?.toIso8601String(),
+    'unreadCount': unreadCount,
+  };
 }
 
 class ChatMessageModel {
@@ -66,6 +82,8 @@ class ChatMessageModel {
   final String senderRole;
   final DateTime? createdAt;
   final DateTime? readAt;
+  final String clientMessageId;
+  final ChatDeliveryStatus deliveryStatus;
 
   const ChatMessageModel({
     required this.id,
@@ -76,9 +94,12 @@ class ChatMessageModel {
     this.senderRole = '',
     this.createdAt,
     this.readAt,
+    this.clientMessageId = '',
+    this.deliveryStatus = ChatDeliveryStatus.sent,
   });
 
   factory ChatMessageModel.fromJson(Map<String, dynamic> json) {
+    final rawStatus = json['deliveryStatus']?.toString();
     return ChatMessageModel(
       id: json['id']?.toString() ?? '',
       conversationId: json['conversationId']?.toString() ?? '',
@@ -86,6 +107,11 @@ class ChatMessageModel {
       body: json['body']?.toString() ?? '',
       senderName: json['senderName']?.toString() ?? '',
       senderRole: json['senderRole']?.toString() ?? '',
+      clientMessageId: json['clientMessageId']?.toString() ?? '',
+      deliveryStatus: ChatDeliveryStatus.values.firstWhere(
+        (status) => status.name == rawStatus,
+        orElse: () => ChatDeliveryStatus.sent,
+      ),
       createdAt:
           json['createdAt'] != null
               ? DateTime.tryParse(json['createdAt'].toString())
@@ -96,4 +122,43 @@ class ChatMessageModel {
               : null,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'conversationId': conversationId,
+    'senderId': senderId,
+    'body': body,
+    'senderName': senderName,
+    'senderRole': senderRole,
+    'clientMessageId': clientMessageId,
+    'createdAt': createdAt?.toIso8601String(),
+    'readAt': readAt?.toIso8601String(),
+    'deliveryStatus': deliveryStatus.name,
+  };
+
+  ChatMessageModel copyWith({
+    String? id,
+    String? conversationId,
+    String? senderId,
+    String? body,
+    String? senderName,
+    String? senderRole,
+    DateTime? createdAt,
+    DateTime? readAt,
+    String? clientMessageId,
+    ChatDeliveryStatus? deliveryStatus,
+  }) => ChatMessageModel(
+    id: id ?? this.id,
+    conversationId: conversationId ?? this.conversationId,
+    senderId: senderId ?? this.senderId,
+    body: body ?? this.body,
+    senderName: senderName ?? this.senderName,
+    senderRole: senderRole ?? this.senderRole,
+    createdAt: createdAt ?? this.createdAt,
+    readAt: readAt ?? this.readAt,
+    clientMessageId: clientMessageId ?? this.clientMessageId,
+    deliveryStatus: deliveryStatus ?? this.deliveryStatus,
+  );
 }
+
+enum ChatDeliveryStatus { sent, pending, failed }

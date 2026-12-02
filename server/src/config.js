@@ -1,10 +1,6 @@
-import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-dotenv.config({
-  path: path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.env'),
-});
+import './env.js';
 
 function required(name) {
   const value = process.env[name]?.trim();
@@ -30,11 +26,6 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 const jwtSecret = required('JWT_SECRET');
 if (Buffer.byteLength(jwtSecret, 'utf8') < 32) {
   throw new Error('JWT_SECRET must contain at least 32 bytes of random data.');
-}
-
-const databaseUrl = required('DATABASE_URL');
-if (!/^postgres(?:ql)?:\/\//i.test(databaseUrl)) {
-  throw new Error('DATABASE_URL must use the PostgreSQL connection URL scheme.');
 }
 
 const emailVerificationEnabled = boolean('EMAIL_VERIFICATION_ENABLED');
@@ -68,7 +59,6 @@ if (emailVerificationEnabled && !smtpConfigured) {
 
 export const config = {
   port,
-  databaseUrl,
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   emailVerificationEnabled,

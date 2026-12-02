@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:mahar_dairy_farm/animals/add_animal_screen.dart';
 import 'package:mahar_dairy_farm/animals/models/animal_model.dart';
+import 'package:mahar_dairy_farm/animals/models/offline_animal_draft.dart';
 import 'package:mahar_dairy_farm/animals/repositpries/animal_repository.dart';
 import 'package:mahar_dairy_farm/animals/shortdetail_animal_card.dart';
 import 'package:mahar_dairy_farm/common/widgets/appbar/appbar.dart';
@@ -14,6 +15,7 @@ typedef ListingBidSummaryLoader =
     Future<Map<String, dynamic>> Function(String animalId);
 typedef ListingAuctionSettler =
     Future<OrderModel> Function(String animalId, {String? expectedBidId});
+typedef OfflineAnimalDraftLoader = Future<List<OfflineAnimalDraft>> Function();
 
 class MyAnimalListingsScreen extends StatefulWidget {
   const MyAnimalListingsScreen({
@@ -21,11 +23,13 @@ class MyAnimalListingsScreen extends StatefulWidget {
     this.loadAnimals,
     this.loadBidSummary,
     this.settleAuction,
+    this.loadOfflineDrafts,
   });
 
   final OwnedAnimalLoader? loadAnimals;
   final ListingBidSummaryLoader? loadBidSummary;
   final ListingAuctionSettler? settleAuction;
+  final OfflineAnimalDraftLoader? loadOfflineDrafts;
 
   @override
   State<MyAnimalListingsScreen> createState() => _MyAnimalListingsScreenState();
@@ -33,6 +37,7 @@ class MyAnimalListingsScreen extends StatefulWidget {
 
 class _MyAnimalListingsScreenState extends State<MyAnimalListingsScreen> {
   late Future<List<AnimalModel>> _animals;
+  late Future<List<OfflineAnimalDraft>> _offlineDrafts;
   final Map<String, Future<Map<String, dynamic>>> _bidSummaries = {};
   final Set<String> _sellingAnimalIds = {};
 
@@ -50,6 +55,9 @@ class _MyAnimalListingsScreenState extends State<MyAnimalListingsScreen> {
           publicOnly: false,
           limit: 100,
         );
+    _offlineDrafts =
+        widget.loadOfflineDrafts?.call() ??
+        AnimalRepository.instance.getOfflineAnimalDrafts();
   }
 
   Future<void> _refresh() async {
@@ -57,7 +65,7 @@ class _MyAnimalListingsScreenState extends State<MyAnimalListingsScreen> {
       _bidSummaries.clear();
       _load();
     });
-    await _animals;
+    await Future.wait([_animals, _offlineDrafts]);
   }
 
   Future<Map<String, dynamic>> _loadBidSummary(String animalId) =>
@@ -76,6 +84,229 @@ class _MyAnimalListingsScreenState extends State<MyAnimalListingsScreen> {
 
   Future<Map<String, dynamic>> _bidSummaryFuture(String animalId) =>
       _bidSummaries.putIfAbsent(animalId, () => _loadBidSummary(animalId));
+
+  Future<void> _editOfflineDraft(OfflineAnimalDraft draft) async {
+    final animal = draft.animal;
+    final fields = <String, TextEditingController>{
+      'animalType': TextEditingController(text: animal.animalType),
+      'breed': TextEditingController(text: animal.breed),
+      'gender': TextEditingController(text: animal.gender),
+      'age': TextEditingController(text: animal.age),
+      'weight': TextEditingController(text: animal.weight),
+      'city': TextEditingController(text: animal.city),
+      'price': TextEditingController(text: animal.salePrice),
+      'description': TextEditingController(text: animal.description),
+    };
+    try {
+      final saved = await showDialog<bool>(
+        context: context,
+        builder:
+            (dialogContext) => AlertDialog(
+              title: const Text('Edit offline draft'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children:
+                      fields.entries.map((entry) {
+                        final label = switch (entry.key) {
+                          'animalType' => 'Animal type',
+                          'gender' => 'Gender',
+                          'age' => 'Age',
+                          'weight' => 'Weight',
+                          'city' => 'City',
+                          'price' => 'Listing price',
+                          'description' => 'Description',
+                          _ => 'Breed',
+                        };
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: TextField(
+                            controller: entry.value,
+                            maxLines: entry.key == 'description' ? 3 : 1,
+                            decoration: InputDecoration(labelText: label),
+                          ),
+                        );
+                      }).toList(),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  child: const Text('Save draft'),
+                ),
+              ],
+            ),
+      );
+      if (saved != true || !mounted) return;
+
+      final updatedJson =
+          animal.toJson()..addAll({
+            for (final entry in fields.entries)
+              if (entry.key != 'price') entry.key: entry.value.text.trim(),
+            if (animal.saleType == 'fixed')
+              'fixedPrice': fields['price']!.text.trim()
+            else
+              'startPrice': fields['price']!.text.trim(),
+          });
+      await AnimalRepository.instance.updateOfflineAnimalDraft(
+        operationId: draft.operationId,
+        animal: AnimalModel.fromJson(updatedJson),
+        mainImage: draft.mainImageFile,
+        extraImages: draft.extraImageFiles,
+        video: draft.videoFile,
+      );
+      await _refresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update draft: $error')),
+        );
+      }
+    } finally {
+      for (final controller in fields.values) {
+        controller.dispose();
+      }
+    }
+  }
+
+  Future<void> _retryOfflineDraft(OfflineAnimalDraft draft) async {
+    try {
+      final remaining = await AnimalRepository.instance.retryOfflineAnimalDraft(
+        draft.operationId,
+      );
+      if (!mounted) return;
+      await _refresh();
+      if (!mounted) return;
+      final remainingDrafts =
+          await AnimalRepository.instance.getOfflineAnimalDrafts();
+      if (!mounted) return;
+      final matchingDrafts = remainingDrafts.where(
+        (item) => item.operationId == draft.operationId,
+      );
+      final remainingDraft =
+          matchingDrafts.isEmpty ? null : matchingDrafts.first;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            remainingDraft == null
+                ? 'Listing was submitted and is awaiting server approval.'
+                : remainingDraft.status == OfflineAnimalDraftStatus.failed
+                ? 'Sync failed: ${remainingDraft.error}'
+                : remaining == 0
+                ? 'Draft is still waiting for server confirmation.'
+                : 'Draft remains pending. Check connection and retry.',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not sync draft: $error')));
+      }
+    }
+  }
+
+  Future<void> _deleteOfflineDraft(OfflineAnimalDraft draft) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder:
+          (dialogContext) => AlertDialog(
+            title: const Text('Delete local draft?'),
+            content: const Text(
+              'This removes only the unsynchronized draft from this device.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Delete'),
+              ),
+            ],
+          ),
+    );
+    if (confirmed != true) return;
+    try {
+      await AnimalRepository.instance.deleteOfflineAnimalDraft(
+        draft.operationId,
+      );
+      await _refresh();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not delete draft: $error')),
+        );
+      }
+    }
+  }
+
+  Widget _offlineDraftSection() => FutureBuilder<List<OfflineAnimalDraft>>(
+    future: _offlineDrafts,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Padding(
+          padding: const EdgeInsets.all(TSizes.defaultSpace),
+          child: Text('Could not load local drafts: ${snapshot.error}'),
+        );
+      }
+      final drafts = snapshot.data ?? const <OfflineAnimalDraft>[];
+      if (drafts.isEmpty) return const SizedBox.shrink();
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
+            child: Text(
+              'Saved on this device',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
+          ),
+          for (final draft in drafts)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.cloud_upload_outlined),
+                title: Text(
+                  '${draft.animal.animalType} · ${draft.animal.breed}',
+                ),
+                subtitle: Text(
+                  draft.status == OfflineAnimalDraftStatus.failed
+                      ? 'Sync failed: ${draft.error}'
+                      : 'Offline draft · not published',
+                ),
+                isThreeLine: draft.status == OfflineAnimalDraftStatus.failed,
+                trailing: Wrap(
+                  spacing: 0,
+                  children: [
+                    IconButton(
+                      tooltip: 'Edit draft',
+                      onPressed: () => _editOfflineDraft(draft),
+                      icon: const Icon(Icons.edit_outlined),
+                    ),
+                    IconButton(
+                      tooltip: 'Sync draft',
+                      onPressed: () => _retryOfflineDraft(draft),
+                      icon: const Icon(Icons.sync),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete local draft',
+                      onPressed: () => _deleteOfflineDraft(draft),
+                      icon: const Icon(Icons.delete_outline),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      );
+    },
+  );
 
   bool _isActiveAuction(AnimalModel animal) =>
       animal.saleType == 'auction' &&
@@ -282,8 +513,9 @@ class _MyAnimalListingsScreenState extends State<MyAnimalListingsScreen> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return ListView(
               children: [
-                SizedBox(height: 220),
-                Center(child: CircularProgressIndicator()),
+                _offlineDraftSection(),
+                const SizedBox(height: 220),
+                const Center(child: CircularProgressIndicator()),
               ],
             );
           }
@@ -291,20 +523,22 @@ class _MyAnimalListingsScreenState extends State<MyAnimalListingsScreen> {
             return ListView(
               padding: const EdgeInsets.all(TSizes.defaultSpace),
               children: [
+                _offlineDraftSection(),
                 Text('Could not load your listings: ${snapshot.error}'),
                 TextButton(onPressed: _refresh, child: const Text('Try again')),
               ],
             );
           }
           final animals = snapshot.data ?? const <AnimalModel>[];
-          if (animals.isEmpty) {
-            return ListView(
-              padding: const EdgeInsets.all(TSizes.defaultSpace),
-              children: [
+          return ListView(
+            padding: const EdgeInsets.all(TSizes.md),
+            children: [
+              _offlineDraftSection(),
+              if (animals.isEmpty) ...[
                 const SizedBox(height: 150),
                 const Center(
                   child: Text(
-                    'You have not submitted any animal listings yet.',
+                    'You have no server-submitted animal listings yet.',
                   ),
                 ),
                 const SizedBox(height: TSizes.spaceBtwItems),
@@ -322,11 +556,6 @@ class _MyAnimalListingsScreenState extends State<MyAnimalListingsScreen> {
                   ),
                 ),
               ],
-            );
-          }
-          return ListView(
-            padding: const EdgeInsets.all(TSizes.md),
-            children: [
               ...animals.map(
                 (animal) => Padding(
                   padding: const EdgeInsets.only(bottom: TSizes.spaceBtwItems),

@@ -48,6 +48,7 @@ void main() {
         MaterialApp(
           home: MyAnimalListingsScreen(
             loadAnimals: () async => [animal],
+            loadOfflineDrafts: () async => [],
             loadBidSummary: loadSummary,
             settleAuction: (animalId, {expectedBidId}) async {
               settledAnimalId = animalId;
@@ -113,6 +114,7 @@ void main() {
       MaterialApp(
         home: MyAnimalListingsScreen(
           loadAnimals: () async => [animal],
+          loadOfflineDrafts: () async => [],
           loadBidSummary:
               (_) async => {'biddingAllowed': true, 'bids': const []},
         ),

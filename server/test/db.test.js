@@ -1,44 +1,51 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import os from 'node:os';
-import path from 'node:path';
 import { test } from 'node:test';
-import { createSecurePoolOptions } from '../src/db.js';
+import { createLocalPoolOptions } from '../src/db.js';
 
-test('SSL URL parameters cannot disable verified TLS', () => {
-  const options = createSecurePoolOptions(
-    'postgresql://test:test@example.neon.tech/cattlefarm' +
-      '?sslmode=disable&ssl=0&application_name=offline-test',
+test('database pool options point to the local Mahar Dairy database', () => {
+  assert.deepEqual(
+    createLocalPoolOptions({ PGPASSWORD: 'test-password' }),
+    {
+      host: '127.0.0.1',
+      port: 5432,
+      database: 'mahar_dairy_local',
+      user: 'postgres',
+      password: 'test-password',
+      ssl: false,
+    },
   );
-  const connectionUrl = new URL(options.connectionString);
-
-  assert.equal(options.ssl.rejectUnauthorized, true);
-  assert.equal(connectionUrl.searchParams.has('sslmode'), false);
-  assert.equal(connectionUrl.searchParams.has('ssl'), false);
-  assert.equal(connectionUrl.searchParams.get('application_name'), 'offline-test');
 });
 
-test('configured TLS certificates are preserved with verification enabled', async () => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), 'mahar-db-tls-'));
-  const caPath = path.join(directory, 'ca.pem');
-  await writeFile(caPath, 'test CA certificate', 'utf8');
-
-  try {
-    const options = createSecurePoolOptions(
-      `postgresql://test:test@example.neon.tech/cattlefarm?sslrootcert=${encodeURIComponent(caPath)}`,
-    );
-
-    assert.equal(options.ssl.rejectUnauthorized, true);
-    assert.equal(options.ssl.ca, await readFile(caPath, 'utf8'));
-    assert.equal(new URL(options.connectionString).searchParams.has('sslrootcert'), false);
-  } finally {
-    await rm(directory, { recursive: true, force: true });
-  }
+test('database pool options use configured local credentials without SSL', () => {
+  assert.deepEqual(
+    createLocalPoolOptions({
+      PGHOST: 'localhost',
+      PGPORT: '5433',
+      PGDATABASE: 'mahar_dairy_local',
+      PGUSER: 'farm_user',
+      PGPASSWORD: 'local-only-secret',
+    }),
+    {
+      host: 'localhost',
+      port: 5433,
+      database: 'mahar_dairy_local',
+      user: 'farm_user',
+      password: 'local-only-secret',
+      ssl: false,
+    },
+  );
 });
 
-test('secure pool options reject non-PostgreSQL URLs', () => {
+test('remote PostgreSQL hosts are refused', () => {
   assert.throws(
-    () => createSecurePoolOptions('https://example.invalid/database'),
-    /DATABASE_URL must use the PostgreSQL connection URL scheme/,
+    () => createLocalPoolOptions({ PGHOST: 'database.example.com' }),
+    /PGHOST must point to this computer/,
+  );
+});
+
+test('invalid PostgreSQL ports are refused', () => {
+  assert.throws(
+    () => createLocalPoolOptions({ PGPORT: '70000' }),
+    /PGPORT must be an integer/,
   );
 });

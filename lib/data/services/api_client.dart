@@ -29,8 +29,15 @@ class ApiClient {
     String path,
     Map<String, dynamic> data, {
     bool authenticated = false,
+    String? idempotencyKey,
   }) async {
-    return _send('POST', path, data: data, authenticated: authenticated);
+    return _send(
+      'POST',
+      path,
+      data: data,
+      authenticated: authenticated,
+      idempotencyKey: idempotencyKey,
+    );
   }
 
   static Future<Map<String, dynamic>> patch(
@@ -53,6 +60,7 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? data,
     bool authenticated = false,
+    String? idempotencyKey,
   }) async {
     final uri = Uri.parse('${APIConstants.baseUrl}/api/$path');
     final headers = <String, String>{'Accept': 'application/json'};
@@ -65,6 +73,9 @@ class ApiClient {
         throw const ApiException('Please sign in to continue.');
       }
       headers['Authorization'] = 'Bearer $token';
+    }
+    if (idempotencyKey != null && idempotencyKey.isNotEmpty) {
+      headers['Idempotency-Key'] = idempotencyKey;
     }
 
     final request = http.Request(method, uri)..headers.addAll(headers);

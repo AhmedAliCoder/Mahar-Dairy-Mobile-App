@@ -12,6 +12,8 @@ const animalId = '33333333-3333-4333-8333-333333333333';
 const convId = '44444444-4444-4444-8444-444444444444';
 const tokenA = createAccessToken({ id: userA, role: 'user' });
 let animalStatus = 'approved';
+const messagesByClientId = new Map();
+let idempotentMessageInsertCount = 0;
 
 const mockConversation = {
   id: convId,
@@ -94,6 +96,15 @@ const pool = {
     if (sql.includes('UPDATE messages SET read_at = NOW()')) {
       return { rows: [] };
     }
+    if (sql.includes('WHERE m.sender_id = $1 AND m.client_message_id = $2')) {
+      return { rows: [messagesByClientId.get(parameters[1])].filter(Boolean) };
+    }
+    if (sql.includes('WHERE m.id = $1')) {
+      const message = [...messagesByClientId.values()].find(
+        (item) => item.id === parameters[0],
+      );
+      return { rows: [message || mockMessage] };
+    }
     if (sql.includes('SELECT m.*, u.full_name AS sender_name')) {
       return { rows: [mockMessage] };
     }
@@ -101,7 +112,21 @@ const pool = {
       return { rows: [mockMessage] };
     }
     if (sql.includes('INSERT INTO messages')) {
-      return { rows: [mockMessage] };
+      const clientMessageId = parameters[3];
+      if (!clientMessageId) return { rows: [mockMessage] };
+      idempotentMessageInsertCount++;
+      if (messagesByClientId.has(clientMessageId)) return { rows: [] };
+      const message = {
+        ...mockMessage,
+        conversation_id: parameters[0],
+        sender_id: parameters[1],
+        sender_name: 'Alice',
+        sender_role: 'user',
+        body: parameters[2],
+        client_message_id: clientMessageId,
+      };
+      messagesByClientId.set(clientMessageId, message);
+      return { rows: [message] };
     }
     if (sql.includes('UPDATE conversations SET last_message')) {
       return { rows: [] };
@@ -187,4 +212,38 @@ test('sends a message in conversation', async () => {
   assert.equal(res.status, 201);
   const data = await res.json();
   assert.equal(data.message.body, 'Is it still available?');
+});
+
+test('message idempotency keys prevent duplicates after retry', async () => {
+  const clientMessageId = '77777777-7777-4777-8777-777777777777';
+  const options = {
+    method: 'POST',
+    headers: { 'Idempotency-Key': clientMessageId },
+    body: JSON.stringify({ body: 'Retry-safe message' }),
+  };
+  const first = await request(`/api/chats/${convId}/messages`, options);
+  const second = await request(`/api/chats/${convId}/messages`, options);
+
+  assert.equal(first.status, 201);
+  assert.equal(second.status, 200);
+  assert.equal(messagesByClientId.size, 1);
+  assert.equal(idempotentMessageInsertCount, 2);
+  assert.equal((await second.json()).message.clientMessageId, clientMessageId);
+});
+
+test('message idempotency keys cannot be reused for a different message', async () => {
+  const clientMessageId = '88888888-8888-4888-8888-888888888888';
+  const first = await request(`/api/chats/${convId}/messages`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': clientMessageId },
+    body: JSON.stringify({ body: 'Original message' }),
+  });
+  const retry = await request(`/api/chats/${convId}/messages`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': clientMessageId },
+    body: JSON.stringify({ body: 'Changed message' }),
+  });
+
+  assert.equal(first.status, 201);
+  assert.equal(retry.status, 409);
 });

@@ -41,6 +41,7 @@ function serializeMessage(row) {
     senderName: row.sender_name || '',
     senderRole: row.sender_role || '',
     body: row.body,
+    clientMessageId: row.client_message_id || '',
     createdAt: row.created_at,
     readAt: row.read_at,
   };
@@ -226,6 +227,10 @@ export function createChatRouter({ pool, authenticate, notificationService, real
     const body = string(request.body.body);
     if (!body) throw httpError(400, 'Message body cannot be empty.');
     if (body.length > 2000) throw httpError(400, 'Message cannot exceed 2000 characters.');
+    const clientMessageId = string(request.get('Idempotency-Key'));
+    if (clientMessageId && !isUuid(clientMessageId)) {
+      throw httpError(400, 'Invalid message idempotency key.');
+    }
 
     const me = request.auth.sub;
     const convResult = await pool.query(
@@ -244,30 +249,56 @@ export function createChatRouter({ pool, authenticate, notificationService, real
     }
 
     const { rows } = await pool.query(
-      `INSERT INTO messages (conversation_id, sender_id, body)
-       VALUES ($1, $2, $3)
+      `INSERT INTO messages
+         (conversation_id, sender_id, body, client_message_id)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (sender_id, client_message_id)
+         WHERE client_message_id IS NOT NULL
+       DO NOTHING
        RETURNING *`,
-      [request.params.id, me, body],
+      [request.params.id, me, body, clientMessageId || null],
     );
+    const created = rows[0];
+    let messageRow = created;
+    if (!messageRow && clientMessageId) {
+      const existing = await pool.query(
+        `SELECT m.*, u.full_name AS sender_name, u.role AS sender_role
+         FROM messages m JOIN users u ON u.id = m.sender_id
+         WHERE m.sender_id = $1 AND m.client_message_id = $2`,
+        [me, clientMessageId],
+      );
+      messageRow = existing.rows[0];
+      if (
+        !messageRow ||
+        messageRow.conversation_id !== request.params.id ||
+        messageRow.body !== body
+      ) {
+        throw httpError(409, 'Message idempotency key was already used.');
+      }
+    }
+    if (!messageRow) throw httpError(500, 'Message could not be saved.');
+
     const messageResult = await pool.query(
       `SELECT m.*, u.full_name AS sender_name, u.role AS sender_role
        FROM messages m JOIN users u ON u.id = m.sender_id
        WHERE m.id = $1`,
-      [rows[0].id],
+      [messageRow.id],
     );
-    const message = messageResult.rows[0];
+    const message = messageResult.rows[0] || messageRow;
 
-    await pool.query(
-      `UPDATE conversations
-       SET last_message = $1, last_message_at = NOW(), updated_at = NOW()
-       WHERE id = $2`,
-      [body, request.params.id],
-    );
+    if (created) {
+      await pool.query(
+        `UPDATE conversations
+         SET last_message = $1, last_message_at = NOW(), updated_at = NOW()
+         WHERE id = $2`,
+        [body, request.params.id],
+      );
+    }
 
     const otherUserId = conv.user_a === me ? conv.user_b : conv.user_a;
 
     const serialized = serializeMessage(message);
-    if (realtime) {
+    if (created && realtime) {
       realtime.emitToConversation(request.params.id, 'new_message', serialized);
       realtime.emitToUser(otherUserId, 'chat_message', serialized);
     }
@@ -286,7 +317,7 @@ export function createChatRouter({ pool, authenticate, notificationService, real
       });
     }
 
-    return response.status(201).json({
+    return response.status(created ? 201 : 200).json({
       message: serialized,
     });
   }));

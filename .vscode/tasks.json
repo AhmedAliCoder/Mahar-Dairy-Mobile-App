@@ -1,0 +1,96 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start Local PostgreSQL",
+      "type": "process",
+      "command": "powershell.exe",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "$service = Get-Service -Name 'postgresql*' -ErrorAction SilentlyContinue | Select-Object -First 1; if (-not $service) { throw 'PostgreSQL service not found.' }; if ($service.Status -ne 'Running') { Start-Service -Name $service.Name }; Write-Host \"PostgreSQL service $($service.Name) is running.\""
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Start AI Service",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "predict_price.py",
+        "--serve",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8765"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}\\ai trained model"
+      },
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": {
+          "regexp": "^(.*)$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "price_model_loading",
+          "endsPattern": "price_prediction_service_started"
+        }
+      }
+    },
+    {
+      "label": "Start Backend",
+      "type": "npm",
+      "script": "offline:start",
+      "path": "server",
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": {
+          "regexp": "^(.*)$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Applied migration|Mahar Dairy API listening",
+          "endsPattern": "Mahar Dairy API listening on port"
+        }
+      }
+    },
+    {
+      "label": "Run Flutter Web in Chrome",
+      "type": "process",
+      "command": "flutter",
+      "args": [
+        "run",
+        "-d",
+        "chrome",
+        "--web-port=8080",
+        "--web-launch-url=http://localhost:8080",
+        "--dart-define=API_BASE_URL=http://localhost:5000"
+      ],
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": {
+          "regexp": "^(.*)$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Launching lib[/\\\\]main.dart on Chrome",
+          "endsPattern": "Debug service listening on"
+        }
+      }
+    },
+    {
+      "label": "Start Complete Application",
+      "type": "process",
+      "command": "cmd.exe",
+      "args": [
+        "/c",
+        "${workspaceFolder}\\start_mahar_dairy_offline.bat"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
